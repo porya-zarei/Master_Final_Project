@@ -1,0 +1,7 @@
+{
+  "arm_label": "A7_ccr_v2_full",
+  "weights_sha256": "e1728a0524f197657c77ea2b556b469e6109b5cba0abb8a65683daf21d2a5608",
+  "wall_time_s": 471.8312825000612,
+  "episodes": 75,
+  "mean_last5_return": -757.0774611138028
+}

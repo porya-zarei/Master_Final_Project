@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from adcs.control.allocation import AllocationConfig
@@ -251,3 +253,74 @@ def test_p1_arms_no_oracle_leakage(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert rms_z_orig == rms_z_pois
     assert rms_r_orig == rms_r_pois
+
+
+def test_paired_diagnostic_table_handles_multiseed_merge() -> None:
+    script_path = REPO_ROOT / "scripts" / "run_v3_diagnostic.py"
+    spec = importlib.util.spec_from_file_location("run_v3_diagnostic", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    train_seeds = [42, 107, 211]
+    rows: list[dict[str, Any]] = []
+    scenarios = [("S0_nominal_test", "S0"), ("S4_rw_bias_stiction_test", "S4")]
+    seed_offsets = {
+        "A7_ccr_v2_eso": {42: -0.1, 107: 0.0, 211: 0.1},
+        "A7R_random_eso": {42: 0.05, 107: 0.05, 211: 0.05},
+        "A7_ccr_v2_full": {42: -0.05, 107: 0.0, 211: 0.05},
+        "Abl_A7_clean_trained": {42: -0.3, 107: -0.2, 211: -0.1},
+        "A7R_random_lqr": {42: 0.02, 107: 0.02, 211: 0.02},
+    }
+    for sid, cat in scenarios:
+        for eseed in (200, 201):
+            for arm in ("A3_strong_classical", "A7Z_eso", "A7Z_lqr"):
+                rows.append(
+                    {
+                        "scenario_id": sid,
+                        "category": cat,
+                        "controller_arm": arm,
+                        "seed": eseed,
+                        "train_seed": 42,
+                        "rms_attitude_err_deg": 1.0,
+                        "loss_of_control": False,
+                    }
+                )
+            for arm, offsets in seed_offsets.items():
+                for ts in train_seeds:
+                    rows.append(
+                        {
+                            "scenario_id": sid,
+                            "category": cat,
+                            "controller_arm": arm,
+                            "seed": eseed,
+                            "train_seed": ts,
+                            "rms_attitude_err_deg": 1.0 + offsets[ts],
+                            "loss_of_control": False,
+                        }
+                    )
+
+    out_df = mod._compute_paired_diagnostic_table(pd.DataFrame(rows), train_seeds)
+    ctrl_clean = out_df[
+        (out_df["scope"] == "Controllable-7")
+        & (out_df["arm"] == "Abl_A7_clean_trained")
+        & (out_df["reference_arm"] == "A7Z_lqr")
+    ].iloc[0]
+    assert ctrl_clean["n_pairs"] == 4
+    assert ctrl_clean["mean_diff"] == pytest.approx(-0.2, abs=1e-12)
+    assert ctrl_clean["median_diff"] == pytest.approx(-0.2, abs=1e-12)
+    assert ctrl_clean["p95_diff"] == pytest.approx(-0.2, abs=1e-12)
+    assert ctrl_clean["seed_42_mean_diff"] == pytest.approx(-0.3, abs=1e-12)
+    assert ctrl_clean["seed_107_mean_diff"] == pytest.approx(-0.2, abs=1e-12)
+    assert ctrl_clean["seed_211_mean_diff"] == pytest.approx(-0.1, abs=1e-12)
+
+    s4_eso = out_df[
+        (out_df["scope"] == "S4")
+        & (out_df["arm"] == "A7_ccr_v2_eso")
+        & (out_df["reference_arm"] == "A7Z_eso")
+    ].iloc[0]
+    assert s4_eso["n_pairs"] == 2
+    assert s4_eso["mean_diff"] == pytest.approx(0.0, abs=1e-12)
+    assert s4_eso["seed_42_mean_diff"] == pytest.approx(-0.1, abs=1e-12)
+    assert s4_eso["seed_107_mean_diff"] == pytest.approx(0.0, abs=1e-12)
+    assert s4_eso["seed_211_mean_diff"] == pytest.approx(0.1, abs=1e-12)

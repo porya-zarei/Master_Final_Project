@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import sys
@@ -479,9 +480,13 @@ def _compute_paired_diagnostic_table(
                     s_a = sdf[(sdf["controller_arm"] == arm) & (sdf["train_seed"] == ts)][
                         ["scenario_id", "seed", "rms_attitude_err_deg"]
                     ]
-                    s_m = pd.merge(s_a, sub_r, on=["scenario_id", "seed"]).dropna()
+                    s_m = pd.merge(
+                        s_a, sub_r, on=["scenario_id", "seed"], suffixes=("_a", "_r")
+                    ).dropna()
                     row_dict[f"seed_{ts}_mean_diff"] = (
-                        float((s_m["rms_attitude_err_deg"] - s_m["rms_attitude_err_deg_r"]).mean())
+                        float(
+                            (s_m["rms_attitude_err_deg_a"] - s_m["rms_attitude_err_deg_r"]).mean()
+                        )
                         if len(s_m)
                         else float("nan")
                     )
@@ -521,6 +526,14 @@ def _compute_category_summary(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _sha256_file(path: Path) -> str:
+    hasher = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
 def _check_e003_hash_parity(
     policy_hashes: dict[str, str],
     e003_manifest_path: Path,
@@ -549,141 +562,27 @@ def _check_e003_hash_parity(
         return {"available": False, "reason": repr(exc), "path": str(e003_manifest_path)}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Run V3-P1 (E-30) RL-contribution diagnostic.")
-    parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--spacecraft-config", type=Path, default=SPACECRAFT_YAML)
-    parser.add_argument("--train-steps", type=int, default=30_000)
-    parser.add_argument("--train-seeds", type=str, default="42,107,211")
-    parser.add_argument("--dev-seed-start", type=int, default=200)
-    parser.add_argument("--n-dev-seeds", type=int, default=10)
-    parser.add_argument("--train-workers", type=int, default=3)
-    parser.add_argument("--eval-workers", type=int, default=4)
-    parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--allow-dirty", action="store_true")
-    parser.add_argument("--e003-manifest", type=Path, default=DEFAULT_E003_MANIFEST)
-    args = parser.parse_args()
-
-    train_seeds = [int(s.strip()) for s in args.train_seeds.split(",") if s.strip()]
-    if not train_seeds:
-        raise ValueError("--train-seeds must contain at least one integer seed.")
-    eval_seeds = [args.dev_seed_start + i for i in range(args.n_dev_seeds)]
-    if not set(eval_seeds).isdisjoint(FORBIDDEN_E003_SEEDS):
-        raise ValueError(
-            f"Dev eval seeds {eval_seeds} overlap forbidden E003 seeds "
-            f"{sorted(FORBIDDEN_E003_SEEDS)}!"
-        )
-
-    sc_cfg = load_spacecraft_config(args.spacecraft_config)
-    catalog = build_default_scenario_catalog()
-    eval_scenarios: list[ScenarioSpec] = [s for s in catalog.values() if s.split == "test"]
-    eval_arms = [
-        "A3_strong_classical",
-        "A7Z_eso",
-        "A7Z_lqr",
-        "A7_ccr_v2_eso",
-        "A7_ccr_v2_full",
-        "Abl_A7_clean_trained",
-        "A7R_random_eso",
-        "A7R_random_lqr",
-    ]
-    exp_cfg_snapshot = {
-        "experiment_id": args.out_dir.name,
-        "train_steps": args.train_steps,
-        "train_seeds": train_seeds,
-        "dev_eval_seeds": eval_seeds,
-        "eval_role": "dev_anchor",
-        "eval_arms": eval_arms,
-        "eval_scenarios": [s.scenario_id for s in eval_scenarios],
-        "spacecraft_config_hash": sc_cfg.raw_hash,
-    }
-    start_meta = capture_run_metadata(sha256_canonical(exp_cfg_snapshot), cwd=REPO_ROOT)
-    if start_meta.git_dirty and not args.allow_dirty:
-        print(
-            "ERROR: git working tree is dirty and --allow-dirty was not passed (§6.2).",
-            file=sys.stderr,
-        )
-        sys.exit(2)
-    run_classification = "DEV_DIRTY" if start_meta.git_dirty else "DEV"
-
-    out_dir: Path = args.out_dir
-    out_dir.mkdir(parents=True, exist_ok=True)
-    ckpt_root = out_dir / "checkpoints"
-    ckpt_root.mkdir(parents=True, exist_ok=True)
-
-    t_all = time.perf_counter()
-    train_specs = _make_p1_train_arm_configs()
-    pending_train: list[tuple[str, int, int, int, str, str]] = []
-    ckpt_by_tseed: dict[int, dict[str, str]] = {ts: {} for ts in train_seeds}
-    policy_hashes: dict[str, str] = {}
-    train_times: dict[str, float] = {}
-    sc_yaml_str = str(args.spacecraft_config)
-
-    for ts in train_seeds:
-        for arm_name, spec in train_specs.items():
-            cdir = ckpt_root / arm_name / f"seed_{ts}"
-            ckpt_by_tseed[ts][arm_name] = str(cdir)
-            key = f"{arm_name}_seed_{ts}"
-            weights_file = cdir / "policy_weights.npz"
-            meta_file = cdir / "policy_meta.json"
-            if args.resume and weights_file.exists() and meta_file.exists():
-                meta_json = json.loads(meta_file.read_text(encoding="utf-8"))
-                policy_hashes[key] = str(meta_json["weights_sha256"])
-                train_times[key] = 0.0
-                print(f"  Reused {key}: hash={policy_hashes[key][:12]}", flush=True)
-            else:
-                sac_seed = ts + int(spec["sac_seed_offset"])
-                pending_train.append(
-                    (arm_name, args.train_steps, ts, sac_seed, str(cdir), sc_yaml_str)
-                )
-
-    if pending_train:
-        n_tw = min(len(pending_train), max(1, args.train_workers))
-        print(
-            f"[V3-P1] Training {len(pending_train)} policies "
-            f"({args.train_steps} steps) with {n_tw} workers...",
-            flush=True,
-        )
-        with concurrent.futures.ProcessPoolExecutor(max_workers=n_tw) as ex:
-            for arm_name, ts, w_hash, wt, ep_rets in ex.map(_train_one_policy, pending_train):
-                key = f"{arm_name}_seed_{ts}"
-                policy_hashes[key] = w_hash
-                train_times[key] = wt
-                last5 = float(np.mean(ep_rets[-5:])) if ep_rets else float("nan")
-                print(
-                    f"  Trained {key}: {wt:.1f}s | eps={len(ep_rets)} "
-                    f"| last5={last5:.1f} | hash={w_hash[:12]}",
-                    flush=True,
-                )
-
-    eval_jobs: list[tuple[str, str, int, int, dict[str, str], str]] = []
-    for sc in eval_scenarios:
-        for arm in eval_arms:
-            arm_tseeds = [train_seeds[0]] if arm in DETERMINISTIC_ARMS else train_seeds
-            for ts in arm_tseeds:
-                ckpts = {} if arm in DETERMINISTIC_ARMS else ckpt_by_tseed[ts]
-                for eseed in eval_seeds:
-                    eval_jobs.append((arm, sc.scenario_id, eseed, ts, ckpts, sc_yaml_str))
-
-    n_ew = min(len(eval_jobs), max(1, args.eval_workers))
-    print(
-        f"[V3-P1] Running {len(eval_jobs)} diagnostic episodes with {n_ew} workers...",
-        flush=True,
-    )
-    t_eval = time.perf_counter()
-    records: list[dict[str, Any]] = []
-    with concurrent.futures.ProcessPoolExecutor(max_workers=n_ew) as ex:
-        for rec in ex.map(_eval_worker, eval_jobs):
-            records.append(rec)
-    eval_wall = time.perf_counter() - t_eval
-    print(f"  Evaluated {len(records)} episodes in {eval_wall:.1f}s.", flush=True)
-
-    df = pd.DataFrame(records)
-    metrics_dir = out_dir / "metrics"
+def _write_analysis_and_manifest(
+    *,
+    out_dir: Path,
+    df: pd.DataFrame,
+    raw_csv_path: Path,
+    train_seeds: list[int],
+    exp_cfg_snapshot: dict[str, Any],
+    policy_hashes: dict[str, str],
+    e003_manifest_path: Path,
+    train_times: dict[str, float],
+    eval_wall: float,
+    total_wall: float,
+    run_classification: str,
+    run_metadata: dict[str, Any],
+    analyze_only: bool,
+    source_sim_commit: str | None = None,
+    source_sim_metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     analysis_dir = out_dir / "analysis"
-    metrics_dir.mkdir(parents=True, exist_ok=True)
     analysis_dir.mkdir(parents=True, exist_ok=True)
-    df.to_csv(metrics_dir / "raw_episodes.csv", index=False)
+    raw_sha256 = _sha256_file(raw_csv_path)
 
     df_ctrl7 = df[df["category"].isin(CONTROLLABLE7_CATEGORIES)]
     pd.DataFrame([r.to_dict() for r in summarize_arms(df_ctrl7)]).to_csv(
@@ -752,22 +651,238 @@ def main() -> None:
     )
     res_diag.to_csv(analysis_dir / "residual_and_gate_diagnostics.csv", index=False)
 
-    e003_parity = _check_e003_hash_parity(policy_hashes, args.e003_manifest)
-    manifest = {
+    e003_parity = _check_e003_hash_parity(policy_hashes, e003_manifest_path)
+    manifest: dict[str, Any] = {
         "experiment_id": out_dir.name,
         "registry_id": "E-30",
         "run_classification": run_classification,
         "metric_schema_version": METRIC_SCHEMA_VERSION,
         "backend": "fast_rk4",
+        "analyze_only": analyze_only,
         "config": exp_cfg_snapshot,
         "policy_hashes": policy_hashes,
         "e003_hash_parity": e003_parity,
+        "raw_episodes_sha256": raw_sha256,
         "train_times_s": train_times,
         "eval_wall_time_s": eval_wall,
-        "total_wall_time_s": time.perf_counter() - t_all,
-        "run_metadata": start_meta.to_dict(),
+        "total_wall_time_s": total_wall,
+        "run_metadata": run_metadata,
     }
+    if source_sim_commit is not None:
+        manifest["source_simulation_git_commit"] = source_sim_commit
+    if source_sim_metadata is not None:
+        manifest["source_simulation_run_metadata"] = source_sim_metadata
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run V3-P1 (E-30) RL-contribution diagnostic.")
+    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--spacecraft-config", type=Path, default=SPACECRAFT_YAML)
+    parser.add_argument("--train-steps", type=int, default=30_000)
+    parser.add_argument("--train-seeds", type=str, default="42,107,211")
+    parser.add_argument("--dev-seed-start", type=int, default=200)
+    parser.add_argument("--n-dev-seeds", type=int, default=10)
+    parser.add_argument("--train-workers", type=int, default=3)
+    parser.add_argument("--eval-workers", type=int, default=4)
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--analyze-only", action="store_true")
+    parser.add_argument("--recorded-eval-wall-s", type=float, default=None)
+    parser.add_argument("--source-sim-commit", type=str, default=None)
+    parser.add_argument("--allow-dirty", action="store_true")
+    parser.add_argument("--e003-manifest", type=Path, default=DEFAULT_E003_MANIFEST)
+    args = parser.parse_args()
+
+    train_seeds = [int(s.strip()) for s in args.train_seeds.split(",") if s.strip()]
+    if not train_seeds:
+        raise ValueError("--train-seeds must contain at least one integer seed.")
+    eval_seeds = [args.dev_seed_start + i for i in range(args.n_dev_seeds)]
+    if not set(eval_seeds).isdisjoint(FORBIDDEN_E003_SEEDS):
+        raise ValueError(
+            f"Dev eval seeds {eval_seeds} overlap forbidden E003 seeds "
+            f"{sorted(FORBIDDEN_E003_SEEDS)}!"
+        )
+
+    sc_cfg = load_spacecraft_config(args.spacecraft_config)
+    catalog = build_default_scenario_catalog()
+    eval_scenarios: list[ScenarioSpec] = [s for s in catalog.values() if s.split == "test"]
+    eval_arms = [
+        "A3_strong_classical",
+        "A7Z_eso",
+        "A7Z_lqr",
+        "A7_ccr_v2_eso",
+        "A7_ccr_v2_full",
+        "Abl_A7_clean_trained",
+        "A7R_random_eso",
+        "A7R_random_lqr",
+    ]
+    exp_cfg_snapshot = {
+        "experiment_id": args.out_dir.name,
+        "train_steps": args.train_steps,
+        "train_seeds": train_seeds,
+        "dev_eval_seeds": eval_seeds,
+        "eval_role": "dev_anchor",
+        "eval_arms": eval_arms,
+        "eval_scenarios": [s.scenario_id for s in eval_scenarios],
+        "spacecraft_config_hash": sc_cfg.raw_hash,
+    }
+    start_meta = capture_run_metadata(sha256_canonical(exp_cfg_snapshot), cwd=REPO_ROOT)
+    if start_meta.git_dirty and not args.allow_dirty:
+        print(
+            "ERROR: git working tree is dirty and --allow-dirty was not passed (§6.2).",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+
+    out_dir: Path = args.out_dir
+    ckpt_root = out_dir / "checkpoints"
+    metrics_dir = out_dir / "metrics"
+    raw_csv_path = metrics_dir / "raw_episodes.csv"
+    train_specs = _make_p1_train_arm_configs()
+    t_all = time.perf_counter()
+
+    if args.analyze_only:
+        if not raw_csv_path.exists():
+            raise FileNotFoundError(f"--analyze-only requires existing {raw_csv_path}")
+        policy_hashes: dict[str, str] = {}
+        train_times: dict[str, float] = {}
+        src_sim_meta: dict[str, Any] | None = None
+        for ts in train_seeds:
+            for arm_name in train_specs:
+                meta_file = ckpt_root / arm_name / f"seed_{ts}" / "policy_meta.json"
+                if not meta_file.exists():
+                    raise FileNotFoundError(f"Missing checkpoint metadata: {meta_file}")
+                meta_json = json.loads(meta_file.read_text(encoding="utf-8"))
+                key = f"{arm_name}_seed_{ts}"
+                policy_hashes[key] = str(meta_json["weights_sha256"])
+                train_times[key] = float(meta_json.get("wall_time_s", 0.0))
+                if src_sim_meta is None and isinstance(meta_json.get("run_metadata"), dict):
+                    src_sim_meta = meta_json["run_metadata"]
+
+        src_commit = args.source_sim_commit
+        if src_commit is None and src_sim_meta is not None:
+            raw_commit = src_sim_meta.get("git_commit")
+            src_commit = str(raw_commit) if raw_commit is not None else None
+        source_clean = bool(args.source_sim_commit) or (
+            src_sim_meta is not None and not bool(src_sim_meta.get("git_dirty", True))
+        )
+        run_classification = "DEV" if source_clean else "DEV_DIRTY"
+        eval_wall = (
+            float(args.recorded_eval_wall_s) if args.recorded_eval_wall_s is not None else 0.0
+        )
+        df = pd.read_csv(raw_csv_path)
+        manifest = _write_analysis_and_manifest(
+            out_dir=out_dir,
+            df=df,
+            raw_csv_path=raw_csv_path,
+            train_seeds=train_seeds,
+            exp_cfg_snapshot=exp_cfg_snapshot,
+            policy_hashes=policy_hashes,
+            e003_manifest_path=args.e003_manifest,
+            train_times=train_times,
+            eval_wall=eval_wall,
+            total_wall=time.perf_counter() - t_all,
+            run_classification=run_classification,
+            run_metadata=start_meta.to_dict(),
+            analyze_only=True,
+            source_sim_commit=src_commit,
+            source_sim_metadata=src_sim_meta,
+        )
+        print(
+            f"[V3-P1] Analyze-only complete in {manifest['total_wall_time_s']:.2f}s -> {out_dir}",
+            flush=True,
+        )
+        return
+
+    run_classification = "DEV_DIRTY" if start_meta.git_dirty else "DEV"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_root.mkdir(parents=True, exist_ok=True)
+
+    pending_train: list[tuple[str, int, int, int, str, str]] = []
+    ckpt_by_tseed: dict[int, dict[str, str]] = {ts: {} for ts in train_seeds}
+    policy_hashes = {}
+    train_times = {}
+    sc_yaml_str = str(args.spacecraft_config)
+
+    for ts in train_seeds:
+        for arm_name, spec in train_specs.items():
+            cdir = ckpt_root / arm_name / f"seed_{ts}"
+            ckpt_by_tseed[ts][arm_name] = str(cdir)
+            key = f"{arm_name}_seed_{ts}"
+            weights_file = cdir / "policy_weights.npz"
+            meta_file = cdir / "policy_meta.json"
+            if args.resume and weights_file.exists() and meta_file.exists():
+                meta_json = json.loads(meta_file.read_text(encoding="utf-8"))
+                policy_hashes[key] = str(meta_json["weights_sha256"])
+                train_times[key] = float(meta_json.get("wall_time_s", 0.0))
+                print(f"  Reused {key}: hash={policy_hashes[key][:12]}", flush=True)
+            else:
+                sac_seed = ts + int(spec["sac_seed_offset"])
+                pending_train.append(
+                    (arm_name, args.train_steps, ts, sac_seed, str(cdir), sc_yaml_str)
+                )
+
+    if pending_train:
+        n_tw = min(len(pending_train), max(1, args.train_workers))
+        print(
+            f"[V3-P1] Training {len(pending_train)} policies "
+            f"({args.train_steps} steps) with {n_tw} workers...",
+            flush=True,
+        )
+        with concurrent.futures.ProcessPoolExecutor(max_workers=n_tw) as ex:
+            for arm_name, ts, w_hash, wt, ep_rets in ex.map(_train_one_policy, pending_train):
+                key = f"{arm_name}_seed_{ts}"
+                policy_hashes[key] = w_hash
+                train_times[key] = wt
+                last5 = float(np.mean(ep_rets[-5:])) if ep_rets else float("nan")
+                print(
+                    f"  Trained {key}: {wt:.1f}s | eps={len(ep_rets)} "
+                    f"| last5={last5:.1f} | hash={w_hash[:12]}",
+                    flush=True,
+                )
+
+    eval_jobs: list[tuple[str, str, int, int, dict[str, str], str]] = []
+    for sc in eval_scenarios:
+        for arm in eval_arms:
+            arm_tseeds = [train_seeds[0]] if arm in DETERMINISTIC_ARMS else train_seeds
+            for ts in arm_tseeds:
+                ckpts = {} if arm in DETERMINISTIC_ARMS else ckpt_by_tseed[ts]
+                for eseed in eval_seeds:
+                    eval_jobs.append((arm, sc.scenario_id, eseed, ts, ckpts, sc_yaml_str))
+
+    n_ew = min(len(eval_jobs), max(1, args.eval_workers))
+    print(
+        f"[V3-P1] Running {len(eval_jobs)} diagnostic episodes with {n_ew} workers...",
+        flush=True,
+    )
+    t_eval = time.perf_counter()
+    records: list[dict[str, Any]] = []
+    with concurrent.futures.ProcessPoolExecutor(max_workers=n_ew) as ex:
+        for rec in ex.map(_eval_worker, eval_jobs):
+            records.append(rec)
+    eval_wall = time.perf_counter() - t_eval
+    print(f"  Evaluated {len(records)} episodes in {eval_wall:.1f}s.", flush=True)
+
+    df = pd.DataFrame(records)
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    df.to_csv(raw_csv_path, index=False)
+
+    manifest = _write_analysis_and_manifest(
+        out_dir=out_dir,
+        df=df,
+        raw_csv_path=raw_csv_path,
+        train_seeds=train_seeds,
+        exp_cfg_snapshot=exp_cfg_snapshot,
+        policy_hashes=policy_hashes,
+        e003_manifest_path=args.e003_manifest,
+        train_times=train_times,
+        eval_wall=eval_wall,
+        total_wall=time.perf_counter() - t_all,
+        run_classification=run_classification,
+        run_metadata=start_meta.to_dict(),
+        analyze_only=False,
+    )
     print(f"[V3-P1] Complete in {manifest['total_wall_time_s']:.1f}s -> {out_dir}", flush=True)
 
 

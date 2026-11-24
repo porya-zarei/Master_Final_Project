@@ -1,0 +1,7 @@
+{
+  "arm_label": "A7_clean_trained",
+  "weights_sha256": "f7656b5a2ca8448bca1cde8755ce84bb343e185d448fc845791b14fce51263b5",
+  "wall_time_s": 473.60868019994814,
+  "episodes": 75,
+  "mean_last5_return": -859.260394447147
+}

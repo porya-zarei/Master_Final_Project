@@ -1,0 +1,11 @@
+{
+  "n_paired_episodes": 90,
+  "max_abs_diff": {
+    "rms_attitude_err_deg": 1.217533167618967e-07,
+    "peak_attitude_err_deg": 4.106880169274518e-09,
+    "recovery_time_s": 0.0,
+    "rw_effort_nms": 2.214860117533135e-06,
+    "mtq_effort_am2_s": 1.3642420526593924e-12
+  },
+  "overall_max_abs_diff": 2.214860117533135e-06
+}

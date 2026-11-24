@@ -4,6 +4,15 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-24 — V3-P1 (`E-30`): RL-Contribution Diagnostic Complete & Provisional Branch B Recorded (`D-21`)
+
+**Done.** Completed **V3-P1** (`E-30`, [`V3_PHASE_1_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_1_REPORT.md)):
+- **Zero- & random-residual config flags + unit tests (`12d5ce1`):** Added `RandomResidualPolicy` and `residual_mode` (`"policy" | "zero" | "random"`) to `CCRControllerConfig`/`CCRController` (`policy.py`, `controller.py`, `__init__.py`), `tests/arms/test_p1_zero_and_random_arms.py` (7 tests incl. multiseed merge test), `scripts/run_v3_diagnostic.py`, and `pyproject.toml` mypy overrides (`ruff` clean, `mypy` `0` errors across 53 files, `pytest` `61 passed, 2 skipped`).
+- **Deterministic policy reproduction & 1,620-episode diagnostic (`E030_p1_diagnostic`):** Retrained all `9/9` P1 policies (`30k` steps × seeds `42, 107, 211`) achieving **9/9 exact 64-char SHA-256 parity** against `codes/v2/experiments/E003_ccr_v2_confirmatory/manifest.json`, then ran `1,620` paired dev-anchor episodes across `8` arms (`A3`, `A7Z_eso`, `A7Z_lqr`, `A7_ccr_v2_eso`, `A7_ccr_v2_full`, `Abl_A7_clean_trained`, `A7R_random_eso`, `A7R_random_lqr`) × `S0..S8` × fresh dev seeds `200..209` (`2,392.1 s` eval). Archived all checkpoints, `metrics/raw_episodes.csv`, `analysis/*`, and `manifest.json` in git.
+- **Key findings & `D-21`:** `A7Z_eso ≡ A3` (`0.000e+00` on Controllable-7); `A7_ccr_v2_eso vs A7Z_eso` is neutral-to-slightly-worse (`+0.0067°` mean `[-0.0133°, +0.0266°]`, `p = 0.667`, hurting `S4`, `S5`, `S8`), and `A7R_random_eso` (`0.1932°`) edges `A7_ccr_v2_eso` (`0.2011°`), isolating `rho·alpha·G` as a protective safety bound. Recorded **Provisional Branch B** + 3 falsifiable dev-phase upgrades (`D-21` in [`DECISIONS.md`](DECISIONS.md), registered as `E-30` in [`EXPERIMENT_REGISTRY.md`](EXPERIMENT_REGISTRY.md)). **Next:** `V3-P2` (`RESEARCH_PROTOCOL_V3.md` draft v0 → HITL Gate #1).
+
+---
+
 ## 2026-11-24 — HITL #0 Approved: `D-20` Enacted & `mypy` Baseline Recorded
 
 **Done.** Researcher approved HITL Gate #0 (`D-20` yes, `mypy` install yes):

@@ -1,0 +1,37 @@
+{
+  "action_dim": 3,
+  "action_scale_nm": 0.06,
+  "arm_label": "A7_ccr_v2_full",
+  "episodes_completed": 75,
+  "obs_dim": 30,
+  "run_metadata": {
+    "adcs_version": "0.2.0",
+    "config_hash": "b0b3c5e185282f104df332b4914a401ffd68e9f808c76fbc4d7e9906f1fcfdc5",
+    "git_commit": "12d5ce17dc20451869f7b878f542a9ceab0d62cf",
+    "git_dirty": true,
+    "numpy_version": "2.5.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.14.6",
+    "pyyaml_version": "6.0.3",
+    "scipy_version": "1.18.1",
+    "timestamp_utc": "2026-11-24T12:01:58.322537+00:00"
+  },
+  "sac_config": {
+    "actor_lr": 0.0003,
+    "alpha_lr": 0.0003,
+    "batch_size": 128,
+    "buffer_size": 32000,
+    "cosine_lr_decay": true,
+    "critic_hidden_dim": 128,
+    "critic_lr": 0.0003,
+    "gamma": 0.99,
+    "hidden_dim": 64,
+    "seed": 3107,
+    "tau_polyak": 0.005,
+    "total_steps": 30000,
+    "updates_per_step": 1,
+    "warmup_steps": 1000
+  },
+  "wall_time_s": 490.80046450009104,
+  "weights_sha256": "3e3b22c15e5eac485f9926fc0efc3dbea052ecf4a74f62bcbafe53d96d7803a2"
+}
