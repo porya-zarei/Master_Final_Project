@@ -127,6 +127,28 @@ class ZeroResidualPolicy:
         return np.zeros(ACTION_DIM, dtype=np.float64)
 
 
+class RandomResidualPolicy:
+    """Seeded bounded uniform random residual policy for gate-isolation diagnostics (A7R)."""
+
+    def __init__(self, *, seed: int = 0, bound: float = 1.0) -> None:
+        if not (0.0 <= float(bound) <= 1.0):
+            raise ValueError(f"random residual bound must be in [0, 1], got {bound!r}")
+        self.seed = int(seed)
+        self.bound = float(bound)
+        self._rng = np.random.default_rng(self.seed)
+
+    def reset(self, seed: int | None = None) -> None:
+        if seed is not None:
+            self.seed = int(seed)
+        self._rng = np.random.default_rng(self.seed)
+
+    def predict(self, obs: FloatArray, *, deterministic: bool = True) -> FloatArray:
+        del obs, deterministic
+        if self.bound == 0.0:
+            return np.zeros(ACTION_DIM, dtype=np.float64)
+        return self._rng.uniform(-self.bound, self.bound, size=ACTION_DIM).astype(np.float64)
+
+
 @dataclass
 class NumpyMLPWeights:
     """Pure-NumPy weights for ultra-fast deterministic CPU inference & C99 exportability."""

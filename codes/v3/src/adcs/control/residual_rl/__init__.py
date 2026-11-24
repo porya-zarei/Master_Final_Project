@@ -4,6 +4,7 @@ from adcs.control.residual_rl.controller import CCRController, CCRControllerConf
 from adcs.control.residual_rl.policy import (
     OBS_DIM,
     ObservationBuilder,
+    RandomResidualPolicy,
     ResidualPolicyProtocol,
     TorchMLPResidualPolicy,
     ZeroResidualPolicy,
@@ -14,6 +15,7 @@ __all__ = [
     "CCRControllerConfig",
     "OBS_DIM",
     "ObservationBuilder",
+    "RandomResidualPolicy",
     "ResidualPolicyProtocol",
     "TorchMLPResidualPolicy",
     "ZeroResidualPolicy",

@@ -13,6 +13,7 @@ Control path (CONTROL_ARCHITECTURE.md §3 & §13):
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 import numpy as np
 
@@ -32,7 +33,12 @@ from adcs.control.classical.lqr import (
     apply_underactuated_magnetic_axis_law,
 )
 from adcs.control.reference import compute_attitude_error
-from adcs.control.residual_rl.policy import ObservationBuilder, ResidualPolicyProtocol
+from adcs.control.residual_rl.policy import (
+    ObservationBuilder,
+    RandomResidualPolicy,
+    ResidualPolicyProtocol,
+    ZeroResidualPolicy,
+)
 from adcs.control.safety import DeterministicAuthorityGate, GateConfig
 from adcs.control.supervisor import (
     ControlValiditySupervisor,
@@ -71,6 +77,9 @@ class CCRControllerConfig:
     )
     gate: GateConfig = field(default_factory=GateConfig)
     supervisor: SupervisorConfig = field(default_factory=SupervisorConfig)
+    residual_mode: Literal["policy", "zero", "random"] = "policy"
+    random_residual_seed: int = 0
+    random_residual_scale: float = 1.0
 
 
 class CCRController:
@@ -84,7 +93,18 @@ class CCRController:
     ) -> None:
         self.sc_cfg = sc_config
         self.cfg = CCRControllerConfig() if config is None else config
-        self.policy = policy
+        if self.cfg.residual_mode not in ("policy", "zero", "random"):
+            raise ValueError(f"Unsupported residual_mode: {self.cfg.residual_mode!r}")
+        self.policy: ResidualPolicyProtocol | None
+        if self.cfg.residual_mode == "zero":
+            self.policy = ZeroResidualPolicy()
+        elif self.cfg.residual_mode == "random":
+            self.policy = RandomResidualPolicy(
+                seed=self.cfg.random_residual_seed,
+                bound=self.cfg.random_residual_scale,
+            )
+        else:
+            self.policy = policy
         self.rw_rotor_j = sc_config.reaction_wheels.rotor_inertia_kg_m2
         self._tau_lim = sc_config.reaction_wheels.torque_limit_nominal_nm
         self._action_scale_nm = (
@@ -136,6 +156,9 @@ class CCRController:
         self.symptoms.reset()
         self.supervisor.reset()
         self.gate.reset()
+        reset_fn = getattr(self.policy, "reset", None)
+        if callable(reset_fn):
+            reset_fn()
         self._last_command = None
         self._last_allocated_tau = np.zeros(3, dtype=np.float64)
         self._eso_expected_tau_lag = np.zeros(3, dtype=np.float64)
