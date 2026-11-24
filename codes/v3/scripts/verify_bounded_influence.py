@@ -312,8 +312,10 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
     mekf_att_all: list[float] = []
     mekf_att_nom: list[float] = []
     mekf_rate_nom: list[float] = []
-    rls_eff_rel: list[float] = []
-    rls_margin_err: list[float] = []
+    rls_eff_abs_steady: list[float] = []
+    rls_eff_rel_steady: list[float] = []
+    rls_margin_abs_steady: list[float] = []
+    rls_conf_steady: list[float] = []
     eso_resid_steady: list[float] = []
 
     a_rw = sc_cfg.reaction_wheels.axis_matrix_body.copy()
@@ -418,13 +420,17 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
                     mekf_att_nom.append(att_mekf)
                     mekf_rate_nom.append(rate_mekf)
 
-                if truth.time_s >= t_onset + 5.0 and cap_est.confidence >= 0.70:
+                if truth.time_s >= max(40.0, t_onset + 15.0) and est_out.gamma_obs >= 0.85:
+                    rls_conf_steady.append(float(cap_est.confidence))
                     for we, wt in zip(cap_est.wheels, cap_ora.wheels, strict=True):
-                        rls_eff_rel.append(
+                        rls_eff_abs_steady.append(
+                            abs(we.effectiveness_nom - wt.effectiveness_nom)
+                        )
+                        rls_eff_rel_steady.append(
                             abs(we.effectiveness_nom - wt.effectiveness_nom)
                             / max(wt.effectiveness_nom, 0.10)
                         )
-                    rls_margin_err.append(
+                    rls_margin_abs_steady.append(
                         float(
                             np.max(
                                 np.abs(
@@ -460,8 +466,10 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
         "a4_mekf_att_err_all_deg": _q(mekf_att_all),
         "a4_mekf_att_err_gamma_ge_085_deg": _q(mekf_att_nom),
         "a4_mekf_rate_err_gamma_ge_085_rad_s": _q(mekf_rate_nom),
-        "a2_rls_rel_eff_mismatch_conf_ge_070": _q(rls_eff_rel),
-        "a2_rls_margin_abs_err_conf_ge_070": _q(rls_margin_err),
+        "a2_rls_eff_abs_err_steady": _q(rls_eff_abs_steady),
+        "a2_rls_rel_eff_mismatch_steady": _q(rls_eff_rel_steady),
+        "a2_rls_margin_abs_err_steady": _q(rls_margin_abs_steady),
+        "a2_rls_confidence_steady": _q(rls_conf_steady),
         "a1_a3_steady_alloc_vs_achieved_err_nm": _q(eso_resid_steady),
     }
 
@@ -736,7 +744,7 @@ def main() -> None:
         )
         diff = (merged["rms_attitude_err_deg"] - merged["ref_rms"]).to_numpy(dtype=np.float64)
         rms_arr = gdf["rms_attitude_err_deg"].to_numpy(dtype=np.float64)
-        pk_arr = gdf["max_post_recovery_att_err_deg"].to_numpy(dtype=np.float64)
+        pk_arr = gdf["peak_attitude_err_deg"].to_numpy(dtype=np.float64)
         eff_g = float(eps_g) if float(eps_g) > 0.0 else 0.0
         b_info = evaluate_eps_g_budget(model, eps_g_nm=eff_g, h_min=1.0)
         l1_bnd = float(b_info["gamma_l1_deg"])
@@ -752,7 +760,7 @@ def main() -> None:
                 "rms_median_deg": float(np.median(rms_arr)),
                 "rms_p95_deg": float(np.percentile(rms_arr, 95)),
                 "rms_max_deg": float(np.max(rms_arr)),
-                "peak_post_rec_max_deg": float(np.max(pk_arr)),
+                "peak_att_max_deg": float(np.max(pk_arr)),
                 "paired_excess_vs_a7z_med_deg": float(np.median(diff)),
                 "paired_excess_vs_a7z_max_deg": float(np.max(diff)),
                 "l1_gamma_bound_deg": l1_bnd,
