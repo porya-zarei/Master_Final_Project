@@ -1,0 +1,102 @@
+{
+  "experiment_id": "E031_p3_feasibility_validation",
+  "registry_id": "E-31",
+  "run_classification": "DEV",
+  "oracle_config": {
+    "dt_oracle_s": 1.0,
+    "boundary_band": 0.05,
+    "torque_norm_floor_nm": 0.015,
+    "slew_demand_factor": 4.0,
+    "rw_rank_sv_thresh": 0.05,
+    "infeas_persist_s": 3.0,
+    "lp_dt_s": 1.0,
+    "lp_slack_tol": 0.0001
+  },
+  "counts": {
+    "catalog_samples": 170,
+    "stratified_samples": 120,
+    "total_oracle_lp_samples": 290,
+    "closed_loop_episodes": 90
+  },
+  "analytic_vs_lp_confusion": [
+    {
+      "scope": "non_boundary_only",
+      "n": 286,
+      "oracle_controllable_and_lp_feasible": 199,
+      "oracle_not_controllable_and_lp_infeasible": 87,
+      "oracle_controllable_lp_infeasible": 0,
+      "oracle_not_controllable_lp_feasible": 0,
+      "agreement_pct": 100.0
+    },
+    {
+      "scope": "all_samples_boundary_treated_as_non_controllable",
+      "n": 290,
+      "oracle_controllable_and_lp_feasible": 199,
+      "oracle_not_controllable_and_lp_infeasible": 88,
+      "oracle_controllable_lp_infeasible": 0,
+      "oracle_not_controllable_lp_feasible": 3,
+      "agreement_pct": 98.96551724137932
+    }
+  ],
+  "threshold_sensitivity": [
+    {
+      "boundary_band": 0.02,
+      "n_total": 290,
+      "n_controllable": 201,
+      "n_boundary": 1,
+      "n_infeasible": 88,
+      "boundary_pct": 0.3448275862068966,
+      "non_boundary_lp_agreement_pct": 100.0
+    },
+    {
+      "boundary_band": 0.04,
+      "n_total": 290,
+      "n_controllable": 201,
+      "n_boundary": 2,
+      "n_infeasible": 87,
+      "boundary_pct": 0.6896551724137931,
+      "non_boundary_lp_agreement_pct": 100.0
+    },
+    {
+      "boundary_band": 0.05,
+      "n_total": 290,
+      "n_controllable": 199,
+      "n_boundary": 4,
+      "n_infeasible": 87,
+      "boundary_pct": 1.3793103448275863,
+      "non_boundary_lp_agreement_pct": 100.0
+    },
+    {
+      "boundary_band": 0.08,
+      "n_total": 290,
+      "n_controllable": 197,
+      "n_boundary": 6,
+      "n_infeasible": 87,
+      "boundary_pct": 2.0689655172413794,
+      "non_boundary_lp_agreement_pct": 100.0
+    },
+    {
+      "boundary_band": 0.1,
+      "n_total": 290,
+      "n_controllable": 195,
+      "n_boundary": 9,
+      "n_infeasible": 86,
+      "boundary_pct": 3.103448275862069,
+      "non_boundary_lp_agreement_pct": 100.0
+    }
+  ],
+  "v3_vs_v2_agreement_pct": 100.0,
+  "total_wall_time_s": 236.08407670003362,
+  "run_metadata": {
+    "timestamp_utc": "2026-11-24T14:58:50.502636+00:00",
+    "adcs_version": "0.2.0",
+    "git_commit": "a9bd6bf58c7906efa64595e1d9782b91df85a51d",
+    "git_dirty": false,
+    "python_version": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy_version": "2.5.0",
+    "scipy_version": "1.18.1",
+    "pyyaml_version": "6.0.3",
+    "config_hash": "00b08061283d84e03adf1b5e3a531eeea317d42f1f0156787f611460fd9ccc9f"
+  }
+}

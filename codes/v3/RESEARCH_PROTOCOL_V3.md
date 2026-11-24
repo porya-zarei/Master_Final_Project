@@ -39,7 +39,7 @@ Per `D-21`, the provisional post-P1 working branch is **Branch B** (`A7_ccr_v2_e
 
 At `DRAFT v0` (`V3-P2`), **only** the following four phase-dependent numerical slots remain open. None may be populated using `test_ID`, `test_OOD`, `stress`, or `test_reserve` data; all four must be filled and logged in [`PROTOCOL_AMENDMENTS.md`](PROTOCOL_AMENDMENTS.md) before `V3-P10` freeze (`v3-protocol-freeze`):
 
-1. `[PLACEHOLDER — P3_ORACLE_BAND]`: Signed physical-authority margin band `delta_b > 0` (`controllable` if `m(f) > delta_b`, `boundary` if `|m(f)| <= delta_b`, `infeasible` if `m(f) < -delta_b`), momentum-impulse horizon parameters, and confusion thresholds against finite-horizon trajectory optimization (`V3-P3`).
+1. **Filled (`AMEND-01`, `V3-P3`, `E-31`):** Signed physical-authority margin band **`delta_b = 0.05`** (`controllable` if `m(f) > 0.05`, `boundary` if `|m(f)| <= 0.05`, `infeasible` if `m(f) < -0.05`), with `dt_oracle_s = 1.0 s`, `torque_norm_floor_nm = 0.015 N·m`, `slew_demand_factor = 4.0`, `rw_rank_sv_thresh = 0.05`, `infeas_persist_s = 3.0 s`, and two-horizon sparse LP validation (`lp_dt_s = 1.0 s`, `lp_slack_tol = 1e-4`), validated on `290` `dev` samples in [`E-31`](../../docs/research/EXPERIMENT_REGISTRY.md) (`100.0%` non-boundary analytic-vs-LP concordance, `286/286`).
 2. `[PLACEHOLDER — P4_REGION_BOUNDS]`: Exact numerical sub-intervals defining disjoint `train`, `val`, `test_ID`, `test_OOD`, `stress`, and `test_reserve` partitions of `FaultSpace`, plus oracle label counts (`controllable / boundary / infeasible`) per region verifying `§7` sample sizes (`V3-P4`).
 3. `[PLACEHOLDER — P6_RESIDUAL_BUDGET_AND_LYAPUNOV]`: Theoretical validity set `Omega_c`, ultimate error bound `b(eps_eff, d_bar, delta_h, ...)` and excursion function `gamma(eps)`, final residual clamp `eps_g <= 0.06 N·m` (if `0.06 N·m` yields a vacuous bound and P6 HITL #2 selects a tighter uniform budget across all gated RL arms), and the Lyapunov sublevel set passed to `A9_rl_rta` (`V3-P6`).
 4. `[PLACEHOLDER — P8_FROZEN_CANDIDATES]`: Final selected `A10` variant (`A10a_clean_obs` vs `A10b_asym_critic` per `§5.4`), finalized SAC step budget, `n_train` (`8` target, `5` hard floor), HP tuning winning configs (uniform parity verified), and exact SHA-256 hashes of all frozen policies and configs (`V3-P8` / `V3-P10`).
@@ -142,10 +142,10 @@ In `v2` `S0..S8`, `T_ep = 120.0 s` and `t_onset <= 25.0 s`. In `v3` `FaultSpace`
   3. `rms_attitude_err_deg > 8.0°` over the steady evaluation window (`"steady_rms_exceeded"`);
   4. `max_post_recovery_att_err_deg > 25.0°` (`"post_recovery_peak_exceeded"`).
   *Zero episodes are excluded for high error, divergence, or crashes.*
-- **Trajectory-Independent Oracle Strata (`V3-P3`):** Each unique fault sample `f` receives an immutable label from `[PLACEHOLDER — P3_ORACLE_BAND]` independent of any controller trajectory:
-  - `controllable` (`m(f) > delta_b`): denominator for `H1`, `H2`, `H3`, `H6`, `H7`, and `H5a` false alarms.
-  - `boundary` (`|m(f)| <= delta_b`): **excluded from binary controllable-LoC claims** and reported separately under **`H5c`** boundary discrimination.
-  - `infeasible` (`m(f) < -delta_b`): denominator for **`H5b`** true-positive infeasibility detection and latency.
+- **Trajectory-Independent Oracle Strata (`V3-P3`, `E-31` `delta_b = 0.05`):** Each unique fault sample `f` receives an immutable label from `PhysicalFeasibilityOracle` (`delta_b = 0.05`, `m(f) = min(torque_margin, momentum_margin) ∈ [-1, +1]`) independent of any controller trajectory:
+  - `controllable` (`m(f) > 0.05`): denominator for `H1`, `H2`, `H3`, `H6`, `H7`, and `H5a` false alarms.
+  - `boundary` (`|m(f)| <= 0.05`): **excluded from binary controllable-LoC claims** and reported separately under **`H5c`** boundary discrimination.
+  - `infeasible` (`m(f) < -0.05`): denominator for **`H5b`** true-positive infeasibility detection and latency.
 - **Recovery Time Survival / Censoring Rule:** Unrecovered episodes or recoveries occurring after `80.0 s` (including non-finite states) are **right-censored at `tau_max = 80.0 s` with event indicator `Delta = 0` (`recovered_by_deadline = False`)**. Group recovery curves use **Kaplan–Meier (KM)** estimation, and the scalar primary recovery metric is **Restricted Mean Survival Time `RMST(80.0 s)`** (area under the KM survival curve up to `80.0 s` — equals mean recovery time when `100%` recover cleanly and properly penalizes censored failures without dropping `NaN`s). Non-censored conditional medians (`IQR`) are additionally reported as secondary context.
 
 ### 3.4 Nine-Category Failure Taxonomy (`AGENT_MISSION.md` §10)

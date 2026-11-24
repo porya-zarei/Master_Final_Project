@@ -4,6 +4,15 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-24 — V3-P3 (`E-31`, `AMEND-01`): Trajectory-Independent Physical Feasibility Oracle & Instrumentation Complete
+
+**Done.** Enacted researcher-approved **`D-22` (`in force`)** and completed **V3-P3** ([`V3_PHASE_3_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_3_REPORT.md)):
+- **Trajectory-independent oracle ([`feasibility.py`](../../codes/v3/src/adcs/evaluation/feasibility.py)):** Implemented `PhysicalFeasibilityOracle` combining orbital/IGRF-14 reference disturbances, post-fault RW polytope + MTQ orthogonal-to-**B** torque margins across 26 unit directions, signed momentum-impulse budgets with MTQ unloading, effective RW rank, and two-horizon sparse HiGHS LP validation with zero controller/closed-loop trajectory dependence.
+- **Backward-compatible instrumentation ([`metrics.py`](../../codes/v3/src/adcs/evaluation/metrics.py), [`runner.py`](../../codes/v3/src/adcs/evaluation/runner.py)):** Added `log_level`, `v3_window_mode` (`T_ep = 160 s`, `t_eval_start = max(40, t_onset + 20)`), and 15 oracle/M3 latency/RTA telemetry fields while preserving `0.000e+00` v2 parity regression.
+- **Validation (`E-31`, clean commit `a9bd6bf`, `git_dirty: false`) & `AMEND-01`:** Across `290` `dev` samples (`170` catalog + `120` stratified faults), analytic oracle vs sparse LP achieved **`100.0%` non-boundary agreement (`286/286`, `0` FP, `0` FN)** and `100.0%` non-boundary agreement across `delta_b ∈ {0.02..0.10}`; filled `[PLACEHOLDER — P3_ORACLE_BAND]` (`delta_b = 0.05`) in [`RESEARCH_PROTOCOL_V3.md`](../../codes/v3/RESEARCH_PROTOCOL_V3.md) (`SHA-256: 8a24ded15ce87d65382a02348cfc779db206ab0e55d469b29850d5f3f0e0c859`, [`AMEND-01`](../../codes/v3/PROTOCOL_AMENDMENTS.md)). Verified `ruff` clean, `mypy` `0` errors across `54` files, `pytest` **`66 passed, 2 skipped`** (`587.20 s`), and empty `v2-final` diff. **Next:** `V3-P4` (`FaultSpace` + test-lock).
+
+---
+
 ## 2026-11-24 — V3-P2: Early Pre-Registration Protocol `DRAFT v0` (`RESEARCH_PROTOCOL_V3.md`) & `D-22` Proposed (HITL Gate #1)
 
 **Done.** Completed **V3-P2** ([`V3_PHASE_2_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_2_REPORT.md)):

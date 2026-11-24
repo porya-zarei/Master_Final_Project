@@ -1,0 +1,3 @@
+scope,n,oracle_controllable_and_lp_feasible,oracle_not_controllable_and_lp_infeasible,oracle_controllable_lp_infeasible,oracle_not_controllable_lp_feasible,agreement_pct
+non_boundary_only,286,199,87,0,0,100.0
+all_samples_boundary_treated_as_non_controllable,290,199,88,0,3,98.96551724137932
