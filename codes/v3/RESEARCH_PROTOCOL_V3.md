@@ -40,7 +40,7 @@ Per `D-21`, the provisional post-P1 working branch is **Branch B** (`A7_ccr_v2_e
 At `DRAFT v0` (`V3-P2`), **only** the following four phase-dependent numerical slots remain open. None may be populated using `test_ID`, `test_OOD`, `stress`, or `test_reserve` data; all four must be filled and logged in [`PROTOCOL_AMENDMENTS.md`](PROTOCOL_AMENDMENTS.md) before `V3-P10` freeze (`v3-protocol-freeze`):
 
 1. **Filled (`AMEND-01`, `V3-P3`, `E-31`):** Signed physical-authority margin band **`delta_b = 0.05`** (`controllable` if `m(f) > 0.05`, `boundary` if `|m(f)| <= 0.05`, `infeasible` if `m(f) < -0.05`), with `dt_oracle_s = 1.0 s`, `torque_norm_floor_nm = 0.015 N·m`, `slew_demand_factor = 4.0`, `rw_rank_sv_thresh = 0.05`, `infeas_persist_s = 3.0 s`, and two-horizon sparse LP validation (`lp_dt_s = 1.0 s`, `lp_slack_tol = 1e-4`), validated on `290` `dev` samples in [`E-31`](../../docs/research/EXPERIMENT_REGISTRY.md) (`100.0%` non-boundary analytic-vs-LP concordance, `286/286`).
-2. `[PLACEHOLDER — P4_REGION_BOUNDS]`: Exact numerical sub-intervals defining disjoint `train`, `val`, `test_ID`, `test_OOD`, `stress`, and `test_reserve` partitions of `FaultSpace`, plus oracle label counts (`controllable / boundary / infeasible`) per region verifying `§7` sample sizes (`V3-P4`).
+2. **Filled (`AMEND-02`, `V3-P4`, `E-32`):** Disjoint numerical intervals for `train`/`test_ID`, `val`, `test_OOD`, `stress`, and `test_reserve` locked in `REGION_SPECS` (§6.1; [`FAULT_REGION_MAP_V3.md`](docs/FAULT_REGION_MAP_V3.md)), verified by [`E-32`](../../docs/research/EXPERIMENT_REGISTRY.md) (`100.0%` controllable across all `5` controllable strata in every region; `23–30%` boundary and `55–56%` infeasible in `hard_infeas_probe`, using zero test seeds).
 3. `[PLACEHOLDER — P6_RESIDUAL_BUDGET_AND_LYAPUNOV]`: Theoretical validity set `Omega_c`, ultimate error bound `b(eps_eff, d_bar, delta_h, ...)` and excursion function `gamma(eps)`, final residual clamp `eps_g <= 0.06 N·m` (if `0.06 N·m` yields a vacuous bound and P6 HITL #2 selects a tighter uniform budget across all gated RL arms), and the Lyapunov sublevel set passed to `A9_rl_rta` (`V3-P6`).
 4. `[PLACEHOLDER — P8_FROZEN_CANDIDATES]`: Final selected `A10` variant (`A10a_clean_obs` vs `A10b_asym_critic` per `§5.4`), finalized SAC step budget, `n_train` (`8` target, `5` hard floor), HP tuning winning configs (uniform parity verified), and exact SHA-256 hashes of all frozen policies and configs (`V3-P8` / `V3-P10`).
 
@@ -272,7 +272,22 @@ Region separation is strictly **by fault-manifold partition (`train`, `val`, `te
 - **`test_reserve`:** Sealed backup partition accessible only via a one-time formal amendment after an unforeseen implementation bug (`§6.1`).
 - **`S0..S8` (`catalog.py`):** Retained strictly as named `dev` regression/diagnostic anchors (`E-30`), never as confirmatory test data.
 
-**`[PLACEHOLDER — P4_REGION_BOUNDS]`** *(Exact numeric bounds and stratified oracle counts to be filled in `V3-P4` strictly prior to `V3-P10` freeze using zero `test_*` simulation outcomes.)*
+**Filled (`AMEND-02`, `V3-P4`, `E-32` — Exact Numerical Region Bounds & Oracle Yields; [`FAULT_REGION_MAP_V3.md`](docs/FAULT_REGION_MAP_V3.md)):**
+
+| Parameter | `train` & `test_ID` (`seeds 1000..4999` / `10000..19999`) | `val` (`seeds 5000..9999`) | `test_OOD` (`seeds 20000..29999`) | `stress` (`seeds 30000..39999`) |
+|---|---|---|---|---|
+| `rw_eff_brackets` | `[0.35, 0.85]` | `[0.28, 0.35] ∪ [0.85, 0.92]` | `[0.18, 0.28]` | `[0.10, 0.18]` |
+| `rw_bias_mag_range` (`N·m`) | `[0.005, 0.025]` | `[0.025, 0.030]` | `[0.030, 0.036]` | `[0.036, 0.040]` |
+| `rw_coulomb_range` (`N·m`) | `[0.003, 0.012]` | `[0.012, 0.015]` | `[0.015, 0.018]` | `[0.018, 0.020]` |
+| Primary RW indices (`partial_eff`/`bias`) | `{0, 1}` | `{0, 1, 2}` | `{2}` *(held-out)* | `{0, 1, 2}` |
+| `onset_range_s` / `ramp_range_s` (`s`) | `[10, 35]` / `[5, 15]` | `[35, 45]` / `[15, 22]` | `[45, 55]` / `[22, 27]` | `[55, 60]` / `[27, 30]` |
+| `st_dropout_dur_range_s` (`s`) | `[10.0, 25.0]` | `[25.0, 32.0]` | `[32.0, 42.0]` | `[42.0, 60.0]` |
+| `inertia_dev_range` / `rw_lag_scale` | `[0.05, 0.16]` / `[0.85, 1.40]` | `[0.16, 0.20]` / `[1.40, 1.75]` | `[0.20, 0.26]` / `[1.75, 2.15]` | `[0.26, 0.30]` / `[2.15, 2.50]` |
+| `init_att_deg` / `init_h_mag` (`N·m·s`) | `[10, 30]` / `[0.0, 2.8]` | `[30, 36]` / `[2.8, 3.6]` | `[36, 48]` / `[3.6, 4.4]` | `[48, 60]` / `[4.4, 5.1]` |
+| `mtq_eff` / `combined_fault_count` | `[0.50, 1.00]` / `2` | `[0.40, 0.50]` / `2` | `[0.25, 0.40]` / `3` | `[0.15, 0.25]` / `3` |
+| **`E-32` yield (`5` ctrl strata / `probe` `c:b:i`)** | **`100%` / `21:23:56%`** | **`100%` / `19:25:56%`** | **`100%` / `16:29:55%`** | **`100%` / `14:30:56%`** |
+
+*(`test_reserve` uses sealed seeds `40000..49999` alternating `test_ID` and `test_OOD` intervals.)*
 
 ### 6.2 Strictly Disjoint Seed Ranges (Permanent `100..109` Quarantine)
 

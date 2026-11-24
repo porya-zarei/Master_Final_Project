@@ -4,6 +4,14 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-24 — V3-P4 (`E-32`, `AMEND-02`): Parameterized `FaultSpace`, Disjoint Regions & Cryptographic Test-Lock Complete
+
+**Done.** Completed **V3-P4** ([`V3_PHASE_4_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_4_REPORT.md)):
+- **18D `FaultSpace` & §6.1 Test-Lock ([`space.py`](../../codes/v3/src/adcs/faults/space.py), [`unlock_test.py`](../../codes/v3/scripts/unlock_test.py), [`TEST_ACCESS_LOG.md`](TEST_ACCESS_LOG.md)):** Implemented deterministic `random/sobol/lhs` sampling across disjoint `train`/`test_ID`, `val`, `test_OOD`, `stress`, and `test_reserve` splits (`160 s` episodes, held-out wheel `{2}` in OOD, `100..109` permanently quarantined), enforced by `TestLockGuard` (`v3-protocol-freeze` tag + clean tree + manifest SHA-256 verification + one-shot logging).
+- **Region & Oracle Audit (`E-32`, clean commit `8dfaef9`, `git_dirty: false`) & `AMEND-02`:** Audited `4,000` dev-seed samples across `5` regions × `7` strata ([`FAULT_REGION_MAP_V3.md`](../../codes/v3/docs/FAULT_REGION_MAP_V3.md), [`region_map.png`](../../codes/v3/experiments/E032_p4_fault_space_audit/region_map.png)) showing **`100.0%` controllable yield** across all `5` controllable strata in every region and **`23–30%` boundary / `55–56%` infeasible** in `hard_infeas_probe`. Filled `[PLACEHOLDER — P4_REGION_BOUNDS]` in [`RESEARCH_PROTOCOL_V3.md`](../../codes/v3/RESEARCH_PROTOCOL_V3.md) (`SHA-256: eb66af05f5bceeeb25f57e66569c19474fbf9e8335d4d9ff5cee57f650adb546`, [`AMEND-02`](../../codes/v3/PROTOCOL_AMENDMENTS.md)), registered `E-32` (`VALID (DEV)`), verified `ruff` clean, `mypy` `0` errors across `55` files, `pytest` **`76 passed, 2 skipped`** (`677.78 s`), and empty `v2-final` diff. **Next:** `V3-P5` (`A8_aftc`, `A9_rl_rta`, `M3` false-alarm fix).
+
+---
+
 ## 2026-11-24 — V3-P3 (`E-31`, `AMEND-01`): Trajectory-Independent Physical Feasibility Oracle & Instrumentation Complete
 
 **Done.** Enacted researcher-approved **`D-22` (`in force`)** and completed **V3-P3** ([`V3_PHASE_3_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_3_REPORT.md)):
