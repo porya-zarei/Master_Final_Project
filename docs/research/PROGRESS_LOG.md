@@ -4,6 +4,14 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-24 — V3-P2: Early Pre-Registration Protocol `DRAFT v0` (`RESEARCH_PROTOCOL_V3.md`) & `D-22` Proposed (HITL Gate #1)
+
+**Done.** Completed **V3-P2** ([`V3_PHASE_2_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_2_REPORT.md)):
+- **Pre-registered protocol prior to v3 training/tuning:** Authored [`RESEARCH_PROTOCOL_V3.md`](../../codes/v3/RESEARCH_PROTOCOL_V3.md) (`DRAFT v0`, `SHA-256: a11abc959494f7092d881948688257bcc9ee988a8d637ba931979558a84d2972`) and initialized [`PROTOCOL_AMENDMENTS.md`](../../codes/v3/PROTOCOL_AMENDMENTS.md) (`AMEND-00`), freezing hypotheses `H1–H8`, Holm families `F1 (m=5) / F2 (m=10) / F3 (m=10)` + deterministic zero-violation `H4`, frozen `SuccessCriteria` + `T_ep = 160.0 s` `v3` `FaultSpace` window rule, noise-floor-regularized `delta_floor = 0.05°` practical margins calibrated to `E-30` & star-tracker floor, equal HP budgets & lexicographic `A10a/A10b` selection rule, permanently quarantined seeds `100..109` & disjoint train/val/test/reserve seed ranges (`90001..90008` training, `10000..49999` locked), sample sizes (`>= 300` controllable ID/OOD), two-stage cluster bootstrap + `RMST(80 s)` plan, and `HITL Gate #3` trigger (`~48 compute-hours`).
+- **Governance & checks:** Appended **`D-22` (`PROPOSED — awaiting HITL #1`)** in [`DECISIONS.md`](DECISIONS.md); verified `ruff` (`All checks passed!`), `mypy` (`0` errors in 53 files), `pytest` (**`61 passed, 2 skipped`** in `627.70s`), and `v1/v2` immutability (`git diff v2-final -- codes/v1 codes/v2` empty). **Paused at HITL Gate #1.**
+
+---
+
 ## 2026-11-24 — V3-P1 (`E-30`): RL-Contribution Diagnostic Complete & Provisional Branch B Recorded (`D-21`)
 
 **Done.** Completed **V3-P1** (`E-30`, [`V3_PHASE_1_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_1_REPORT.md)):
