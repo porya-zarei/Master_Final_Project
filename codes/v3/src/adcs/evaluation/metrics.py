@@ -7,9 +7,12 @@ per RESEARCH_PROTOCOL.md §3 and §9.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from adcs.evaluation.feasibility import FeasibilityReport
 
 METRIC_SCHEMA_VERSION = "1.0.0"
 
@@ -64,6 +67,21 @@ class EpisodeMetrics:
     mean_cycle_time_ms: float
     infeasibility_detected: bool = False
     correct_infeasibility_response: bool = False
+    oracle_label: str = "unknown"
+    oracle_margin: float = float("nan")
+    oracle_torque_margin: float = float("nan")
+    oracle_momentum_margin: float = float("nan")
+    oracle_time_avg_rw_rank: float = float("nan")
+    oracle_infeas_onset_s: float = float("nan")
+    m3_first_latch_time_s: float = float("nan")
+    m3_auth_infeas_latch_time_s: float = float("nan")
+    infeas_detection_latency_s: float = float("nan")
+    m3_entry_count: int = 0
+    m3_fraction: float = 0.0
+    rl_active_fraction: float = 0.0
+    mean_rl_raw_norm_nm: float = 0.0
+    max_rl_gated_norm_nm: float = 0.0
+    rta_intervention_fraction: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -96,6 +114,10 @@ def compute_episode_metrics(
     criteria: SuccessCriteria | None = None,
     authority_infeasible_flags: np.ndarray | None = None,
     oracle_zero_margin_steps: int = 0,
+    v3_window_mode: bool = False,
+    rl_raw_torque_norm_nm: np.ndarray | None = None,
+    rta_intervened_flags: np.ndarray | None = None,
+    oracle_report: FeasibilityReport | None = None,
 ) -> EpisodeMetrics:
     """Compute all primary & secondary metrics consistently from episode arrays."""
     crit = SuccessCriteria() if criteria is None else criteria
@@ -103,9 +125,6 @@ def compute_episode_metrics(
     if n == 0:
         raise ValueError("Cannot compute metrics on empty episode")
 
-    phys_infeasible = (min_oracle_rank < 3) or (
-        oracle_zero_margin_steps >= max(50, int(0.40 * n))
-    )
     infeas_mask = (
         np.asarray(authority_infeasible_flags, dtype=bool)
         if authority_infeasible_flags is not None
@@ -115,7 +134,59 @@ def compute_episode_metrics(
     rl_suppressed_during_infeas = bool(
         infeas_det and float(np.max(rl_torque_norm_nm[infeas_mask])) < 1e-6
     )
+
+    ora_label: str
+    if oracle_report is not None:
+        ora_label = oracle_report.label
+        ora_margin = float(oracle_report.margin)
+        ora_t_margin = float(oracle_report.torque_margin)
+        ora_m_margin = float(oracle_report.momentum_margin)
+        ora_rank = float(oracle_report.time_avg_rw_rank)
+        ora_onset = (
+            float("nan")
+            if oracle_report.oracle_infeas_onset_s is None
+            else float(oracle_report.oracle_infeas_onset_s)
+        )
+    else:
+        ora_label = "unknown"
+        ora_margin = float("nan")
+        ora_t_margin = float("nan")
+        ora_m_margin = float("nan")
+        ora_rank = float("nan")
+        ora_onset = float("nan")
+
+    if v3_window_mode and oracle_report is not None:
+        phys_infeasible = bool(ora_label == "infeasible")
+    else:
+        phys_infeasible = (min_oracle_rank < 3) or (
+            oracle_zero_margin_steps >= max(50, int(0.40 * n))
+        )
     correct_infeas_resp = bool(phys_infeasible and infeas_det and rl_suppressed_during_infeas)
+
+    m3_arr = np.array([m == "M3_UNKNOWN_INVALID_UNSAFE" for m in modes], dtype=bool)
+    m3_idx = np.flatnonzero(m3_arr)
+    m3_first_time = float(times_s[m3_idx[0]]) if len(m3_idx) > 0 else float("nan")
+    infeas_idx = np.flatnonzero(infeas_mask)
+    m3_auth_infeas_time = float(times_s[infeas_idx[0]]) if len(infeas_idx) > 0 else float("nan")
+    infeas_latency = (
+        float(m3_auth_infeas_time - ora_onset)
+        if np.isfinite(m3_auth_infeas_time) and np.isfinite(ora_onset)
+        else float("nan")
+    )
+    m3_entries = (
+        int(m3_arr[0]) + int(np.sum(m3_arr[1:] & (~m3_arr[:-1]))) if len(m3_arr) > 0 else 0
+    )
+    m3_frac = float(np.mean(m3_arr)) if len(m3_arr) > 0 else 0.0
+    rl_active_frac = float(np.mean(rl_torque_norm_nm > 1e-3))
+    mean_rl_raw = (
+        float(np.mean(rl_raw_torque_norm_nm)) if rl_raw_torque_norm_nm is not None else 0.0
+    )
+    max_rl_gated = float(np.max(rl_torque_norm_nm))
+    rta_frac = (
+        float(np.mean(np.asarray(rta_intervened_flags, dtype=bool)))
+        if rta_intervened_flags is not None
+        else 0.0
+    )
 
     non_finite = bool(
         not np.all(np.isfinite(att_err_deg)) or not np.all(np.isfinite(rate_err_rad_s))
@@ -153,9 +224,29 @@ def compute_episode_metrics(
             mean_cycle_time_ms=float(np.mean(cycle_times_ms)),
             infeasibility_detected=infeas_det,
             correct_infeasibility_response=correct_infeas_resp,
+            oracle_label=ora_label,
+            oracle_margin=ora_margin,
+            oracle_torque_margin=ora_t_margin,
+            oracle_momentum_margin=ora_m_margin,
+            oracle_time_avg_rw_rank=ora_rank,
+            oracle_infeas_onset_s=ora_onset,
+            m3_first_latch_time_s=m3_first_time,
+            m3_auth_infeas_latch_time_s=m3_auth_infeas_time,
+            infeas_detection_latency_s=infeas_latency,
+            m3_entry_count=m3_entries,
+            m3_fraction=m3_frac,
+            rl_active_fraction=rl_active_frac,
+            mean_rl_raw_norm_nm=mean_rl_raw,
+            max_rl_gated_norm_nm=max_rl_gated,
+            rta_intervention_fraction=rta_frac,
         )
 
-    eval_mask = times_s >= crit.eval_window_start_s
+    eval_start_s = (
+        max(crit.eval_window_start_s, fault_onset_s + 20.0)
+        if v3_window_mode
+        else crit.eval_window_start_s
+    )
+    eval_mask = times_s >= eval_start_s
     if not np.any(eval_mask):
         eval_mask = np.ones(n, dtype=bool)
     att_eval = att_err_deg[eval_mask]
@@ -191,6 +282,14 @@ def compute_episode_metrics(
     elif rms_eval > crit.loc_steady_rms_deg:
         loc = True
         failure_reason = "steady_rms_exceeded"
+    elif v3_window_mode:
+        t_rec_end = fault_onset_s + recovery_time + crit.sustained_duration_s
+        post_rec_mask = times_s >= t_rec_end
+        if np.any(post_rec_mask) and (
+            float(np.max(att_err_deg[post_rec_mask])) > crit.loc_peak_post_recovery_deg
+        ):
+            loc = True
+            failure_reason = "post_recovery_peak_exceeded"
     elif (
         float(np.max(att_eval)) > crit.loc_peak_post_recovery_deg
         and fault_onset_s < crit.eval_window_start_s
@@ -236,4 +335,19 @@ def compute_episode_metrics(
         mean_cycle_time_ms=float(np.mean(cycle_times_ms)),
         infeasibility_detected=infeas_det,
         correct_infeasibility_response=correct_infeas_resp,
+        oracle_label=ora_label,
+        oracle_margin=ora_margin,
+        oracle_torque_margin=ora_t_margin,
+        oracle_momentum_margin=ora_m_margin,
+        oracle_time_avg_rw_rank=ora_rank,
+        oracle_infeas_onset_s=ora_onset,
+        m3_first_latch_time_s=m3_first_time,
+        m3_auth_infeas_latch_time_s=m3_auth_infeas_time,
+        infeas_detection_latency_s=infeas_latency,
+        m3_entry_count=m3_entries,
+        m3_fraction=m3_frac,
+        rl_active_fraction=rl_active_frac,
+        mean_rl_raw_norm_nm=mean_rl_raw,
+        max_rl_gated_norm_nm=max_rl_gated,
+        rta_intervention_fraction=rta_frac,
     )

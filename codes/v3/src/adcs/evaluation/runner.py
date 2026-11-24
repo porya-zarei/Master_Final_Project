@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from typing import Literal
 
 import numpy as np
 
@@ -14,6 +15,7 @@ from adcs.estimation import (
     OnlineCapabilityEstimator,
     OracleCapabilityEstimator,
 )
+from adcs.evaluation.feasibility import FeasibilityReport, PhysicalFeasibilityOracle
 from adcs.evaluation.metrics import EpisodeMetrics, SuccessCriteria, compute_episode_metrics
 from adcs.faults import FaultInjector, ScenarioSpec
 from adcs.interfaces import ActuatorCommand, ControllerProtocol
@@ -51,6 +53,8 @@ class EpisodeStepRecord:
     cap_margin_oracle_xyz: np.ndarray
     mode: str
     rejected_reason: str | None
+    authority_infeasible: bool = False
+    oracle_margin_t: float = float("nan")
 
 
 @dataclass(frozen=True)
@@ -75,6 +79,7 @@ class EpisodeRunner:
         self.sensor_cfg = sensor_config
         self.mekf_config = mekf_config
         self.criteria = criteria
+        self._feasibility_oracle = PhysicalFeasibilityOracle(sc_config, criteria=criteria)
 
     def run_episode(
         self,
@@ -84,8 +89,17 @@ class EpisodeRunner:
         seed: int,
         use_oracle_capability: bool = False,
         record_trace: bool = False,
+        log_level: Literal["summary", "diagnostic", "full"] = "summary",
+        v3_window_mode: bool = False,
+        compute_feasibility_oracle: bool = True,
     ) -> EpisodeLog:
         """Execute one deterministic episode on paired `seed` and compute full metrics."""
+        keep_trace = record_trace or (log_level in ("diagnostic", "full"))
+        oracle_report: FeasibilityReport | None = (
+            self._feasibility_oracle.evaluate(scenario, seed=seed, run_trajectory_opt=False)
+            if compute_feasibility_oracle
+            else None
+        )
         seeds = EpisodeSeedBundle.from_episode_seed(seed)
         init_rng = SeedManager(seeds.initial_state_seed).spawn_rng("init")
 
@@ -148,8 +162,10 @@ class EpisodeRunner:
         rhos = np.zeros(n_steps, dtype=np.float64)
         alphas = np.zeros(n_steps, dtype=np.float64)
         rl_norms = np.zeros(n_steps, dtype=np.float64)
+        rl_raw_norms = np.zeros(n_steps, dtype=np.float64)
         rejects = np.zeros(n_steps, dtype=bool)
         auth_infeasible_flags = np.zeros(n_steps, dtype=bool)
+        rta_flags = np.zeros(n_steps, dtype=bool)
         modes: list[str] = []
         cycle_ms = np.zeros(n_steps, dtype=np.float64)
         trace: list[EpisodeStepRecord] = []
@@ -227,15 +243,17 @@ class EpisodeRunner:
             rhos[k] = ctrl_out.gate_decision.rho
             alphas[k] = ctrl_out.gate_decision.alpha
             rl_norms[k] = float(np.linalg.norm(ctrl_out.gate_decision.tau_rl_gated_nm))
+            rl_raw_norms[k] = float(np.linalg.norm(ctrl_out.gate_decision.tau_rl_raw_nm))
             rejects[k] = ctrl_out.gate_decision.rejected_reason is not None and (
                 ctrl_out.gate_decision.rejected_reason != "classical_baseline_no_rl"
             )
             auth_infeasible_flags[k] = bool(
                 ctrl_out.diagnostics.get("authority_infeasible", False)
             )
+            rta_flags[k] = bool(ctrl_out.diagnostics.get("rta_intervened", False))
             modes.append(ctrl_out.mode.value)
 
-            if record_trace:
+            if keep_trace:
                 trace.append(
                     EpisodeStepRecord(
                         time_s=truth.time_s,
@@ -261,6 +279,12 @@ class EpisodeRunner:
                         cap_margin_oracle_xyz=cap_ora.directional_margin_xyz.copy(),
                         mode=ctrl_out.mode.value,
                         rejected_reason=ctrl_out.gate_decision.rejected_reason,
+                        authority_infeasible=bool(auth_infeasible_flags[k]),
+                        oracle_margin_t=(
+                            oracle_report.margin_at(truth.time_s)
+                            if oracle_report is not None
+                            else float("nan")
+                        ),
                     )
                 )
 
@@ -291,5 +315,9 @@ class EpisodeRunner:
             criteria=self.criteria,
             authority_infeasible_flags=auth_infeasible_flags,
             oracle_zero_margin_steps=oracle_zero_margin_steps,
+            v3_window_mode=v3_window_mode,
+            rl_raw_torque_norm_nm=rl_raw_norms,
+            rta_intervened_flags=rta_flags,
+            oracle_report=oracle_report,
         )
         return EpisodeLog(metrics=metrics, steps=trace)
