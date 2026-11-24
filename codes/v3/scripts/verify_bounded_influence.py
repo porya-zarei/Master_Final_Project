@@ -39,7 +39,6 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from adcs.control import build_v3_arm  # noqa: E402
-from adcs.control.allocation import AllocationConfig  # noqa: E402
 from adcs.control.classical import StrongClassicalController  # noqa: E402
 from adcs.control.reference import NadirReferenceGenerator  # noqa: E402
 from adcs.control.safety import (  # noqa: E402
@@ -317,13 +316,6 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
     rls_margin_err: list[float] = []
     eso_resid_steady: list[float] = []
 
-    alloc = AllocationConfig(
-        capability_aware=True,
-        use_conservative_effectiveness=False,
-        compensate_bias=True,
-        mtq_assist_enabled=True,
-        mtq_unload_gain=0.004,
-    )
     a_rw = sc_cfg.reaction_wheels.axis_matrix_body.copy()
     dt = float(sc_cfg.simulation.control_period_s)
 
@@ -443,8 +435,7 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
                     )
                 if truth.time_s >= 40.0 and est_out.gamma_obs >= 0.85:
                     tau_rw_true = a_rw @ truth.rw_torque_achieved_nm
-                    # Compare achieved actuator torque vs commanded allocation + estimated d_hat
-                    del alloc
+                    # Achieved actuator torque vs commanded allocation
                     tau_err = float(
                         np.linalg.norm(
                             tau_rw_true
