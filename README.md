@@ -2,7 +2,7 @@
 
 **Author:** Pouria Zarei (M.Sc. Control Engineering, University of Tehran)  
 **Advisor:** Dr. Mohammad-Javad Yazdanpanah  
-**Active Platform:** `codes/v2/` (`adcs-rl`, commit `ee67ba3`) — Capability-Informed, Uncertainty-Aware, Directionally Gated Residual Reinforcement Learning (**CCR v2**)
+**Active Platform:** `codes/v3/` (`adcs-rl 0.2.0`, branch `v3`, active) — extending frozen `codes/v2/` (tag `v2-final`, commit `2d3e191`)  
 
 ---
 
@@ -10,7 +10,8 @@
 
 | Path | Status | Description |
 |---|---|---|
-| [`codes/v2/`](codes/v2/) | **ACTIVE** | Validated **CCR v2** spacecraft ADCS research platform (`spacecraft_reference_001`, 100 kg, 4-wheel pyramid RW + 3-axis MTQ, 5 Hz control / 100 Hz RK4 `fast_rk4`, official degree-13 IAGA IGRF-14, 6-state MEKF, online RLS capability estimator, shared box-constrained `cap_alloc`, live Basilisk 2.12.2 cross-validation) |
+| [`codes/v3/`](codes/v3/) | **ACTIVE** | Standalone **v3 (`adcs-rl 0.2.0`)** Q1-grade pre-registered verification & falsification platform implementing [`AGENT_MISSION.md`](codes/v3/AGENT_MISSION.md) phases `P0..P12` |
+| [`codes/v2/`](codes/v2/) | **FROZEN (`v2-final`)** | Frozen **CCR v2** spacecraft ADCS platform (`spacecraft_reference_001`, 100 kg, 3 orthogonal RWs (`spacecraft_config.yaml`) + 3-axis MTQ, 5 Hz control / 100 Hz RK4 `fast_rk4`, official degree-13 IAGA IGRF-14, gravity gradient & residual magnetic dipole disturbances — aero/SRP unimplemented per `D-20`, 6-state MEKF, online RLS capability estimator, shared box-constrained `cap_alloc`, live Basilisk 2.12.2 cross-validation) |
 | [`codes/v1/`](codes/v1/) | **ARCHIVED** | Initial prototype (`satellite_adcs`) and Phase A–D.3 audit scripts (`E-01..E-24`), preserved verbatim for historical provenance |
 | [`docs/research/`](docs/research/) | **LIVING DOCS** | Authoritative research records: [`MASTER_ROADMAP.md`](docs/research/MASTER_ROADMAP.md), [`PROGRESS_LOG.md`](docs/research/PROGRESS_LOG.md), [`DECISIONS.md`](docs/research/DECISIONS.md), [`EXPERIMENT_REGISTRY.md`](docs/research/EXPERIMENT_REGISTRY.md), [`CLAIMS_TABLE.md`](docs/research/CLAIMS_TABLE.md), [`OPEN_QUESTIONS.md`](docs/research/OPEN_QUESTIONS.md) |
 | [`papers/`](papers/) | **REFERENCE** | Literature corpus and survey references |
@@ -26,7 +27,9 @@
 
 ---
 
-## 2. Headline Confirmatory Results (`E003_ccr_v2_confirmatory`, Registry `E-29`)
+## 2. Headline Design-Informing `v2` Results (`E003_ccr_v2_confirmatory`, Registry `E-29` — `PARTIAL` per `D-20`)
+
+> **Reclassification note (`D-20`, 2026-11-24):** Per V3-P0 audit and HITL Gate #0 approval, `E003_ccr_v2_confirmatory` is classified as **Design-Informing (`PARTIAL`, NOT confirmatory)** because `54/90` test `(scenario, seed)` pairs (`100..105`) were previously exposed in `E001`/`E002`, `manifest.json` recorded `git_dirty: true`, `n_train = 3 < 5`, raw checkpoints/`raw_episodes.csv` are absent from the repository, `Abl_A7_clean_trained` used clean actor+critic truth with gate/supervisor off during training (`W14`), and V3-P0 parity runs observed false-positive `M3` latches on healthy `S0`/`S8` under transient slew saturation (`W3/W3b`). Quantitative values below are preserved intact for reference; formal confirmatory evaluation awaits `codes/v3/` (`V3-P11`).
 
 Evaluated across **15 controller arms**, `30,000` SAC training steps × `3` independent training seeds (`42, 107, 211`, 18 trained policies) × `10` held-out test seeds (`100..109`) × `9` held-out scenarios (`S0..S8`) = **3,330 held-out test episodes** (`7` controllable scenarios → `n = 70` classical / `210` learned; `2` physically infeasible `S2, S3` → `n = 20` classical / `60` learned). Paired tests aggregate across the 3 training seeds per `(scenario_id, eval_seed)` (`n_pairs = 70` controllable / `90` all) with 5,000-sample bootstrap CIs and step-down Holm-Bonferroni correction (`wilcoxon_p_holm`).
 
@@ -47,7 +50,19 @@ Evaluated across **15 controller arms**, `30,000` SAC training steps × `3` inde
 
 ## 3. Verification & Test Suites
 
-Run from `E:\Education\Master\Final_Project\codes\v2`:
+Run from `E:\Education\Master\Final_Project\codes\v3` (standalone `adcs-rl 0.2.0` on branch `v3`):
+
+```powershell
+# 1. Static checks & full v3 unit/physics/parity suite (Python 3.14.6) -> 54 passed, 2 skipped
+python -m ruff check --no-cache src tests scripts
+python -m mypy
+python -m pytest -v -p no:cacheprovider
+
+# 2. Live Basilisk 2.12.2 8-regime cross-validation via read-only v2 interpreter -> 5 passed
+..\v2\.venv_bsk\Scripts\python.exe -m pytest -v -p no:cacheprovider tests/integration/test_phase3_basilisk.py
+```
+
+Frozen `v2` verification from `E:\Education\Master\Final_Project\codes\v2` (`tag: v2-final`):
 
 ```powershell
 # 1. Static lint & core unit/physics/regression suite (Python 3.14.6) -> 47 passed, 2 skipped
@@ -63,5 +78,5 @@ python -m pytest -v -p no:cacheprovider
 ## 4. Scientific Scope & Deferred Hardware Phases
 
 1. **Deterministic residual-authority regulation (`C-12 FORBIDDEN`):** CCR v2 provides deterministic residual-authority regulation and conservative command filtering via `rho * alpha * G` and the `M3` supervisor latch; it does **not** claim a formal Lyapunov or CBF closed-loop stability proof.
-2. **Statistical seed note (`D-10 / D-17`):** `E003` used `n_train = 3` independent training seeds (`42, 107, 211`), below `D-10`'s 5-seed pure sign-test floor, mitigated by policy-averaged paired scenario-seed tests (`n_pairs = 70 / 90`) with 5,000-sample paired bootstrap CIs and step-down Holm-Bonferroni correction.
+2. **Reclassification & statistical caveats (`D-10 / D-17 / D-20`):** Per `D-20`, `E003` (`n_train = 3 < 5` seeds `42, 107, 211`) is reclassified as **Design-Informing (`PARTIAL`)** due to `54/90` test-pair overlap (`100..105`) with `E001`/`E002`, `git_dirty: true`, `n_train = 3 < 5`, absent raw checkpoints/`raw_episodes.csv`, `W3/W3b` heuristic + `S0`/`S8` false-positive `M3` latch, and `W14` clean-trained actor+critic+gate-off training confound. Formal pre-registered confirmatory evaluation runs in [`codes/v3/`](codes/v3/) (`V3-P11`).
 3. **Embedded C99 / HIL deferred (`C-15 FORBIDDEN`):** Desktop Python CPU timing (`5.703 ms` mean / `9.964 ms` p99 total onboard per `200 ms` `5 Hz` step; `0.045 ms` mean / `0.106 ms` p99 for `30->64->64->3` NumPy MLP inference, `24.76 KB` `float32`) verifies desktop host Python feasibility only. Target C99 / SIL / HIL implementation on **Raspberry Pi CM5** and **STM32H563ZIT** is deferred to subsequent hardware phases.

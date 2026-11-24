@@ -4,6 +4,14 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-24 — HITL #0 Approved: `D-20` Enacted & `mypy` Baseline Recorded
+
+**Done.** Researcher approved HITL Gate #0 (`D-20` yes, `mypy` install yes):
+- **Enacted `D-20` (`in force`):** Updated [`DECISIONS.md`](DECISIONS.md) (`D-15`, `D-20`), [`EXPERIMENT_REGISTRY.md`](EXPERIMENT_REGISTRY.md) (`E-27` Basilisk scope note, `E-29` reclassified to `PARTIAL` design-informing), [`CLAIMS_TABLE.md`](CLAIMS_TABLE.md) (`C-09`, `C-13`, `C-16`, `C-19`, `C-20`, `C-21`, `C-22` downgraded/narrowed to `PARTIAL` with exact measured numbers retained), [`MASTER_ROADMAP.md`](MASTER_ROADMAP.md), root [`README.md`](../../README.md), and [`PROJECT_BRIEF.md`](../../PROJECT_BRIEF.md) banner (correcting 3 orthogonal RWs + unimplemented aero/SRP wording and highlighting `codes/v3/` active on branch `v3`).
+- **`mypy` installed & baseline checked:** Installed `mypy 2.4.1` (`ast-serialize 0.13.1`, `librt 0.17.0`, `mypy_extensions 1.2.0`, `pathspec 1.1.1`) in Python `3.14.6`. Read-only check (`python -m mypy --config-file E:\Education\Master\Final_Project\codes\v3\pyproject.toml E:\Education\Master\Final_Project\codes\v3\src`) checked all 53 source files and exited with code `1` (`Found 7 errors in 1 file (checked 53 source files)` — all 7 are missing third-party `[import-untyped]` stubs for `pandas`, `scipy`/`scipy.linalg`, and `yaml` across 5 files; 0 internal `adcs` type errors).
+
+---
+
 ## 2026-11-24 — V3-P0: Audit, Freeze `v2-final`, Scaffold Standalone `codes/v3/` (`0.2.0`), Parity Verified & `D-20` Proposed (HITL Gate #0)
 
 **Done.** Completed **V3-P0** strictly per [`codes/v3/AGENT_MISSION.md`](../../codes/v3/AGENT_MISSION.md):
