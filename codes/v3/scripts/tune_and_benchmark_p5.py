@@ -66,7 +66,7 @@ S0_S8_DEV_IDS = (
     "S4_rw_bias_stiction_test",
     "S5_mtq_degraded_test",
     "S6_sensor_fault_test",
-    "S7_mismatch_test",
+    "S7_inertia_mismatch_test",
     "S8_combined_rw_sensor_test",
 )
 DELTA_FLOOR_DEG = 0.05
@@ -216,15 +216,31 @@ def _roc_auc_binary(scores: np.ndarray, labels_pos: np.ndarray) -> float:
     return float(u_stat / (n_pos * n_neg))
 
 
+_W_SC_CFG: Any = None
+_W_RUNNER: EpisodeRunner | None = None
+_W_POLICY: TorchMLPResidualPolicy | None = None
+
+
+def _init_worker(sc_yaml_str: str, policy_dir_str: str | None) -> None:
+    global _W_SC_CFG, _W_RUNNER, _W_POLICY
+    _W_SC_CFG = load_spacecraft_config(sc_yaml_str)
+    _W_RUNNER = EpisodeRunner(_W_SC_CFG)
+    _W_POLICY = (
+        TorchMLPResidualPolicy.load(policy_dir_str)
+        if policy_dir_str is not None
+        else None
+    )
+
+
 def _tuning_worker(job: tuple[str, dict[str, Any], dict[str, Any], int, str]) -> dict[str, Any]:
     cand_id, aftc_dict, sc_payload, seed, sc_yaml_str = job
-    sc_cfg = load_spacecraft_config(sc_yaml_str)
+    sc_cfg = _W_SC_CFG if _W_SC_CFG is not None else load_spacecraft_config(sc_yaml_str)
+    runner = _W_RUNNER if _W_RUNNER is not None else EpisodeRunner(sc_cfg)
     spec = _deserialize_scenario(sc_payload)
     if cand_id == "A3_ref":
         ctrl, use_ora = build_v3_arm("A3_strong_classical", sc_cfg)
     else:
         ctrl, use_ora = build_v3_arm("A8_aftc", sc_cfg, aftc_config=AFTCConfig(**aftc_dict))
-    runner = EpisodeRunner(sc_cfg)
     log = runner.run_episode(
         ctrl,
         spec,
@@ -242,13 +258,15 @@ def _eval_worker(
     job: tuple[str, str, dict[str, Any], int, bool, dict[str, Any] | None, str | None, str],
 ) -> dict[str, Any]:
     suite, arm_id, sc_payload, seed, v3_win, aftc_dict, policy_dir_str, sc_yaml_str = job
-    sc_cfg = load_spacecraft_config(sc_yaml_str)
+    sc_cfg = _W_SC_CFG if _W_SC_CFG is not None else load_spacecraft_config(sc_yaml_str)
+    runner = _W_RUNNER if _W_RUNNER is not None else EpisodeRunner(sc_cfg)
     spec = _deserialize_scenario(sc_payload)
-    pol = (
-        TorchMLPResidualPolicy.load(policy_dir_str)
-        if policy_dir_str is not None
-        else None
-    )
+    if policy_dir_str is None:
+        pol = None
+    elif _W_POLICY is not None:
+        pol = _W_POLICY
+    else:
+        pol = TorchMLPResidualPolicy.load(policy_dir_str)
     aftc_cfg = AFTCConfig(**aftc_dict) if aftc_dict is not None else None
     ctrl, use_ora = build_v3_arm(
         arm_id,
@@ -258,7 +276,6 @@ def _eval_worker(
         aftc_config=aftc_cfg,
         random_seed=70_000 + seed,
     )
-    runner = EpisodeRunner(sc_cfg)
     log = runner.run_episode(
         ctrl,
         spec,
@@ -436,7 +453,11 @@ def main() -> None:
             tune_jobs.append((cid, asdict(cfg), sp, seed, str(args.spacecraft_config)))
 
     tune_rows: list[dict[str, Any]] = []
-    with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
+    with concurrent.futures.ProcessPoolExecutor(
+        max_workers=args.workers,
+        initializer=_init_worker,
+        initargs=(str(args.spacecraft_config), str(args.policy_dir)),
+    ) as pool:
         for row in pool.map(_tuning_worker, tune_jobs, chunksize=8):
             tune_rows.append(row)
 
@@ -577,7 +598,11 @@ def main() -> None:
         flush=True,
     )
     eval_rows: list[dict[str, Any]] = []
-    with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
+    with concurrent.futures.ProcessPoolExecutor(
+        max_workers=args.workers,
+        initializer=_init_worker,
+        initargs=(str(args.spacecraft_config), str(args.policy_dir)),
+    ) as pool:
         for row in pool.map(_eval_worker, eval_jobs, chunksize=8):
             eval_rows.append(row)
 
