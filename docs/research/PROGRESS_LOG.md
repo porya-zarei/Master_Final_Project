@@ -4,6 +4,16 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-24 — V3-P0: Audit, Freeze `v2-final`, Scaffold Standalone `codes/v3/` (`0.2.0`), Parity Verified & `D-20` Proposed (HITL Gate #0)
+
+**Done.** Completed **V3-P0** strictly per [`codes/v3/AGENT_MISSION.md`](../../codes/v3/AGENT_MISSION.md):
+- **Git freeze & PDFs:** Tagged `master` (`2d3e191`) as `v2-final`, branched `v3`, and committed 13 user PDFs under `papers/pdfs/` (`cbd89fd`).
+- **Standalone `codes/v3/` (`adcs-rl 0.2.0`):** Moved `AGENT_MISSION_V3_FINAL.md` → `codes/v3/AGENT_MISSION.md`, scaffolded standalone code/configs/tests/scripts from `codes/v2/` (`spacecraft_config.yaml` byte-identical, `raw_hash = 00b08061...`), bumped package version to `0.2.0`, and added standalone §6.8 parity tests ([`test_v2_parity_regression.py`](../../codes/v3/tests/regression/test_v2_parity_regression.py)).
+- **Verification & Determinism:** `codes/v2` (`ruff` clean, `47 passed, 2 skipped`, `.venv_bsk` `5 passed`); 30-episode `A3` `E003` reproduction (`max diff <= 5.551e-17`); 6-episode `v2` vs `v3` parity (`OVERALL_MAX_DIFF = 0.000e+00`); standalone `codes/v3` (`ruff` clean, **`54 passed, 2 skipped`** in `250.57 s`, read-only `.venv_bsk` importing `codes/v3/src/adcs` `0.2.0`: **`5 passed`** in `49.86 s`).
+- **Audit & `D-20` Proposal:** Delivered [`V3_AUDIT.md`](../../codes/v3/docs/V3_AUDIT.md) and [`V3_PHASE_0_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_0_REPORT.md); appended `D-20` (`PROPOSED`) to [`DECISIONS.md`](DECISIONS.md) covering `E-29` (`PARTIAL`) and `C-09, C-13, C-16, C-19, C-20, C-21, C-22` downgrades/errata (including 3-orthogonal-RW fix, aero/SRP no-op correction, `task-211` `S0` false-positive `M3` latch discovery, and missing E003 checkpoints). **Paused at HITL Gate #0.**
+
+---
+
 ## 2026-11-22 — codes/v2 CCR v2 Platform, Stage 1–4 Hardening, Basilisk 2.12.2 Cross-Validation, Confirmatory E003, codes/v1 Archival & Merge to master
 
 **Done.** Completed and verified the full **CCR v2** research platform in [`codes/v2/`](../../codes/v2/) (`adcs-rl`, commit `ee67ba3`), archived the historical `v1` codebase (`codes/*` → [`codes/v1/`](../../codes/v1/)) (`D-15`), and synchronized all outer repository governance documents (`D-15..D-19`, `E-25..E-29`, `C-08..C-23`, `Q-01..Q-15`) for merge of `residual-rl` into `master`. Full detail in [`codes/v2/docs/FINAL_RESEARCH_REPORT.md`](../../codes/v2/docs/FINAL_RESEARCH_REPORT.md) and [`codes/v2/docs/agent_reports/PHASE_3_REPORT.md`](../../codes/v2/docs/agent_reports/PHASE_3_REPORT.md).
