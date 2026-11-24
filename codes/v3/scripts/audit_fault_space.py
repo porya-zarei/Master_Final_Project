@@ -8,6 +8,7 @@ strictly `dev` audit seeds (500..899; zero confirmatory test seed access), gener
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import os
 import time
@@ -115,7 +116,7 @@ def _plot_region_map(geom_df: pd.DataFrame, out_png: Path) -> None:
     box_data = [
         geom_df[(geom_df["region"] == reg)]["oracle_margin"].to_numpy() for reg in reg_order
     ]
-    ax.boxplot(box_data, labels=reg_order, showfliers=False)
+    ax.boxplot(box_data, tick_labels=reg_order, showfliers=False)
     ax.axhline(0.05, color="#2ca02c", linestyle="--", linewidth=1.0, label="+delta_b (+0.05)")
     ax.axhline(-0.05, color="#d62728", linestyle="--", linewidth=1.0, label="-delta_b (-0.05)")
     ax.set_ylabel("Signed Physical Feasibility Margin m(f)")
@@ -129,6 +130,25 @@ def _plot_region_map(geom_df: pd.DataFrame, out_png: Path) -> None:
     plt.close(fig)
 
 
+def _run_audit_cell(
+    job: tuple[str, str, int, int, bool, str],
+) -> tuple[dict[str, Any], list[dict[str, Any]] | None]:
+    reg, strat, n_samp, seed_cursor, need_geom, sc_yaml_str = job
+    sc_cfg = load_spacecraft_config(sc_yaml_str)
+    oracle = PhysicalFeasibilityOracle(sc_cfg)
+    res = FaultSpace.audit_region_label_distribution(
+        reg,  # type: ignore[arg-type]
+        oracle,
+        n_samples=n_samp,
+        audit_seed=seed_cursor,
+        method="sobol",
+        stratum=strat,  # type: ignore[arg-type]
+        include_geometry=need_geom,
+    )
+    geom = res.pop("geometry", None)
+    return res, geom
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run V3-P4 (E-32) FaultSpace region & label audit")
     parser.add_argument(
@@ -136,6 +156,7 @@ def main() -> None:
         type=Path,
         default=REPO_ROOT / "experiments" / "E032_p4_fault_space_audit",
     )
+    parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--allow-dirty", action="store_true")
     args = parser.parse_args()
 
@@ -148,34 +169,26 @@ def main() -> None:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    oracle = PhysicalFeasibilityOracle(sc_cfg)
 
     audit_regions: tuple[RegionName, ...] = ("train", "val", "test_ID", "test_OOD", "stress")
-    dist_rows: list[dict[str, Any]] = []
-    geom_frames: list[pd.DataFrame] = []
-
+    jobs: list[tuple[str, str, int, int, bool, str]] = []
     seed_cursor = 500
     for reg in audit_regions:
-        # Audit each concrete stratum cleanly (n=100) + overall mixed (n=200)
         for strat in (*CONCRETE_STRATA, "mixed"):
             n_samp = 200 if strat == "mixed" else 100
             need_geom = strat != "mixed"
             if seed_cursor + n_samp > 999:
                 seed_cursor = 500
-            res = FaultSpace.audit_region_label_distribution(
-                reg,
-                oracle,
-                n_samples=n_samp,
-                audit_seed=seed_cursor,
-                method="sobol",
-                stratum=strat,  # type: ignore[arg-type]
-                include_geometry=need_geom,
-            )
+            jobs.append((reg, strat, n_samp, seed_cursor, need_geom, str(SPACECRAFT_YAML)))
             seed_cursor += n_samp
-            geom = res.pop("geometry", None)
+
+    dist_rows: list[dict[str, Any]] = []
+    geom_frames: list[pd.DataFrame] = []
+    with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers) as pool:
+        for res, geom in pool.map(_run_audit_cell, jobs):
+            dist_rows.append(res)
             if geom is not None:
                 geom_frames.append(pd.DataFrame(geom))
-            dist_rows.append(res)
 
     df_dist = pd.DataFrame(dist_rows)
     df_dist.to_csv(args.out_dir / "region_label_distribution.csv", index=False)
