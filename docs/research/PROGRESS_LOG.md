@@ -4,6 +4,15 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-24 — V3-P5 (`E-33`, `AMEND-03`): Published Baselines (`A8_aftc`, `A9_rl_rta`), All 17 Arms & Physics `M3` Fix Complete
+
+**Done.** Completed **V3-P5** ([`V3_PHASE_5_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_5_REPORT.md)):
+- **Literature Baselines & Unified 17-Arm Factory ([`arms.py`](../../codes/v3/src/adcs/control/arms.py), [`aftc.py`](../../codes/v3/src/adcs/control/classical/aftc.py), [`rta.py`](../../codes/v3/src/adcs/control/safety/rta.py), [`REFERENCES_V3.md`](REFERENCES_V3.md)):** Implemented all `17` protocol arms using identical `MEKF`, `OnlineCapabilityEstimator`, and shared `cap_alloc`. Implemented rigid-body ASM-FTC (`A8_aftc`, Xiao et al. 2012 / Cai et al. 2008), minimum-norm CBF-QP + Simplex RTA (`A9_rl_rta`, Ames et al. 2017 / Hobbs et al. 2023 / McQuinn et al. 2024 / Sha 2001), and verified `21` non-fabricated bibliography entries (`REFERENCES_V3.md`).
+- **Physics `M3` Infeasibility Fix & `AMEND-03` ([`symptoms.py`](../../codes/v3/src/adcs/control/supervisor/symptoms.py), [`supervisor.py`](../../codes/v3/src/adcs/control/supervisor/supervisor.py), [`feasibility.py`](../../codes/v3/src/adcs/evaluation/feasibility.py)):** Replaced trajectory saturation trips behind opt-in `use_v3_physics_infeasibility=True` using inertial total angular momentum conservation, decoupled signed torque/momentum margins, `min_nominal_rw_sv` rank, and dual persistence timers. Fixed `q_pert` nadir-frame rotation in [`feasibility.py`](../../codes/v3/src/adcs/evaluation/feasibility.py) (`AMEND-03`, `RESEARCH_PROTOCOL_V3.md` `SHA-256: f7d23feecce22672d39f4cb1e03fada78063d453977c78ddce50ed75258f866c`; `E-31` re-check `286/286 = 100.00%`).
+- **`E-33` Tuning & Dev/Val Benchmark (`d8ed35c`, `3,640` eps, `git_dirty: false`) & Full Checks:** Locked `A8_aftc = c10_lam22_fast` (`0.0%` LoC, `GMR=0.721`, `RMST=3.95 s` on `val` tuning; `0.0%` LoC on `S0..S8` `0.0397°` & `val` `0.0322°`). `M3` achieved **`0.0%` (`0/10`) `S0` FA**, **`0.0%` (`0/60`) `val` controllable FA**, **`100.0%` (`30/30` `S2/S3`, `30/30` `val` infeasible)** detection (`4.00 s` med / `13.48 s` p95 latency), and **`0.8133` boundary ROC-AUC**. Verified `ruff` clean, `mypy` `0` errors across `58` files, full `pytest` **`84 passed, 2 skipped`** (`589.59 s`), and empty `v2-final` diff. **Next:** `V3-P6` (Bounded-Influence Theory & Lyapunov Sublevel Set -> HITL Gate #2).
+
+---
+
 ## 2026-11-24 — V3-P4 (`E-32`, `AMEND-02`): Parameterized `FaultSpace`, Disjoint Regions & Cryptographic Test-Lock Complete
 
 **Done.** Completed **V3-P4** ([`V3_PHASE_4_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_4_REPORT.md)):

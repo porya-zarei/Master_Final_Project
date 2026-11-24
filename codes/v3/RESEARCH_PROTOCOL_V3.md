@@ -142,7 +142,7 @@ In `v2` `S0..S8`, `T_ep = 120.0 s` and `t_onset <= 25.0 s`. In `v3` `FaultSpace`
   3. `rms_attitude_err_deg > 8.0°` over the steady evaluation window (`"steady_rms_exceeded"`);
   4. `max_post_recovery_att_err_deg > 25.0°` (`"post_recovery_peak_exceeded"`).
   *Zero episodes are excluded for high error, divergence, or crashes.*
-- **Trajectory-Independent Oracle Strata (`V3-P3`, `E-31` `delta_b = 0.05`):** Each unique fault sample `f` receives an immutable label from `PhysicalFeasibilityOracle` (`delta_b = 0.05`, `m(f) = min(torque_margin, momentum_margin) ∈ [-1, +1]`) independent of any controller trajectory:
+- **Trajectory-Independent Oracle Strata (`V3-P3`, `E-31` `delta_b = 0.05`, refined pre-freeze in `AMEND-03`):** Each unique fault sample `f` receives an immutable label from `PhysicalFeasibilityOracle` (`delta_b = 0.05`, `m(f) = min(torque_margin, momentum_margin) ∈ [-1, +1]`) independent of any controller trajectory, projecting initial body-frame wheel/rate angular momentum (`h_init`, `J·omega0`) through `R_RB(q_pert)` into the conserved nadir frame (`AMEND-03`):
   - `controllable` (`m(f) > 0.05`): denominator for `H1`, `H2`, `H3`, `H6`, `H7`, and `H5a` false alarms.
   - `boundary` (`|m(f)| <= 0.05`): **excluded from binary controllable-LoC claims** and reported separately under **`H5c`** boundary discrimination.
   - `infeasible` (`m(f) < -0.05`): denominator for **`H5b`** true-positive infeasibility detection and latency.

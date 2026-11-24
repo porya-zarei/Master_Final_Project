@@ -181,7 +181,21 @@ V3_ARM_SPECS: dict[str, ArmSpec] = {
     ),
 }
 
-DEFAULT_TUNED_AFTC_CONFIG = AFTCConfig()
+# Locked val-tuned configuration selected in E-33 (`c10_lam22_fast`, zero test access)
+DEFAULT_TUNED_AFTC_CONFIG = AFTCConfig(
+    lambda_smc=0.22,
+    k_s_scale=0.18,
+    max_slew_rate_rad_s=0.08,
+    gamma_d=2.5,
+    sigma_d=0.015,
+    d_hat_limit_frac=0.85,
+    gamma_kappa=0.30,
+    sigma_kappa=0.08,
+    kappa_init_nm=0.004,
+    kappa_max_nm=0.045,
+    boundary_layer_rad_s=0.005,
+    min_gamma_obs_for_adapt=0.35,
+)
 
 
 def default_cap_alloc() -> AllocationConfig:
