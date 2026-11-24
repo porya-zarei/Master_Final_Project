@@ -19,7 +19,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy.linalg import solve_continuous_lyapunov
 
 from adcs.control.allocation import ActuatorAllocator, AllocationConfig
 from adcs.control.allocation.allocator import (
@@ -35,13 +34,13 @@ from adcs.control.classical.lqr import (
     ClassicalLQRConfig,
     ClassicalLQRController,
     apply_underactuated_magnetic_axis_law,
-    compute_lqr_gains,
 )
 from adcs.control.reference import compute_attitude_error
 from adcs.control.residual_rl.policy import (
     ObservationBuilder,
     ResidualPolicyProtocol,
 )
+from adcs.control.safety.bounded_influence import build_bounded_influence_model
 from adcs.control.supervisor import FaultSymptomExtractor
 from adcs.interfaces.types import (
     ActuatorCapabilityState,
@@ -61,33 +60,14 @@ def compute_closed_loop_lyapunov_matrix(
     sc_config: SpacecraftConfig,
     lqr_config: ClassicalLQRConfig | None = None,
     *,
-    ref_angle_deg: float = 6.0,
+    ref_angle_deg: float = 2.0,
 ) -> tuple[FloatArray, FloatArray, FloatArray, float]:
-    """Solve A_cl^T P + P A_cl = -Q_v offline for the CARE-LQR closed-loop system."""
-    lqr_cfg = (
-        ClassicalLQRConfig.from_spacecraft(sc_config) if lqr_config is None else lqr_config
-    )
-    inertia = sc_config.inertia_matrix_kg_m2.copy()
-    j_inv = np.linalg.inv(inertia)
-    kp, kd = compute_lqr_gains(
-        inertia, lqr_cfg.q_attitude, lqr_cfg.q_rate, lqr_cfg.r_torque
-    )
-
-    a_cl = np.zeros((6, 6), dtype=np.float64)
-    a_cl[:3, 3:] = np.eye(3, dtype=np.float64)
-    a_cl[3:, :3] = -(j_inv @ kp)
-    a_cl[3:, 3:] = -(j_inv @ kd)
-
-    q_v = np.diag([1.0, 1.0, 1.0, 10.0, 10.0, 10.0]).astype(np.float64)
-    p_mat = solve_continuous_lyapunov(a_cl.T, -q_v)
-    p_mat = 0.5 * (p_mat + p_mat.T)
-    min_eig = float(np.linalg.eigvalsh(p_mat)[0])
-    if min_eig <= 0.0:
-        raise ValueError(f"Lyapunov matrix P is not positive definite (min eig={min_eig})")
-
-    x_ref = np.array([np.deg2rad(ref_angle_deg), 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
-    c_max = float(x_ref @ p_mat @ x_ref)
-    return kp, kd, p_mat, c_max
+    """Return V3-P6 optimal Lyapunov matrix P_6 and inscribed sublevel c_max <= ref_angle_deg."""
+    model = build_bounded_influence_model(sc_config, lqr_config)
+    p_mat = model.p_lyap_6x6.copy()
+    p_inv = model.p_lyap_6x6_inv
+    c_max = float((np.deg2rad(ref_angle_deg) ** 2) / np.max(np.diag(p_inv[:3, :3])))
+    return model.kp_nm_per_rad.copy(), model.kd_nm_s_per_rad.copy(), p_mat, c_max
 
 
 @dataclass(frozen=True)
