@@ -4,6 +4,12 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-25 — V3-P6 (`E-34`, `AMEND-04`, `D-23` Proposed): Bounded-Influence Theory, Lyapunov Sublevel Set & Adversarial Stress Audit (Paused at HITL Gate #2)
+- Implemented `bounded_influence.py` (`BoundedInfluenceModel`, `build_bounded_influence_model`, `evaluate_eps_g_budget`) and updated `rta.py` `compute_closed_loop_lyapunov_matrix(ref_angle_deg=2.0)` (`c_envelope_2deg = 0.020294`, `|omega|_max = 0.00897 rad/s`), committed in `b8ce5b7` / `1482686`.
+- Executed [`E-34`](EXPERIMENT_REGISTRY.md) (`E034_p6_bounded_influence/`, `1,382.30 s`, `VALID (DEV)`): `0/2,000` ZOH/RK4 dissipation violations, empirical assumption audit (`30` dev episodes), `eps_g` budget trade-off table, and `1,540` closed-loop adversarial episodes (`A10_ccr_v3` & `A9_rl_rta`: `0/480` LoC each vs `A10-no_rho` `12/160` LoC / `80.506°` divergence at `0.060 N·m`).
+- Recorded `THEORY_STATUS: LOCAL_PRACTICAL_ISS_CONDITIONAL` in [`THEORY_BOUNDED_INFLUENCE.md`](../../codes/v3/docs/THEORY_BOUNDED_INFLUENCE.md), filled `RESEARCH_PROTOCOL_V3.md` via [`AMEND-04`](../../codes/v3/PROTOCOL_AMENDMENTS.md) (`SHA-256: 5a068660322b0813b582a846954308046cd46620dd05d3f6e3ba5b67489bfddc`), opened [`D-23`](DECISIONS.md) and draft [`C-24`](CLAIMS_TABLE.md), and published [`V3_PHASE_6_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_6_REPORT.md).
+- Full checks green (`ruff`, `mypy` `59` files, `pytest` `89 passed, 2 skipped` in `611.97 s`; `v2-final` untouched); paused cleanly at **HITL Gate #2**.
+
 ## 2026-11-24 — V3-P5 (`E-33`, `AMEND-03`): Published Baselines (`A8_aftc`, `A9_rl_rta`), All 17 Arms & Physics `M3` Fix Complete
 
 **Done.** Completed **V3-P5** ([`V3_PHASE_5_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_5_REPORT.md)):
