@@ -251,6 +251,11 @@ class CCRController:
         if tau_norm > self._max_tau_req:
             tau_base = tau_base * (self._max_tau_req / tau_norm)
 
+        dist_for_sym = (
+            d_hat
+            if (self.cfg.use_eso_backbone and self.cfg.supervisor.use_v3_physics_infeasibility)
+            else None
+        )
         sym = self.symptoms.update(
             att_err_rad=att_err.geodesic_angle_rad,
             rate_err_norm_rad_s=float(np.linalg.norm(att_err.omega_err_body_rad_s)),
@@ -259,6 +264,7 @@ class CCRController:
             measurement=measurement,
             last_command=self._last_command,
             dt_s=dt_s,
+            disturbance_est_nm=dist_for_sym,
         )
         obs = self.obs_builder.build(
             att_err=att_err,
@@ -362,6 +368,7 @@ class CCRController:
                 "authority_infeasible": bool(
                     self.gate.cfg.use_supervisor and sup_status.authority_infeasible
                 ),
+                "infeasibility_score": float(sup_status.infeasibility_score),
                 "degradation_indicator": sym.degradation_indicator,  # type: ignore[attr-defined]
                 "infeasible_torque_norm_nm": float(np.linalg.norm(alloc.infeasible_residual_nm)),
                 "rw_saturated": alloc.rw_saturated,

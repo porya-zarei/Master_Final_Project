@@ -82,6 +82,7 @@ class EpisodeMetrics:
     mean_rl_raw_norm_nm: float = 0.0
     max_rl_gated_norm_nm: float = 0.0
     rta_intervention_fraction: float = 0.0
+    max_infeasibility_score: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -118,6 +119,7 @@ def compute_episode_metrics(
     rl_raw_torque_norm_nm: np.ndarray | None = None,
     rta_intervened_flags: np.ndarray | None = None,
     oracle_report: FeasibilityReport | None = None,
+    infeasibility_score_hist: np.ndarray | None = None,
 ) -> EpisodeMetrics:
     """Compute all primary & secondary metrics consistently from episode arrays."""
     crit = SuccessCriteria() if criteria is None else criteria
@@ -187,6 +189,12 @@ def compute_episode_metrics(
         if rta_intervened_flags is not None
         else 0.0
     )
+    if infeasibility_score_hist is not None and len(infeasibility_score_hist) > 0:
+        finite_scores = np.asarray(infeasibility_score_hist, dtype=np.float64)
+        finite_scores = finite_scores[np.isfinite(finite_scores)]
+        max_infeas_score = float(np.max(finite_scores)) if len(finite_scores) > 0 else 1.0
+    else:
+        max_infeas_score = 0.0
 
     non_finite = bool(
         not np.all(np.isfinite(att_err_deg)) or not np.all(np.isfinite(rate_err_rad_s))
@@ -239,6 +247,7 @@ def compute_episode_metrics(
             mean_rl_raw_norm_nm=mean_rl_raw,
             max_rl_gated_norm_nm=max_rl_gated,
             rta_intervention_fraction=rta_frac,
+            max_infeasibility_score=max_infeas_score,
         )
 
     eval_start_s = (
@@ -350,4 +359,5 @@ def compute_episode_metrics(
         mean_rl_raw_norm_nm=mean_rl_raw,
         max_rl_gated_norm_nm=max_rl_gated,
         rta_intervention_fraction=rta_frac,
+        max_infeasibility_score=max_infeas_score,
     )

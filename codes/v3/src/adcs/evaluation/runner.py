@@ -166,6 +166,7 @@ class EpisodeRunner:
         rejects = np.zeros(n_steps, dtype=bool)
         auth_infeasible_flags = np.zeros(n_steps, dtype=bool)
         rta_flags = np.zeros(n_steps, dtype=bool)
+        infeas_scores = np.zeros(n_steps, dtype=np.float64)
         modes: list[str] = []
         cycle_ms = np.zeros(n_steps, dtype=np.float64)
         trace: list[EpisodeStepRecord] = []
@@ -251,6 +252,8 @@ class EpisodeRunner:
                 ctrl_out.diagnostics.get("authority_infeasible", False)
             )
             rta_flags[k] = bool(ctrl_out.diagnostics.get("rta_intervened", False))
+            raw_infeas_score = float(ctrl_out.diagnostics.get("infeasibility_score", 0.0))
+            infeas_scores[k] = raw_infeas_score if np.isfinite(raw_infeas_score) else 1.0
             modes.append(ctrl_out.mode.value)
 
             if keep_trace:
@@ -319,5 +322,6 @@ class EpisodeRunner:
             rl_raw_torque_norm_nm=rl_raw_norms,
             rta_intervened_flags=rta_flags,
             oracle_report=oracle_report,
+            infeasibility_score_hist=infeas_scores,
         )
         return EpisodeLog(metrics=metrics, steps=trace)

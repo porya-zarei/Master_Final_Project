@@ -40,6 +40,15 @@ class SupervisorConfig:
     persist_m4_to_m0_steps: int = 15
     infeasible_deficit_thresh: float = 0.35
     persist_infeasible_steps: int = 12
+    # V3 physics-grounded authority infeasibility detector (opt-in; False preserves v2 exact parity)
+    use_v3_physics_infeasibility: bool = False
+    v3_dead_sv_thresh: float = 0.08
+    v3_torque_margin_thresh: float = -0.005
+    v3_mom_margin_thresh: float = -0.01
+    v3_wall_deficit_thresh: float = 0.08
+    v3_persist_infeasible_steps: int = 15
+    v3_persist_mom_steps: int = 25
+    v3_persist_wall_steps: int = 130
 
 
 @dataclass(frozen=True)
@@ -53,6 +62,7 @@ class SupervisorStatus:
     transitioned: bool
     previous_mode: SupervisorMode
     authority_infeasible: bool = False
+    infeasibility_score: float = 0.0
 
 
 class ControlValiditySupervisor:
@@ -78,6 +88,8 @@ class ControlValiditySupervisor:
         self._healthy_count = 0
         self._recovery_hold_count = 0
         self._infeasible_count = 0
+        self._mom_infeasible_count = 0
+        self._wall_infeasible_count = 0
         self._infeasible_latched = False
 
     @property
@@ -136,23 +148,66 @@ class ControlValiditySupervisor:
                 transitioned=(self._mode != prev),
                 previous_mode=prev,
                 authority_infeasible=self._infeasible_latched,
+                infeasibility_score=float(symptoms.infeasibility_score),
             )
 
         # Explicit physical authority infeasibility detection with persistence & hysteresis
-        infeasible_cond = (
-            symptoms.authority_deficit_norm > self.cfg.infeasible_deficit_thresh
-        ) or (
-            capability.effective_rank < 3
-            and symptoms.authority_deficit_norm > 0.5 * self.cfg.infeasible_deficit_thresh
-        )
-        if infeasible_cond:
-            self._infeasible_count += 1
-            if self._infeasible_count >= self.cfg.persist_infeasible_steps:
+        if self.cfg.use_v3_physics_infeasibility:
+            fast_cond = (symptoms.min_nominal_rw_sv < self.cfg.v3_dead_sv_thresh) or (
+                symptoms.min_signed_torque_margin_norm < self.cfg.v3_torque_margin_thresh
+            )
+            mom_cond = symptoms.min_signed_mom_margin_norm < self.cfg.v3_mom_margin_thresh
+            wall_cond = symptoms.wall_blocked_deficit_norm > self.cfg.v3_wall_deficit_thresh
+            if fast_cond:
+                self._infeasible_count += 1
+            else:
+                self._infeasible_count = max(0, self._infeasible_count - 1)
+            if mom_cond:
+                self._mom_infeasible_count += 1
+            else:
+                self._mom_infeasible_count = max(0, self._mom_infeasible_count - 1)
+            if wall_cond:
+                self._wall_infeasible_count += 1
+            else:
+                self._wall_infeasible_count = max(0, self._wall_infeasible_count - 1)
+            if (
+                self._infeasible_count >= self.cfg.v3_persist_infeasible_steps
+                or self._mom_infeasible_count >= self.cfg.v3_persist_mom_steps
+                or self._wall_infeasible_count >= self.cfg.v3_persist_wall_steps
+            ):
                 self._infeasible_latched = True
-        else:
-            self._infeasible_count = max(0, self._infeasible_count - 1)
-            if self._infeasible_count == 0:
+            elif (
+                self._infeasible_count == 0
+                and self._mom_infeasible_count == 0
+                and self._wall_infeasible_count == 0
+            ):
                 self._infeasible_latched = False
+            progress = max(
+                self._infeasible_count / max(1, self.cfg.v3_persist_infeasible_steps),
+                self._mom_infeasible_count / max(1, self.cfg.v3_persist_mom_steps),
+                self._wall_infeasible_count / max(1, self.cfg.v3_persist_wall_steps),
+            )
+            score_out = (
+                1.0
+                if self._infeasible_latched
+                else float(np.clip(max(symptoms.infeasibility_score, progress), 0.0, 1.0))
+            )
+        else:
+            infeasible_cond = (
+                symptoms.authority_deficit_norm > self.cfg.infeasible_deficit_thresh
+            ) or (
+                capability.effective_rank < 3
+                and symptoms.authority_deficit_norm > 0.5 * self.cfg.infeasible_deficit_thresh
+            )
+            if infeasible_cond:
+                self._infeasible_count += 1
+                if self._infeasible_count >= self.cfg.persist_infeasible_steps:
+                    self._infeasible_latched = True
+            else:
+                self._infeasible_count = max(0, self._infeasible_count - 1)
+                if self._infeasible_count == 0:
+                    self._infeasible_latched = False
+            score_out = float(symptoms.infeasibility_score)
 
         if self._infeasible_latched:
             self._mode = SupervisorMode.M3_UNKNOWN_INVALID_UNSAFE
@@ -166,6 +221,7 @@ class ControlValiditySupervisor:
                 transitioned=(self._mode != prev),
                 previous_mode=prev,
                 authority_infeasible=True,
+                infeasibility_score=score_out,
             )
 
         # Check contradictory / unknown fault evidence (high torque residual + low cap confidence)
@@ -190,6 +246,7 @@ class ControlValiditySupervisor:
                 transitioned=(self._mode != prev),
                 previous_mode=prev,
                 authority_infeasible=self._infeasible_latched,
+                infeasibility_score=score_out,
             )
 
         deg = symptoms.degradation_indicator
@@ -276,4 +333,5 @@ class ControlValiditySupervisor:
             transitioned=(self._mode != prev),
             previous_mode=prev,
             authority_infeasible=self._infeasible_latched,
+            infeasibility_score=score_out,
         )

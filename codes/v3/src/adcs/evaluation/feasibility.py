@@ -33,7 +33,12 @@ from adcs.evaluation.metrics import SuccessCriteria
 from adcs.faults.catalog import FaultInjector, ScenarioSpec
 from adcs.interfaces.types import FloatArray
 from adcs.utils.config import SpacecraftConfig
-from adcs.utils.quaternion import quat_from_axis_angle, quat_multiply
+from adcs.utils.quaternion import (
+    quat_from_axis_angle,
+    quat_from_rotvec,
+    quat_multiply,
+    quat_rotate_vec,
+)
 from adcs.utils.seeding import EpisodeSeedBundle, SeedManager
 
 IntArray = NDArray[np.int64]
@@ -378,8 +383,11 @@ class PhysicalFeasibilityOracle:
         delta_h_stuck = np.zeros(self.sc_cfg.reaction_wheels.count, dtype=np.float64)
         delta_h_mtq = np.zeros(self.sc_cfg.reaction_wheels.count, dtype=np.float64)
 
-        # Unavoidable minimum controller-independent rate + initial slew momentum reserve
-        j_omega_rw = self._a_rw_pinv @ (inertia_true @ omega_err0)
+        # Unavoidable minimum controller-independent rate + initial slew momentum reserve.
+        # Project initial body-frame wheel & rate momentum through q_pert into the nadir frame.
+        q_pert = quat_from_rotvec(theta_vec0)
+        h_nadir_init = self._a_rw_pinv @ quat_rotate_vec(q_pert, self._a_rw @ h_init)
+        j_omega_rw = self._a_rw_pinv @ quat_rotate_vec(q_pert, inertia_true @ omega_err0)
         h_slew_min = np.abs(
             self._a_rw_pinv @ (inertia_true @ (theta_vec0 / max(t_rec, 1.0)))
         )
@@ -399,7 +407,7 @@ class PhysicalFeasibilityOracle:
                     mtq_unload_rate_trace[k - 1] + mtq_unload_rate_trace[k]
                 )
 
-            h_raw = h_init + delta_h_ext + delta_h_stuck
+            h_raw = h_nadir_init + delta_h_ext + delta_h_stuck
             h_best_abs = np.maximum(0.0, np.abs(h_raw) - delta_h_mtq)
             headroom = h_max - h_best_abs - h_trans_reserve
             m_mom = headroom / (h_max + np.maximum(0.0, -headroom))
@@ -448,7 +456,7 @@ class PhysicalFeasibilityOracle:
                 nu0=nu0,
                 theta_vec0=theta_vec0,
                 omega_err0=omega_err0,
-                h_init=h_init,
+                h_init=h_nadir_init,
                 eval_start=eval_start,
             )
 
