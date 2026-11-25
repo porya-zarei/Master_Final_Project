@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import subprocess
@@ -241,12 +242,14 @@ def main(argv: list[str] | None = None) -> int:
     analysis_dir.mkdir(parents=True, exist_ok=True)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
 
-    meta_run = capture_run_metadata(
-        REPO_ROOT,
-        config_paths=[SPACECRAFT_YAML, REPO_ROOT / "RESEARCH_PROTOCOL_V3.md"],
-        seed=SEED_RANGES[region][0],
-    )
-    sc_sha = meta_run.config_hashes["spacecraft_config.yaml"]
+    protocol_path = REPO_ROOT / "RESEARCH_PROTOCOL_V3.md"
+    sc_sha = hashlib.sha256(SPACECRAFT_YAML.read_bytes()).hexdigest()
+    protocol_sha = hashlib.sha256(protocol_path.read_bytes()).hexdigest()
+    config_hashes = {
+        "spacecraft_config.yaml": sc_sha,
+        "RESEARCH_PROTOCOL_V3.md": protocol_sha,
+    }
+    meta_run = capture_run_metadata(config_hash=sc_sha, cwd=WORKSPACE_ROOT)
     cache = FalsificationCache(out_dir / "cache" / "episode_cache.jsonl")
 
     targets = [_build_arm_target(a, args.policy_dir) for a in args.arms]
@@ -503,7 +506,8 @@ def main(argv: list[str] | None = None) -> int:
         "cache_hits": int(cache.hits),
         "cache_misses": int(cache.misses),
         "cache_unique_keys": int(cache.size),
-        "config_hashes": meta_run.config_hashes,
+        "config_hashes": config_hashes,
+        "run_metadata": meta_run.to_dict(),
         "seed_allocations": {
             "primary_region": region,
             "sobol_seed": sobol_seed,
