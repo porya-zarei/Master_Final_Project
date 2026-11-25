@@ -92,14 +92,14 @@ class EpisodeRunner:
         log_level: Literal["summary", "diagnostic", "full"] = "summary",
         v3_window_mode: bool = False,
         compute_feasibility_oracle: bool = True,
+        oracle_report: FeasibilityReport | None = None,
     ) -> EpisodeLog:
         """Execute one deterministic episode on paired `seed` and compute full metrics."""
         keep_trace = record_trace or (log_level in ("diagnostic", "full"))
-        oracle_report: FeasibilityReport | None = (
-            self._feasibility_oracle.evaluate(scenario, seed=seed, run_trajectory_opt=False)
-            if compute_feasibility_oracle
-            else None
-        )
+        if oracle_report is None and compute_feasibility_oracle:
+            oracle_report = self._feasibility_oracle.evaluate(
+                scenario, seed=seed, run_trajectory_opt=False
+            )
         seeds = EpisodeSeedBundle.from_episode_seed(seed)
         init_rng = SeedManager(seeds.initial_state_seed).spawn_rng("init")
 
