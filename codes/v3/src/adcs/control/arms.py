@@ -179,7 +179,31 @@ V3_ARM_SPECS: dict[str, ArmSpec] = {
             "Screening candidate A10b: asymmetric critic (noisy onboard actor, clean critic)"
         ),
     ),
+    "A10-eps0.025": ArmSpec(
+        arm_id="A10-eps0.025",
+        role="appendix",
+        deployable=True,
+        requires_policy=True,
+        use_oracle_capability=False,
+        description=(
+            "Non-selectable appendix arm: A10_ccr_v3 trained & evaluated at eps_g = 0.025 N*m "
+            "(H3 clamp sensitivity)"
+        ),
+    ),
+    "A4_unstructured_rl_eps0.06": ArmSpec(
+        arm_id="A4_unstructured_rl_eps0.06",
+        role="appendix",
+        deployable=True,
+        requires_policy=True,
+        use_oracle_capability=False,
+        description=(
+            "Labelled secondary arm: ungated SAC residual at legacy v2 ceiling eps_g = 0.06 N*m"
+        ),
+    ),
 }
+
+# Pre-registered HITL Gate #2 (AMEND-05) uniform residual authority clamp for primary RL arms
+V3_DEFAULT_EPS_G_NM: float = 0.015
 
 # Locked val-tuned configuration selected in E-33 (`c10_lam22_fast`, zero test access)
 DEFAULT_TUNED_AFTC_CONFIG = AFTCConfig(
@@ -216,7 +240,7 @@ def default_v3_supervisor_config() -> SupervisorConfig:
 
 def default_v3_gate_config(
     *,
-    eps_g_nm: float = 0.06,
+    eps_g_nm: float = V3_DEFAULT_EPS_G_NM,
     enable_rho: bool = True,
     enable_alpha: bool = True,
     enable_directional_g: bool = True,
@@ -239,7 +263,7 @@ def build_v3_arm(
     sc_config: SpacecraftConfig,
     policy: ResidualPolicyProtocol | None = None,
     *,
-    eps_g_nm: float = 0.06,
+    eps_g_nm: float = V3_DEFAULT_EPS_G_NM,
     aftc_config: AFTCConfig | None = None,
     rta_config: RTAConfig | None = None,
     supervisor_config: SupervisorConfig | None = None,
@@ -297,14 +321,15 @@ def build_v3_arm(
         )
         return CCRController(sc_config, None, cfg), False
 
-    if arm_id == "A4_unstructured_rl":
+    if arm_id in ("A4_unstructured_rl", "A4_unstructured_rl_eps0.06"):
+        eps_a4 = 0.06 if arm_id == "A4_unstructured_rl_eps0.06" else eps_g_nm
         cfg = CCRControllerConfig(
-            name="A4_unstructured_rl",
-            action_scale_nm=eps_g_nm,
+            name=arm_id,
+            action_scale_nm=eps_a4,
             use_eso_backbone=True,
             allocation=alloc,
             gate=default_v3_gate_config(
-                eps_g_nm=eps_g_nm,
+                eps_g_nm=eps_a4,
                 enable_rho=False,
                 enable_alpha=False,
                 enable_directional_g=False,
@@ -315,13 +340,20 @@ def build_v3_arm(
         )
         return CCRController(sc_config, policy, cfg), False
 
-    if arm_id in ("A10_ccr_v3", "A10a_clean_obs", "A10b_asym_critic", "A10-noise_trained"):
+    if arm_id in (
+        "A10_ccr_v3",
+        "A10a_clean_obs",
+        "A10b_asym_critic",
+        "A10-noise_trained",
+        "A10-eps0.025",
+    ):
+        eps_a10 = 0.025 if arm_id == "A10-eps0.025" else eps_g_nm
         cfg = CCRControllerConfig(
             name=arm_id,
-            action_scale_nm=eps_g_nm,
+            action_scale_nm=eps_a10,
             use_eso_backbone=True,
             allocation=alloc,
-            gate=default_v3_gate_config(eps_g_nm=eps_g_nm),
+            gate=default_v3_gate_config(eps_g_nm=eps_a10),
             supervisor=sup,
             residual_mode="policy",
         )

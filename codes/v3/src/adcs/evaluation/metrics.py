@@ -83,9 +83,42 @@ class EpisodeMetrics:
     max_rl_gated_norm_nm: float = 0.0
     rta_intervention_fraction: float = 0.0
     max_infeasibility_score: float = 0.0
+    rw_torque_rate_rms_nm_s: float = 0.0
+    rw_torque_tv_nm: float = 0.0
+    rw_speed_zero_crossings: int = 0
+    effort_normalized_pointing_deg_nms: float = 0.0
+    infeasible_no_loc: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def _count_rw_zero_crossings(
+    wheel_speed_rad_s: np.ndarray | None,
+    deadband_rad_s: float = 1.0e-3,
+) -> int:
+    """Count sign reversals across reaction wheels using a small deadband near zero speed."""
+    if wheel_speed_rad_s is None or len(wheel_speed_rad_s) < 2:
+        return 0
+    speeds = np.asarray(wheel_speed_rad_s, dtype=np.float64)
+    if speeds.ndim != 2:
+        return 0
+    crossings = 0
+    for col in range(speeds.shape[1]):
+        last_sign = 0
+        for val in speeds[:, col]:
+            if not np.isfinite(val):
+                continue
+            if val > deadband_rad_s:
+                sign = 1
+            elif val < -deadband_rad_s:
+                sign = -1
+            else:
+                continue
+            if last_sign != 0 and sign != last_sign:
+                crossings += 1
+            last_sign = sign
+    return crossings
 
 
 def compute_episode_metrics(
@@ -120,6 +153,8 @@ def compute_episode_metrics(
     rta_intervened_flags: np.ndarray | None = None,
     oracle_report: FeasibilityReport | None = None,
     infeasibility_score_hist: np.ndarray | None = None,
+    rw_torque_cmd_nm: np.ndarray | None = None,
+    wheel_speed_rad_s: np.ndarray | None = None,
 ) -> EpisodeMetrics:
     """Compute all primary & secondary metrics consistently from episode arrays."""
     crit = SuccessCriteria() if criteria is None else criteria
@@ -196,6 +231,13 @@ def compute_episode_metrics(
     else:
         max_infeas_score = 0.0
 
+    rw_cmd_arr = (
+        np.asarray(rw_torque_achieved_nm, dtype=np.float64)
+        if rw_torque_cmd_nm is None
+        else np.asarray(rw_torque_cmd_nm, dtype=np.float64)
+    )
+    rw_zero_crossings = _count_rw_zero_crossings(wheel_speed_rad_s)
+
     non_finite = bool(
         not np.all(np.isfinite(att_err_deg)) or not np.all(np.isfinite(rate_err_rad_s))
     )
@@ -248,6 +290,11 @@ def compute_episode_metrics(
             max_rl_gated_norm_nm=max_rl_gated,
             rta_intervention_fraction=rta_frac,
             max_infeasibility_score=max_infeas_score,
+            rw_torque_rate_rms_nm_s=float("nan"),
+            rw_torque_tv_nm=float("nan"),
+            rw_speed_zero_crossings=rw_zero_crossings,
+            effort_normalized_pointing_deg_nms=float("nan"),
+            infeasible_no_loc=False,
         )
 
     eval_start_s = (
@@ -307,8 +354,23 @@ def compute_episode_metrics(
         failure_reason = "post_recovery_peak_exceeded"
 
     rw_norms = np.linalg.norm(rw_torque_achieved_nm, axis=1)
+    rw_effort = float(np.sum(rw_norms) * dt_s)
     mtq_norms = np.linalg.norm(mtq_dipole_achieved_am2, axis=1)
     torque_err_norms = np.linalg.norm(tau_request_nm - tau_achieved_total_nm, axis=1)
+
+    dt_safe = max(float(dt_s), 1.0e-6)
+    cmd_eval = rw_cmd_arr[eval_mask]
+    if len(cmd_eval) >= 2 and np.all(np.isfinite(cmd_eval)):
+        cmd_rate_eval = np.diff(cmd_eval, axis=0) / dt_safe
+        rw_rate_rms = float(np.sqrt(np.mean(np.sum(cmd_rate_eval**2, axis=1))))
+    else:
+        rw_rate_rms = 0.0 if len(cmd_eval) < 2 else float("nan")
+    if len(rw_cmd_arr) >= 2 and np.all(np.isfinite(rw_cmd_arr)):
+        rw_tv = float(np.sum(np.abs(np.diff(rw_cmd_arr, axis=0))))
+    else:
+        rw_tv = 0.0 if len(rw_cmd_arr) < 2 else float("nan")
+    effort_norm_pointing = float(rms_eval * rw_effort)
+    infeas_no_loc = bool(phys_infeasible and (not loc))
 
     transitions = sum(1 for k in range(1, len(modes)) if modes[k] != modes[k - 1])
 
@@ -331,7 +393,7 @@ def compute_episode_metrics(
         p99_attitude_err_deg=p99_att,
         rms_rate_err_rad_s=rms_rate,
         peak_rate_err_rad_s=peak_rate,
-        rw_effort_nms=float(np.sum(rw_norms) * dt_s),
+        rw_effort_nms=rw_effort,
         rw_energy_proxy=float(np.sum(rw_norms**2) * dt_s),
         mtq_effort_am2_s=float(np.sum(mtq_norms) * dt_s),
         rw_saturation_fraction=float(np.mean(rw_saturated_any)),
@@ -360,4 +422,9 @@ def compute_episode_metrics(
         max_rl_gated_norm_nm=max_rl_gated,
         rta_intervention_fraction=rta_frac,
         max_infeasibility_score=max_infeas_score,
+        rw_torque_rate_rms_nm_s=rw_rate_rms,
+        rw_torque_tv_nm=rw_tv,
+        rw_speed_zero_crossings=rw_zero_crossings,
+        effort_normalized_pointing_deg_nms=effort_norm_pointing,
+        infeasible_no_loc=infeas_no_loc,
     )

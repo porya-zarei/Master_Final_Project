@@ -155,6 +155,8 @@ class EpisodeRunner:
         att_errs = np.zeros(n_steps, dtype=np.float64)
         rate_errs = np.zeros(n_steps, dtype=np.float64)
         rw_ach = np.zeros((n_steps, self.sc_cfg.reaction_wheels.count), dtype=np.float64)
+        rw_cmds = np.zeros((n_steps, self.sc_cfg.reaction_wheels.count), dtype=np.float64)
+        rw_speeds = np.zeros((n_steps, self.sc_cfg.reaction_wheels.count), dtype=np.float64)
         mtq_ach = np.zeros((n_steps, self.sc_cfg.magnetorquers.count), dtype=np.float64)
         tau_reqs = np.zeros((n_steps, 3), dtype=np.float64)
         tau_achs = np.zeros((n_steps, 3), dtype=np.float64)
@@ -235,6 +237,8 @@ class EpisodeRunner:
             att_errs[k] = float(np.rad2deg(true_err.geodesic_angle_rad))
             rate_errs[k] = float(np.linalg.norm(true_err.omega_err_body_rad_s))
             rw_ach[k] = truth.rw_torque_achieved_nm
+            rw_cmds[k] = ctrl_out.command.rw_torque_cmd_nm
+            rw_speeds[k] = truth.wheel_speed_rad_s
             mtq_ach[k] = truth.mtq_dipole_achieved_am2
             tau_reqs[k] = ctrl_out.command.tau_request_nm
             tau_achs[k] = tau_tot_ach
@@ -323,5 +327,7 @@ class EpisodeRunner:
             rta_intervened_flags=rta_flags,
             oracle_report=oracle_report,
             infeasibility_score_hist=infeas_scores,
+            rw_torque_cmd_nm=rw_cmds,
+            wheel_speed_rad_s=rw_speeds,
         )
         return EpisodeLog(metrics=metrics, steps=trace)

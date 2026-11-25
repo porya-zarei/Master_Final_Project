@@ -10,7 +10,12 @@ from typing import Any
 import numpy as np
 import pytest
 
-from adcs.control import V3_ARM_SPECS, build_v3_arm, default_v3_supervisor_config
+from adcs.control import (
+    V3_ARM_SPECS,
+    V3_DEFAULT_EPS_G_NM,
+    build_v3_arm,
+    default_v3_supervisor_config,
+)
 from adcs.control.classical import AdaptiveSlidingModeFTC
 from adcs.control.residual_rl import ZeroResidualPolicy
 from adcs.control.safety import CBFQPFilter, GateConfig, RTAConfig, RTAController
@@ -125,7 +130,7 @@ def test_all_v3_arms_instantiate_and_run_cleanly() -> None:
     sc = load_spacecraft_config(SPACECRAFT_YAML)
     short_s0 = replace(build_default_scenario_catalog()["S0_nominal_val"], duration_s=20.0)
     runner = EpisodeRunner(sc)
-    assert len(V3_ARM_SPECS) == 17
+    assert len(V3_ARM_SPECS) == 19
 
     for arm_id, spec in V3_ARM_SPECS.items():
         pol = ZeroResidualPolicy() if spec.requires_policy else None
@@ -560,3 +565,56 @@ def test_a8_aftc_and_v3_m3_strictly_onboard_zero_oracle_and_truth_leakage(
                 np.testing.assert_array_equal(sp.mtq_dipole_cmd_am2, sb.mtq_dipole_cmd_am2)
                 assert sp.mode == sb.mode
                 assert sp.authority_infeasible == sb.authority_infeasible
+
+
+def test_v3_default_eps_g_015_appendix_arms_and_secondary_metrics() -> None:
+    """Verify AMEND-05 default 0.015 N*m clamp, appendix arms, and pre-declared metrics."""
+    assert V3_DEFAULT_EPS_G_NM == pytest.approx(0.015)
+    sc = load_spacecraft_config(SPACECRAFT_YAML)
+    pol = _ConstantResidualPolicy((0.5, -0.5, 0.5))
+
+    for arm_id in (
+        "A4_unstructured_rl",
+        "A6_rl_oracle_gate",
+        "A10_ccr_v3",
+        "A10a_clean_obs",
+        "A10b_asym_critic",
+        "A10-noise_trained",
+        "A10-lqr_backbone",
+    ):
+        ctrl, _ = build_v3_arm(arm_id, sc, pol)
+        assert ctrl.cfg.action_scale_nm == pytest.approx(0.015)
+        assert ctrl.gate.cfg.max_residual_torque_nm == pytest.approx(0.015)
+
+    rta_ctrl, _ = build_v3_arm("A9_rl_rta", sc, pol)
+    assert rta_ctrl.cfg.action_scale_nm == pytest.approx(0.015)
+
+    a10_025, _ = build_v3_arm("A10-eps0.025", sc, pol)
+    assert V3_ARM_SPECS["A10-eps0.025"].role == "appendix"
+    assert a10_025.cfg.action_scale_nm == pytest.approx(0.025)
+    assert a10_025.gate.cfg.max_residual_torque_nm == pytest.approx(0.025)
+
+    a4_060, _ = build_v3_arm("A4_unstructured_rl_eps0.06", sc, pol)
+    assert V3_ARM_SPECS["A4_unstructured_rl_eps0.06"].role == "appendix"
+    assert a4_060.cfg.action_scale_nm == pytest.approx(0.06)
+    assert a4_060.gate.cfg.max_residual_torque_nm == pytest.approx(0.06)
+
+    # Pre-declared secondary metrics & oracle-infeasible graceful-degradation flag
+    runner = EpisodeRunner(sc)
+    cat = build_default_scenario_catalog()
+    a8_s0, _ = build_v3_arm("A8_aftc", sc)
+    m_s0 = runner.run_episode(
+        a8_s0, replace(cat["S0_nominal_val"], duration_s=60.0), seed=200
+    ).metrics
+    assert m_s0.rw_torque_rate_rms_nm_s >= 0.0
+    assert m_s0.rw_torque_tv_nm > 0.0
+    assert m_s0.rw_speed_zero_crossings >= 0
+    assert m_s0.effort_normalized_pointing_deg_nms > 0.0
+    assert m_s0.physically_infeasible is False
+    assert m_s0.infeasible_no_loc is False
+
+    a8_s2, _ = build_v3_arm("A8_aftc", sc)
+    m_s2 = runner.run_episode(a8_s2, cat["S2_rw0_lock_val"], seed=200).metrics
+    assert m_s2.physically_infeasible is True
+    assert m_s2.loss_of_control is False
+    assert m_s2.infeasible_no_loc is True
