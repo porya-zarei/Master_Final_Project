@@ -1,0 +1,86 @@
+{
+  "action_dim": 3,
+  "action_scale_nm": 0.015,
+  "arm_id": "A10a_clean_obs",
+  "arm_label": "A10a_clean_obs",
+  "config_hash": "508b89a56a9ae02702eb44e2c86fa1c273049157e00b35f325e67025d7e7ab9a",
+  "critic_obs_dim": 30,
+  "env_config": {
+    "arm_id": "A10a_clean_obs",
+    "att_log_scale_rad": 0.03,
+    "episode_duration_s": 100.0,
+    "eps_g_nm": 0.015,
+    "obs_mode": null,
+    "region": "train",
+    "stratum_weights": [
+      [
+        "nominal",
+        0.2
+      ],
+      [
+        "bias_stiction",
+        0.2
+      ],
+      [
+        "partial_eff",
+        0.2
+      ],
+      [
+        "combined",
+        0.2
+      ],
+      [
+        "mismatch",
+        0.2
+      ]
+    ],
+    "w_action_smooth": 0.05,
+    "w_att": 2.5,
+    "w_gate_align": 2.0,
+    "w_rate": 4.0,
+    "w_rl_effort": 6.0,
+    "w_sat": 0.15
+  },
+  "env_step": 150000,
+  "obs_dim": 30,
+  "obs_mode": "clean",
+  "run_metadata": {
+    "adcs_version": "0.2.0",
+    "config_hash": "508b89a56a9ae02702eb44e2c86fa1c273049157e00b35f325e67025d7e7ab9a",
+    "git_commit": "5d2bdce41e30c98d1f91a73a5662bddf011b8467",
+    "git_dirty": false,
+    "numpy_version": "2.5.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.14.6",
+    "pyyaml_version": "6.0.3",
+    "scipy_version": "1.18.1",
+    "timestamp_utc": "2026-11-25T17:00:21.816689+00:00"
+  },
+  "sac_config": {
+    "actor_lr": 0.0003,
+    "alpha_lr": 0.0003,
+    "batch_size": 256,
+    "buffer_size": 200000,
+    "checkpoint_every_steps": 25000,
+    "cosine_lr_decay": true,
+    "critic_hidden_dim": 128,
+    "critic_lr": 0.0003,
+    "eval_milestones": [
+      30000,
+      60000,
+      100000,
+      150000,
+      200000
+    ],
+    "gamma": 0.99,
+    "hidden_dim": 64,
+    "n_envs": 4,
+    "require_clean_tree": true,
+    "seed": 90101,
+    "tau_polyak": 0.005,
+    "total_steps": 200000,
+    "utd_ratio": 0.5,
+    "warmup_steps": 2000
+  },
+  "weights_sha256": "101e6c32c1c7859ee1c698b37bfabb87be5bcda45bc11c95c457a2ea5c82b316"
+}

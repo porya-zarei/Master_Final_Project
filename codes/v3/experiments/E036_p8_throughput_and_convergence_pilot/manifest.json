@@ -1,0 +1,113 @@
+{
+  "experiment_id": "E-36",
+  "classification": "DEV",
+  "git_dirty": false,
+  "git_commit": "5d2bdce41e30c98d1f91a73a5662bddf011b8467",
+  "timestamp_utc": "2026-11-25T16:58:29.491888+00:00",
+  "wall_time_s": 3116.5835472999606,
+  "train_wall_time_s": 1759.3308291998692,
+  "eval_wall_time_s": 1243.6041723000817,
+  "n_val_samples": 60,
+  "n_eval_episodes": 1380,
+  "pilot_steps": 200000,
+  "milestones": [
+    30000,
+    60000,
+    100000,
+    150000,
+    200000
+  ],
+  "eps_g_nm": 0.015,
+  "seeds_used": {
+    "train": "1000..4999",
+    "val": "5100..5599",
+    "sac_screening": [
+      90101,
+      90102
+    ]
+  },
+  "locked_regions_accessed": false,
+  "quarantined_100_109_touched": false,
+  "config_hashes": {
+    "spacecraft_config.yaml": "75184f27c3a7de44f48ed2dd6bc3b2dc41621fa5bf4747dc8b046cc5129e2ee6",
+    "RESEARCH_PROTOCOL_V3.md": "8a0da39fb04177bc631aa82e7eee3423246940bcd17e2f605b502beecd6bf3d7"
+  },
+  "train_runs": [
+    {
+      "arm_id": "A10a_clean_obs",
+      "seed": 90101,
+      "checkpoint_dir": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90101",
+      "weights_sha256": "233cd1fa44c50fd2ec4b14b7e80d46ee53ac74c8107c06d491ad1eeccf37e1bd",
+      "wall_time_s": 1683.8084354000166,
+      "steps_per_sec": 118.77835732096608,
+      "episodes_completed": 400,
+      "milestone_dirs": {
+        "30000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90101\\milestones\\step_0030000",
+        "60000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90101\\milestones\\step_0060000",
+        "100000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90101\\milestones\\step_0100000",
+        "150000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90101\\milestones\\step_0150000",
+        "200000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90101\\milestones\\step_0200000"
+      }
+    },
+    {
+      "arm_id": "A10a_clean_obs",
+      "seed": 90102,
+      "checkpoint_dir": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90102",
+      "weights_sha256": "fcbe29cff221348482d266420a7083066ab523225163b2b28a026d9b0f13f63e",
+      "wall_time_s": 1685.714258800028,
+      "steps_per_sec": 118.64406969089148,
+      "episodes_completed": 400,
+      "milestone_dirs": {
+        "30000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90102\\milestones\\step_0030000",
+        "60000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90102\\milestones\\step_0060000",
+        "100000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90102\\milestones\\step_0100000",
+        "150000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90102\\milestones\\step_0150000",
+        "200000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10a_clean_obs\\seed_90102\\milestones\\step_0200000"
+      }
+    },
+    {
+      "arm_id": "A10b_asym_critic",
+      "seed": 90101,
+      "checkpoint_dir": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90101",
+      "weights_sha256": "d4b28bcacafc6de11c7abe07366795170b6d74fb69797774577170be192adf78",
+      "wall_time_s": 1745.678495500004,
+      "steps_per_sec": 114.56863363761335,
+      "episodes_completed": 400,
+      "milestone_dirs": {
+        "30000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90101\\milestones\\step_0030000",
+        "60000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90101\\milestones\\step_0060000",
+        "100000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90101\\milestones\\step_0100000",
+        "150000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90101\\milestones\\step_0150000",
+        "200000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90101\\milestones\\step_0200000"
+      }
+    },
+    {
+      "arm_id": "A10b_asym_critic",
+      "seed": 90102,
+      "checkpoint_dir": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90102",
+      "weights_sha256": "30a344bd5cb98c76a079545368005ba680f62a7c945ea9b5412c310b4e266ba1",
+      "wall_time_s": 1746.0446657000575,
+      "steps_per_sec": 114.54460697877519,
+      "episodes_completed": 400,
+      "milestone_dirs": {
+        "30000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90102\\milestones\\step_0030000",
+        "60000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90102\\milestones\\step_0060000",
+        "100000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90102\\milestones\\step_0100000",
+        "150000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90102\\milestones\\step_0150000",
+        "200000": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\E036_p8_throughput_and_convergence_pilot\\checkpoints\\A10b_asym_critic\\seed_90102\\milestones\\step_0200000"
+      }
+    }
+  ],
+  "run_metadata": {
+    "timestamp_utc": "2026-11-25T16:58:29.491888+00:00",
+    "adcs_version": "0.2.0",
+    "git_commit": "5d2bdce41e30c98d1f91a73a5662bddf011b8467",
+    "git_dirty": false,
+    "python_version": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy_version": "2.5.0",
+    "scipy_version": "1.18.1",
+    "pyyaml_version": "6.0.3",
+    "config_hash": "aa3006d6c41a5952e1953cf96ec049df195ae7953a14fd0858d8a09fe192cf9a"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "arm_label": "A10a_clean_obs",
+  "arm_id": "A10a_clean_obs",
+  "obs_mode": "clean",
+  "env_step": 200000,
+  "weights_sha256": "233cd1fa44c50fd2ec4b14b7e80d46ee53ac74c8107c06d491ad1eeccf37e1bd",
+  "wall_time_s": 1683.8084354000166,
+  "steps_per_sec": 118.77835732096608,
+  "episodes": 400,
+  "mean_last5_return": -567.2367607980866,
+  "config_hash": "508b89a56a9ae02702eb44e2c86fa1c273049157e00b35f325e67025d7e7ab9a"
+}

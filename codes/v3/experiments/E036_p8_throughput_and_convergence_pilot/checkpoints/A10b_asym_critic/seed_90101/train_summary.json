@@ -1,0 +1,12 @@
+{
+  "arm_label": "A10b_asym_critic",
+  "arm_id": "A10b_asym_critic",
+  "obs_mode": "asymmetric",
+  "env_step": 200000,
+  "weights_sha256": "d4b28bcacafc6de11c7abe07366795170b6d74fb69797774577170be192adf78",
+  "wall_time_s": 1745.678495500004,
+  "steps_per_sec": 114.56863363761335,
+  "episodes": 400,
+  "mean_last5_return": -663.0579194613289,
+  "config_hash": "bd809c43640efe96fb9ab587f9e9e7c3d765038f34bbafeebbc22df5f03340ec"
+}

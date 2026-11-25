@@ -1,0 +1,62 @@
+{
+  "recommended_parallel_jobs": 4,
+  "measured_aggregate_steps_per_sec": 227.56,
+  "measured_per_job_steps_per_sec": 77.89,
+  "measured_eval_episodes_per_sec_10workers": 1.11,
+  "pilot_steps_tested": 200000,
+  "a10b_gmr_delta_150k_to_200k": -0.05337043625705351,
+  "scenarios": {
+    "full_6cfg_8seeds_150k": {
+      "step_budget": 150000,
+      "hp_configs": 6,
+      "n_train": 8,
+      "e37_train_jobs": 60,
+      "e38_train_jobs": 72,
+      "e37_wall_hours": 11.93,
+      "e38_wall_hours": 13.69,
+      "total_campaign_wall_hours": 25.63,
+      "equivalent_single_job_hours": 72.07,
+      "exceeds_48_wall_hours": false,
+      "exceeds_48_single_job_hours": true
+    },
+    "full_6cfg_8seeds_200k": {
+      "step_budget": 200000,
+      "hp_configs": 6,
+      "n_train": 8,
+      "e37_train_jobs": 60,
+      "e38_train_jobs": 72,
+      "e37_wall_hours": 15.59,
+      "e38_wall_hours": 18.09,
+      "total_campaign_wall_hours": 33.68,
+      "equivalent_single_job_hours": 95.61,
+      "exceeds_48_wall_hours": false,
+      "exceeds_48_single_job_hours": true
+    },
+    "trimmed_4cfg_5seeds_150k": {
+      "step_budget": 150000,
+      "hp_configs": 4,
+      "n_train": 5,
+      "e37_train_jobs": 40,
+      "e38_train_jobs": 45,
+      "e37_wall_hours": 7.97,
+      "e38_wall_hours": 8.57,
+      "total_campaign_wall_hours": 16.54,
+      "equivalent_single_job_hours": 46.45,
+      "exceeds_48_wall_hours": false,
+      "exceeds_48_single_job_hours": false
+    },
+    "trimmed_6cfg_5seeds_150k": {
+      "step_budget": 150000,
+      "hp_configs": 6,
+      "n_train": 5,
+      "e37_train_jobs": 60,
+      "e38_train_jobs": 45,
+      "e37_wall_hours": 11.93,
+      "e38_wall_hours": 8.57,
+      "total_campaign_wall_hours": 20.5,
+      "equivalent_single_job_hours": 57.45,
+      "exceeds_48_wall_hours": false,
+      "exceeds_48_single_job_hours": true
+    }
+  }
+}
