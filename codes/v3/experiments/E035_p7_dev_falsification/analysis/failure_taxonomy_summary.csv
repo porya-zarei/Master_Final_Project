@@ -1,0 +1,9 @@
+controller_arm,n_worst_replayed,n_loc_replayed,estimator_failure,gate_trust_misjudgement,actuator_saturation,supervisor_false_positive,supervisor_false_negative,policy_action_harmful,backbone_limitation,oracle_mislabel_candidate,numerical_or_crash,none
+A10_ccr_v3,8,0,2,0,0,0,0,0,0,0,0,6
+A3_strong_classical,8,0,1,0,0,0,0,0,0,0,0,7
+A4_unstructured_rl,9,1,8,0,0,0,0,0,0,0,0,1
+A4_unstructured_rl_eps0.06,28,28,28,0,0,0,0,0,0,0,0,0
+A7Z_zero_residual,8,0,1,0,0,0,0,0,0,0,0,7
+A8_aftc,8,0,1,0,0,0,0,0,0,0,0,7
+A9_rl_rta,8,0,0,0,0,0,0,0,0,0,0,8
+v2_A7_ccr_v2_eso_eps0.06,9,1,1,0,0,7,0,0,0,0,0,1

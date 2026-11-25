@@ -1,0 +1,118 @@
+{
+  "experiment_id": "E-35",
+  "mode": "dev",
+  "region": "val",
+  "cross_check_train": true,
+  "git_commit": "2e8e2b280986a4c628bc63dbb8487fd81cb2da8a",
+  "git_dirty": false,
+  "timestamp_utc": "2026-11-25T12:09:45.848395+00:00",
+  "wall_time_s": 8451.858,
+  "workers": 10,
+  "total_simulated_rows": 4253,
+  "cache_hits": 0,
+  "cache_misses": 4352,
+  "cache_unique_keys": 4253,
+  "config_hashes": {
+    "spacecraft_config.yaml": "712d3eb7739aa2492af434ddbf3a161ec298be3e9796be75d2f1981b9b72f496",
+    "RESEARCH_PROTOCOL_V3.md": "7e3a1cb0aab16a6f3229726b1b4cf3dd42a22d43b64392b5e472444dc5bfe665"
+  },
+  "run_metadata": {
+    "timestamp_utc": "2026-11-25T12:09:45.848395+00:00",
+    "adcs_version": "0.2.0",
+    "git_commit": "2e8e2b280986a4c628bc63dbb8487fd81cb2da8a",
+    "git_dirty": false,
+    "python_version": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy_version": "2.5.0",
+    "scipy_version": "1.18.1",
+    "pyyaml_version": "6.0.3",
+    "config_hash": "712d3eb7739aa2492af434ddbf3a161ec298be3e9796be75d2f1981b9b72f496"
+  },
+  "seed_allocations": {
+    "primary_region": "val",
+    "sobol_seed": 5000,
+    "probe_seed": 6000,
+    "cma_seed": 7000,
+    "subset_seed": 8000,
+    "train_sobol_seed": 1000,
+    "locked_regions_accessed": false,
+    "quarantined_100_109_touched": false
+  },
+  "arms": [
+    {
+      "label": "A3_strong_classical",
+      "arm_id": "A3_strong_classical",
+      "eps_g_nm": 0.015,
+      "legacy_v2_supervisor": false,
+      "policy_sha256": "no_policy",
+      "config_hash": "365d78ff94ecc6d8375ad457423425a34451e60066ed62262bd01c150b20dad4"
+    },
+    {
+      "label": "A8_aftc",
+      "arm_id": "A8_aftc",
+      "eps_g_nm": 0.015,
+      "legacy_v2_supervisor": false,
+      "policy_sha256": "no_policy",
+      "config_hash": "9516b1ea4bcf733843466ffa2d4ec2d4a127a4f7940de989225543c0f5fd385d"
+    },
+    {
+      "label": "A7Z_zero_residual",
+      "arm_id": "A7Z_zero_residual",
+      "eps_g_nm": 0.015,
+      "legacy_v2_supervisor": false,
+      "policy_sha256": "no_policy",
+      "config_hash": "068d8fbc8cd0f8935fb8b86cc1001f83e621d4d28d8d5db6ce8cc9183d6ac988"
+    },
+    {
+      "label": "A4_unstructured_rl",
+      "arm_id": "A4_unstructured_rl",
+      "eps_g_nm": 0.015,
+      "legacy_v2_supervisor": false,
+      "policy_sha256": "9b122f06369ee4d8c66b3d52f3dc1c7bd41120642775fe50fae5d6a93a4b9953",
+      "config_hash": "c04ab8144f2c6b1dd23279904ffd18a9f80bb7064ec070d4f232664d9bc38a3c"
+    },
+    {
+      "label": "A4_unstructured_rl_eps0.06",
+      "arm_id": "A4_unstructured_rl_eps0.06",
+      "eps_g_nm": 0.06,
+      "legacy_v2_supervisor": false,
+      "policy_sha256": "9b122f06369ee4d8c66b3d52f3dc1c7bd41120642775fe50fae5d6a93a4b9953",
+      "config_hash": "7b4f1f3c27b0a41a55ab4c4713aec354dc2753bdf966dd35c94cee89055bbf2d"
+    },
+    {
+      "label": "A9_rl_rta",
+      "arm_id": "A9_rl_rta",
+      "eps_g_nm": 0.015,
+      "legacy_v2_supervisor": false,
+      "policy_sha256": "9b122f06369ee4d8c66b3d52f3dc1c7bd41120642775fe50fae5d6a93a4b9953",
+      "config_hash": "1e5f4e2c4ad5f49340c2d91daff45c7364c8c64c3e8f86bbfbeeb054dc907ac3"
+    },
+    {
+      "label": "A10_ccr_v3",
+      "arm_id": "A10_ccr_v3",
+      "eps_g_nm": 0.015,
+      "legacy_v2_supervisor": false,
+      "policy_sha256": "9b122f06369ee4d8c66b3d52f3dc1c7bd41120642775fe50fae5d6a93a4b9953",
+      "config_hash": "f2cb30f552160936041035a68db5669cd4220d0fb54ab20a32a32ae966120ac0"
+    },
+    {
+      "label": "v2_A7_ccr_v2_eso_eps0.06",
+      "arm_id": "A10_ccr_v3",
+      "eps_g_nm": 0.06,
+      "legacy_v2_supervisor": true,
+      "policy_sha256": "9b122f06369ee4d8c66b3d52f3dc1c7bd41120642775fe50fae5d6a93a4b9953",
+      "config_hash": "9b1d80034702f3083f32c5187901d641d33f11016793a6aa3ee996b834d9635a"
+    }
+  ],
+  "budgets": {
+    "sobol_n": 128,
+    "probe_n": 64,
+    "train_sobol_n": 64,
+    "cma_budget": 144,
+    "cma_pop": 12,
+    "subset_n": 60,
+    "subset_levels": 3,
+    "subset_p0": 0.2
+  },
+  "status": "VALID (DEV)"
+}
