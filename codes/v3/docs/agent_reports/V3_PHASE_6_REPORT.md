@@ -6,12 +6,14 @@
 - **Classification Decision (`THEORY_STATUS`):** **`LOCAL_PRACTICAL_ISS_CONDITIONAL`** (conditional on actuator feasibility & `V(x_0) <= c_envelope_2deg`; see [`D-23`](../../../../docs/research/DECISIONS.md))
 - **Status:** **`COMPLETE — PAUSED AT HITL GATE #2`**
 
+> **Erratum (`2026-11-25`, logged in [`D-24`](../../../../docs/research/DECISIONS.md)):** Corrected three post-compaction drafting slips in the initial `a1487d1` report: (1) line 14 sample period/controller chain (`dt = 0.2 s` / `CARE-LQR + ESO + cap_alloc`, not `0.5 s` / `PI/PD`); (2) lines 47–48 per-`eps_g` cell counts (`0/160` per column, `0/480` pooled across all three `eps_g` levels); and (3) line 88 erroneous `(RL curriculum & PPO residual)` wording replaced with the actual `V3-P7` falsification engine (`PPO` is strictly out of scope per researcher instruction).
+
 ---
 
 ## 1. Objective & Scope
 
 Execute `V3-P6` per [`AGENT_MISSION.md`](../../AGENT_MISSION.md) using only development and `VAL` seeds (zero locked `test_*`, `stress`, `reserve`, or quarantined `100..109` seeds touched):
-1. Derive a physically faithful local practical-ISS bounded-influence analysis for the actual discrete-time (`dt = 0.5 s`) `A10_ccr_v3` architecture (`PI/PD` + `LQR` + `ESO` + `RLS` + convex QP allocator + `M3` monitor + `rho`-gated RL residual `||u_res||_inf <= eps_g`).
+1. Derive a physically faithful local practical-ISS bounded-influence analysis for the actual discrete-time (`dt = 0.2 s`, `5 Hz` control / `100 Hz` RK4 plant) `A10_ccr_v3` architecture (`CARE-LQR + ESO + RLS + box-constrained cap_alloc + M3 supervisor + rho·alpha·G gated residual ||tau_rl_gated||_2 <= eps_g`).
 2. Tightly calibrate the closed-loop quadratic Lyapunov matrix `P_6` and inscribed sublevel set `Omega_c = {x : x^T P_6 x <= c_envelope_2deg}` shared with [`rta.py`](../../src/adcs/control/safety/rta.py) (`A9_rl_rta`).
 3. Verify discrete-time ZOH linear and full-nonlinear RK4 Lyapunov dissipation across sampled states inside `Omega_c`, audit empirical disturbance/estimation assumptions (`A1`–`A4`) on `30` dev episodes, quantify the `eps_g` vs analytical error-bound trade-off, and benchmark `1,540` adversarial closed-loop episodes (`A10_ccr_v3`, `A10-no_rho`, `A9_rl_rta`) across `eps_g ∈ {0.015, 0.025, 0.060} N·m`.
 4. Fill `[PLACEHOLDER — P6_RESIDUAL_BUDGET_AND_LYAPUNOV]` in [`RESEARCH_PROTOCOL_V3.md`](../../RESEARCH_PROTOCOL_V3.md) via [`AMEND-04`](../../PROTOCOL_AMENDMENTS.md), record [`D-23`](../../../../docs/research/DECISIONS.md) & draft [`C-24`](../../../../docs/research/CLAIMS_TABLE.md), and pause cleanly at **HITL Gate #2**.
@@ -44,8 +46,8 @@ Execute `V3-P6` per [`AGENT_MISSION.md`](../../AGENT_MISSION.md) using only deve
 | Arm | `eps_g = 0.015 N·m` | `eps_g = 0.025 N·m` | `eps_g = 0.060 N·m` (Vacuous Envelope) | `S2` `M3` Feasibility Alert |
 |---|---|---|---|---|
 | `A10-no_rho` | `0/160` LoC (`rms_max = 0.775° <= 1.989°`) | `0/160` LoC (`rms_max = 1.191° <= 3.315°`) | **`12/160` LoC** (incl. **`80.506°`** `adv_sin` divergence) | — |
-| `A10_ccr_v3` | `0/480` LoC (`rms_max = 0.761°`) | `0/480` LoC (`rms_max = 0.821°`) | `0/480` LoC (`rms_max = 1.227°`) | **`60/60` (`100.0%`)**, `max_rl = 0.0` |
-| `A9_rl_rta` (`P_6` `2.0°`) | **`0/480` LoC** | **`0/480` LoC** | **`0/480` LoC** | — (down from `66.7%` `val` LoC in `E-33`) |
+| `A10_ccr_v3` | `0/160` LoC (`rms_max = 0.761°`, `0/480` pooled) | `0/160` LoC (`rms_max = 0.821°`, `0/480` pooled) | `0/160` LoC (`rms_max = 1.227°`, `0/480` pooled) | **`60/60` (`100.0%`)**, `max_rl = 0.0` |
+| `A9_rl_rta` (`P_6` `2.0°`) | **`0/160` LoC** (`0/480` pooled) | **`0/160` LoC** (`0/480` pooled) | **`0/160` LoC** (`0/480` pooled) | — (down from `66.7%` `val` LoC in `E-33`) |
 
 Visual summary figure archived at [`bound_vs_observed.png`](../../experiments/E034_p6_bounded_influence/bound_vs_observed.png).
 
@@ -85,4 +87,4 @@ Visual summary figure archived at [`bound_vs_observed.png`](../../experiments/E0
 
 1. Approve **`V3-P3`..`V3-P6`** (`AMEND-01..04`, `E-31..E-34`) and close **`D-23`** (`LOCAL_PRACTICAL_ISS_CONDITIONAL`)?
 2. Lock RL residual clamp **`eps_g`** for `V3-P7`/`V3-P8` (`0.015 N·m` strict bound vs `0.025 N·m` higher authority, vs sweeping `0.015`/`0.025` across `train/val` before freeze)?
-3. Approve draft **`C-24`** wording for paper claims (`CLAIMS_TABLE.md`) and authorize proceeding to **`V3-P7`** (RL curriculum & PPO residual)?
+3. Approve draft **`C-24`** wording for paper claims (`CLAIMS_TABLE.md`) and authorize proceeding to **`V3-P7`** (Falsification engine — adversarial & rare-event verification on `train`/`val` only)?

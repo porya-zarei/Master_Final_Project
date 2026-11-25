@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -10,11 +11,21 @@ import numpy as np
 import pytest
 
 from adcs.control import V3_ARM_SPECS, build_v3_arm, default_v3_supervisor_config
+from adcs.control.classical import AdaptiveSlidingModeFTC
 from adcs.control.residual_rl import ZeroResidualPolicy
 from adcs.control.safety import CBFQPFilter, GateConfig, RTAConfig, RTAController
-from adcs.control.supervisor import SupervisorConfig
+from adcs.control.supervisor import (
+    ControlValiditySupervisor,
+    FaultSymptomExtractor,
+    SupervisorConfig,
+)
 from adcs.estimation.capability import OracleCapabilityEstimator
 from adcs.evaluation import EpisodeRunner
+from adcs.evaluation.feasibility import (
+    FeasibilityLabel,
+    FeasibilityReport,
+    PhysicalFeasibilityOracle,
+)
 from adcs.faults import build_default_scenario_catalog
 from adcs.interfaces.types import (
     ActuatorCapabilityState,
@@ -381,3 +392,171 @@ def test_v3_m3_physics_infeasibility_fixes_s0_false_alarms_and_detects_s2_s3() -
         assert m3.infeasibility_detected is True
         assert m3.correct_infeasibility_response is True
         assert m3.m3_auth_infeas_latch_time_s >= 12.0
+
+
+def test_a8_aftc_and_v3_m3_strictly_onboard_zero_oracle_and_truth_leakage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify A8_aftc and v3 M3 supervisor read strictly onboard signals (no oracle/truth)."""
+    forbidden_tokens = ("truth", "fault", "h_true", "oracle", "feasibility")
+    for fn in (
+        AdaptiveSlidingModeFTC.compute,
+        FaultSymptomExtractor.update,
+        ControlValiditySupervisor.update,
+    ):
+        sig_params = [name.lower() for name in inspect.signature(fn).parameters]
+        for pname in sig_params:
+            assert not any(tok in pname for tok in forbidden_tokens), (
+                f"Suspicious truth/oracle parameter {pname!r} in {fn.__qualname__}"
+            )
+
+    sc = load_spacecraft_config(SPACECRAFT_YAML)
+    catalog = build_default_scenario_catalog()
+    runner = EpisodeRunner(sc)
+    pol = _ConstantResidualPolicy((0.3, -0.25, 0.2))
+
+    # Spy on runtime capability objects received by A8_aftc and ControlValiditySupervisor
+    observed_cap_flags: list[tuple[str, bool]] = []
+    orig_a8_compute = AdaptiveSlidingModeFTC.compute
+    orig_sup_update = ControlValiditySupervisor.update
+
+    def _spy_a8(self: AdaptiveSlidingModeFTC, **kwargs: Any) -> Any:
+        observed_cap_flags.append(("A8_aftc", bool(kwargs["capability"].is_oracle)))
+        return orig_a8_compute(self, **kwargs)
+
+    def _spy_sup(self: ControlValiditySupervisor, **kwargs: Any) -> Any:
+        observed_cap_flags.append(("M3_supervisor", bool(kwargs["capability"].is_oracle)))
+        return orig_sup_update(self, **kwargs)
+
+    monkeypatch.setattr(AdaptiveSlidingModeFTC, "compute", _spy_a8)
+    monkeypatch.setattr(ControlValiditySupervisor, "update", _spy_sup)
+
+    cases = [
+        ("S0_nominal_test", 50.0, "infeasible", -0.99),
+        ("S1_rw2_severe25_test", 50.0, "infeasible", -0.99),
+        ("S2_rw1_stuck_torque_test", 55.0, "controllable", +0.99),
+    ]
+    baseline: dict[tuple[str, str], Any] = {}
+    for sid, dur_s, _, _ in cases:
+        scen = replace(catalog[sid], duration_s=dur_s)
+        for arm_id in ("A8_aftc", "A10_ccr_v3"):
+            ctrl, use_ora = build_v3_arm(
+                arm_id, sc, pol if arm_id == "A10_ccr_v3" else None
+            )
+            assert use_ora is False
+            log = runner.run_episode(
+                ctrl,
+                scen,
+                seed=200,
+                record_trace=True,
+                compute_feasibility_oracle=True,
+            )
+            baseline[(sid, arm_id)] = log
+
+    assert len(observed_cap_flags) > 0
+    assert all(is_ora is False for _, is_ora in observed_cap_flags)
+    assert baseline[("S0_nominal_test", "A10_ccr_v3")].metrics.infeasibility_detected is False
+    assert (
+        baseline[("S2_rw1_stuck_torque_test", "A10_ccr_v3")].metrics.infeasibility_detected
+        is True
+    )
+
+    # Poison BOTH OracleCapabilityEstimator and PhysicalFeasibilityOracle (flipped labels/margins)
+    def _poisoned_cap_oracle(self: Any, **kwargs: Any) -> ActuatorCapabilityState:
+        del self, kwargs
+        return ActuatorCapabilityState(
+            time_s=0.0,
+            wheels=tuple(
+                WheelCapability(
+                    axis_body=sc.reaction_wheels.axis_matrix_body[:, i].copy(),
+                    effectiveness_nom=0.0,
+                    effectiveness_min=0.0,
+                    effectiveness_max=0.0,
+                    bias_est_nm=99.0,
+                    bias_bound_nm=99.0,
+                    torque_limit_nm=0.0,
+                    momentum_limit_nms=0.0,
+                    current_momentum_nms=0.0,
+                    available_pos_torque_nm=0.0,
+                    available_neg_torque_nm=0.0,
+                    saturated_torque=True,
+                    saturated_momentum=True,
+                    confidence=0.0,
+                    valid=False,
+                )
+                for i in range(sc.reaction_wheels.count)
+            ),
+            mtqs=(),
+            nominal_support_xyz=np.zeros(3),
+            conservative_support_xyz=np.zeros(3),
+            directional_margin_xyz=np.zeros(3),
+            effective_rank=0,
+            confidence=0.0,
+            is_oracle=True,
+            stale=False,
+            valid=True,
+        )
+
+    flip_map: dict[str, tuple[FeasibilityLabel, float]] = {
+        sid: (lbl, mrg) for sid, _, lbl, mrg in cases
+    }
+
+    def _poisoned_feas_oracle(
+        self: Any,
+        scenario: Any,
+        seed: int = 0,
+        run_trajectory_opt: bool = False,
+    ) -> FeasibilityReport:
+        del self, run_trajectory_opt
+        fake_label, fake_margin = flip_map[scenario.scenario_id]
+        times = np.array([0.0, float(scenario.duration_s)], dtype=np.float64)
+        margins = np.full(2, float(fake_margin), dtype=np.float64)
+        return FeasibilityReport(
+            scenario_id=scenario.scenario_id,
+            seed=seed,
+            label=fake_label,
+            margin=float(fake_margin),
+            torque_margin=float(fake_margin),
+            momentum_margin=float(fake_margin),
+            time_avg_rw_rank=0.0 if fake_margin < 0 else 3.0,
+            min_rw_rank=0 if fake_margin < 0 else 3,
+            oracle_infeas_onset_s=0.0 if fake_margin < 0 else None,
+            times_s=times,
+            torque_margin_trace=margins.copy(),
+            momentum_margin_trace=margins.copy(),
+            combined_margin_trace=margins.copy(),
+            rw_rank_trace=np.full(2, 0 if fake_margin < 0 else 3, dtype=np.int64),
+            boundary_band=0.05,
+            traj_opt=None,
+        )
+
+    monkeypatch.setattr(OracleCapabilityEstimator, "estimate", _poisoned_cap_oracle)
+    monkeypatch.setattr(PhysicalFeasibilityOracle, "evaluate", _poisoned_feas_oracle)
+
+    for sid, dur_s, _, _ in cases:
+        scen = replace(catalog[sid], duration_s=dur_s)
+        for arm_id in ("A8_aftc", "A10_ccr_v3"):
+            ctrl, use_ora = build_v3_arm(
+                arm_id, sc, pol if arm_id == "A10_ccr_v3" else None
+            )
+            poisoned = runner.run_episode(
+                ctrl,
+                scen,
+                seed=200,
+                record_trace=True,
+                compute_feasibility_oracle=True,
+            )
+            base = baseline[(sid, arm_id)]
+            assert poisoned.metrics.rms_attitude_err_deg == base.metrics.rms_attitude_err_deg
+            assert poisoned.metrics.infeasibility_detected == base.metrics.infeasibility_detected
+            np.testing.assert_equal(
+                poisoned.metrics.m3_auth_infeas_latch_time_s,
+                base.metrics.m3_auth_infeas_latch_time_s,
+            )
+            assert poisoned.metrics.max_infeasibility_score == base.metrics.max_infeasibility_score
+            assert len(poisoned.steps) == len(base.steps)
+            for sp, sb in zip(poisoned.steps, base.steps, strict=True):
+                np.testing.assert_array_equal(sp.rw_torque_cmd_nm, sb.rw_torque_cmd_nm)
+                np.testing.assert_array_equal(sp.mtq_dipole_cmd_am2, sb.mtq_dipole_cmd_am2)
+                assert sp.mode == sb.mode
+                assert sp.authority_infeasible == sb.authority_infeasible
