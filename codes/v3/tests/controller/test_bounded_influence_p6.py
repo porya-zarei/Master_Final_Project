@@ -10,9 +10,12 @@ import numpy as np
 from adcs.control import build_v3_arm
 from adcs.control.safety import (
     CBFQPFilter,
+    H4DomainConfig,
     RTAConfig,
     build_bounded_influence_model,
+    compute_l1_gain_at_gamma_obs,
     evaluate_eps_g_budget,
+    evaluate_h4_per_episode_bound,
 )
 from adcs.evaluation import EpisodeRunner
 from adcs.faults import build_default_scenario_catalog
@@ -119,3 +122,79 @@ def test_m3_withdraws_adversarial_residual_on_s2_infeasible() -> None:
     m3_steps = [st for st in log.steps if st.mode == "M3_UNKNOWN_INVALID_UNSAFE"]
     assert len(m3_steps) > 50
     assert max(float(np.linalg.norm(st.tau_rl_gated_nm)) for st in m3_steps) == 0.0
+
+
+def test_h4_per_episode_bound_and_domain_membership() -> None:
+    sc = load_spacecraft_config(SPACECRAFT_YAML)
+    m = build_bounded_influence_model(sc)
+
+    g1 = compute_l1_gain_at_gamma_obs(m, 1.0)
+    g085 = compute_l1_gain_at_gamma_obs(m, 0.85)
+    g0 = compute_l1_gain_at_gamma_obs(m, 0.0)
+    assert abs(g1 - m.l1_att_deg_per_nm) < 1e-10
+    assert g0 > g085 > g1
+
+    in_dom = evaluate_h4_per_episode_bound(
+        m,
+        eps_g_nm=0.015,
+        observed_excess_deg=0.45,
+        delta_h_hat=0.15,
+        gamma_obs_hat=1.0,
+        w_bg_meas_nm=0.002,
+        h_min_true=1.0,
+        entry_att_deg=1.5,
+    )
+    assert in_dom["in_domain"] is True
+    assert in_dom["domain_violations"] == []
+    assert in_dom["passes_bound"] is True
+    assert abs(in_dom["b_ep_deg"] - 2.3349) < 0.01
+
+    fail_bound = evaluate_h4_per_episode_bound(
+        m,
+        eps_g_nm=0.015,
+        observed_excess_deg=2.50,
+        delta_h_hat=0.15,
+        gamma_obs_hat=1.0,
+    )
+    assert fail_bound["in_domain"] is True
+    assert fail_bound["passes_bound"] is False
+
+    # SubsetSim out-of-domain checks & each domain violation trigger
+    cfg = H4DomainConfig()
+    cases = [
+        ({"oracle_label": "infeasible"}, "oracle_not_controllable"),
+        ({"m3_fraction_eval": 0.14}, "outside_m3"),
+        ({"rw_saturation_fraction_eval": 0.02}, "zero_rw_saturation_A3"),
+        ({"gamma_obs_hat": 0.0047}, "observability_A4"),
+        ({"delta_h_hat": cfg.max_delta_h_eval + 0.1}, "rls_fidelity_A2"),
+        ({"h_min_true": 0.05}, "rls_fidelity_A2"),
+        ({"entry_att_deg": 6.5}, "entry_omega_c"),
+        ({"w_bg_meas_nm": 0.05}, "disturbance_A1_A6"),
+    ]
+    for kwargs, expected_tag in cases:
+        params: dict[str, object] = {
+            "eps_g_nm": 0.015,
+            "observed_excess_deg": 0.1,
+            "delta_h_hat": 0.2,
+            "gamma_obs_hat": 0.95,
+            **kwargs,
+        }
+        res = evaluate_h4_per_episode_bound(m, **params)  # type: ignore[arg-type]
+        assert res["in_domain"] is False
+        assert expected_tag in res["domain_violations"]
+
+    subset_case = evaluate_h4_per_episode_bound(
+        m,
+        eps_g_nm=0.015,
+        observed_excess_deg=2.0935,
+        delta_h_hat=0.4876,
+        gamma_obs_hat=0.0047,
+        w_bg_meas_nm=0.003,
+        h_min_true=0.8696,
+        m3_fraction_eval=0.1717,
+        entry_att_deg=0.4,
+    )
+    assert subset_case["in_domain"] is False
+    assert "observability_A4" in subset_case["domain_violations"]
+    assert "outside_m3" in subset_case["domain_violations"]
+    assert subset_case["passes_bound"] is True

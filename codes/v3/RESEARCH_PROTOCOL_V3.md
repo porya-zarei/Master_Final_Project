@@ -85,9 +85,16 @@ Evaluated across **5 disjoint `test_ID` fault-regime strata** (`n >= 60` oracle-
 
 ### 2.3 Family `F3` — Bounded Influence (`H4`), Infeasibility (`H5`) & Mechanism Ablations (`H7`)
 
-**`H4` Deterministic Falsification Gate (ZERO violation tolerance; NOT averaged or Holm-softened):**
-- **`H4a` (Ultimate Error Certificate):** Across all matched `A10_ccr_v3` and `A7R_random_residual` runs satisfying assumptions A1–A6 (`V3-P6` domain `Omega_c`, outside `M3`), **`100.0%`** must obey `limsup ||e(t)|| <= b(eps_eff, d_bar, delta_h, ...)`. Even **one** violation invalidates the analytical certificate and forces theory reclassification (`THEORY_STATUS: CONJECTURE` or assumption/code bug report).
-- **`H4b` (Matched Excursion Bound):** Across paired `(A10 vs A7Z)` and `(A7R vs A7Z)` trajectories inside `Omega_c`, `max_t ||x_gated(t) - x_zero(t)|| <= gamma(eps)` (`100%` pass required). Report distribution (median, p95, max) of bound tightness ratio `observed / predicted`.
+**`H4` Deterministic Falsification Gate (`AMEND-06` — Per-Episode Data-Driven Bound, ZERO in-domain violation tolerance; NOT averaged or Holm-softened):**
+- **`H4a` (Per-Episode Excess Certificate Over Matched `A7Z`):** For every matched `(A10_ccr_v3, A7Z_zero_residual)` and `(A7R_random_residual, A7Z_zero_residual)` pair satisfying all six locked P6 domain-membership rules (`H4DomainConfig`, `evaluate_h4_per_episode_bound`), **`100.0%`** must obey `observed_excess = RMS_gated - RMS_A7Z <= b(eps_g, delta_h_hat, gamma_obs_hat, w_bg)`, where `b = g_{L1}(gamma_obs_hat) * [(1 + delta_h_hat) * h_min * eps_g + max(0.003, w_bg_meas)]` is computed from that episode's own measured post-onset eval-window (`t >= max(40.0, t_onset + 20.0)`) telemetry (`delta_h_hat = p90_eval(|h_true - h_hat|_inf)`, `gamma_obs_hat = min_eval(gamma_obs)`, `w_bg_meas = p90_eval(||tau_ach_tot - tau_alloc||_2)`, `h_min = min_eval(h_true)`). Even **one** in-domain violation invalidates `THEORY_STATUS: LOCAL_PRACTICAL_ISS_CONDITIONAL` and triggers reclassification (`CONJECTURE` / bug report).
+- **Locked P6 Domain-Membership Rules (`H4DomainConfig`):** An episode is **in P6 validity domain** if and only if ALL six non-circular structural conditions hold during `eval_mask`:
+  1. `oracle_label == "controllable"`;
+  2. Outside `M3` (`m3_fraction_eval <= 0.0`);
+  3. **A3** zero RW saturation (`rw_saturation_fraction_eval <= 0.0`);
+  4. **A4** healthy observability (`min_eval(gamma_obs) >= 0.85`);
+  5. **A2** bounded RLS effectiveness mismatch without unexcited false dead-wheel drop (`delta_h_p90_eval <= 0.55` and `h_min_true >= 0.15`);
+  6. **A1 + A6 + $\Omega_c$ entry** (`entry_att_deg <= omega_c_att_deg` at `t_eval_start` with `omega_c_att_deg > 0`, and `w_bg_p90_eval <= 0.025 N·m`). *(Note: out-of-domain episodes — e.g., prolonged star-tracker dropout — are reported separately alongside `b_ep` diagnostics.)*
+- **`H4b` (Bound Tightness & Pointwise Excursion Reporting):** Report full distribution (median, p95, max) of `observed_excess / b_ep` tightness ratio and pointwise `max_t |e_gated(t) - e_A7Z(t)|` across in-domain and out-of-domain cohorts separately.
 
 **`F3` Stochastic Inferential Family (`m_3 = 10` Holm-adjusted tests at `alpha = 0.05`):**
 
@@ -247,8 +254,9 @@ In `v2` (`E003`), `Abl_A7_clean_trained` confounded three factors at once: clean
 ### 5.4 Fairness Rules & Equal Tuning Budgets (`§6.5`, `P5`, `P8`)
 
 1. **Equal Classical Baseline Effort (`A3` vs `A8_aftc`):** `A3_strong_classical` remains untouched from v2 (unless an explicit P5/P6 shared fix applies uniformly). `A8_aftc` receives a documented tuning budget of **`<= 12` hyperparameter configurations evaluated on `<= 60` `val` controllable samples** (0 `test` evaluations), verified on dev samples to be competitive with `A3` (not a strawman).
-2. **Equal Learned-Arm Effort (`A4, A6, A9, A10a, A10b, A10-lqr_backbone, A10-noise_trained`):**
-   - **Shared Environment, Reward & Step Budget:** Every learned arm trains on the **exact same `train` `FaultSpace` + nominal mixture** (e.g., `20%` nominal / `80%` `train` faults; finalized in `V3-P8` before tuning), uses the **exact same reward function**, and receives the **exact same final SAC step budget** (`target >= 150k` steps chosen from an unconfounded P8 convergence pilot). *(Note: if `D-21` upgrade #3 modifies the reward or `rho` calibration, the identical reward/calibration applies to ALL comparative learned/gated arms cleanly before HP tuning.)*
+2. **Equal Learned-Arm Effort (`A4, A6, A9, A10a, A10b, A10-eps0.025, A10-lqr_backbone, A10-noise_trained, A4_unstructured_rl_eps0.06`):**
+   - **Fresh `v3` Training Only (`AMEND-06`):** Every learned arm (including `A4`, `A6`, `A9`, `A10a`, `A10b`, appendix `A10-eps0.025`, trained ablations, and secondary `A4@0.06`) MUST be trained cleanly from scratch on `v3` `train` (`seeds 1000..4999`) at its designated `eps_g` (`0.015 N·m` for all primary/ablation arms). Reusing `E030` (`v2`) policies in any `V3-P8`–`V3-P11` arm is strictly prohibited.
+   - **Shared Environment, Reward & Step Budget:** Every learned arm trains on the **exact same `train` `FaultSpace` + nominal mixture** (`20%` nominal / `80%` `train` fault strata, controllable), uses the **exact same reward function**, and receives the **exact same final SAC step budget** (`target >= 150k` steps chosen from an unconfounded P8 convergence pilot `E-36`). Any reward, observation, or training-distribution modification intended to help RL applies uniformly to ALL learned arms, counts inside the equal `<= 6-config × 2-seed` HP budget, and is logged as a registered dev experiment (`no` A10-only tuning iterations).
    - **Equal HP Search Budget:** Every primary learned arm (`A4`, `A6`, `A9`, `A10a`, `A10b`) is restricted to **`<= 6` hyperparameter configurations × `2` screening seeds (`90101, 90102`)** evaluated on **`60` `val` fault samples** (`<= 12` training runs per arm during tuning). Finalists run the identical selected global or per-arm config over the full `n_train` confirmatory seed list.
    - **No privileged tuning on `test_*`:** Tuning tools reject `region ∈ {test_ID, test_OOD, stress, test_reserve}`.
 

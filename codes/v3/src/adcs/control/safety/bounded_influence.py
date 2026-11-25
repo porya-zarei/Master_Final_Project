@@ -94,6 +94,61 @@ def _solve_optimal_2d_lyapunov(
     return best_p2, best_alpha
 
 
+def _compute_l1_impulse_norm(
+    inertia_kg_m2: FloatArray,
+    kp: FloatArray,
+    kd: FloatArray,
+    dt: float,
+    tau_c: float,
+    *,
+    horizon_steps: int = 400,
+) -> tuple[float, float]:
+    """Compute discrete ZOH (+ optional RW lag) L1 impulse norms (att_deg_per_nm, rate_per_nm)."""
+    j_inv = np.linalg.inv(inertia_kg_m2)
+    if tau_c > 1e-6:
+        a_lag = np.zeros((9, 9), dtype=np.float64)
+        a_lag[:3, 3:6] = np.eye(3, dtype=np.float64)
+        a_lag[3:6, 6:9] = j_inv
+        a_lag[6:9, 6:9] = -(1.0 / tau_c) * np.eye(3, dtype=np.float64)
+        b_lag = np.zeros((9, 3), dtype=np.float64)
+        b_lag[6:9, :] = (1.0 / tau_c) * np.eye(3, dtype=np.float64)
+        m_lag = np.zeros((12, 12), dtype=np.float64)
+        m_lag[:9, :9] = a_lag
+        m_lag[:9, 9:12] = b_lag
+        exp_lag = expm(m_lag * dt)
+        ad_lag = exp_lag[:9, :9]
+        bd_lag = exp_lag[:9, 9:12]
+        k_lag = np.hstack([kp, kd, np.zeros((3, 3), dtype=np.float64)])
+        ad_lag_cl = ad_lag - bd_lag @ k_lag
+
+        xk = bd_lag.copy()
+        l1_th = 0.0
+        l1_om = 0.0
+        for _ in range(horizon_steps):
+            l1_th += float(np.linalg.norm(xk[:3, :], ord=2))
+            l1_om += float(np.linalg.norm(xk[3:6, :], ord=2))
+            xk = ad_lag_cl @ xk
+    else:
+        b_u = np.zeros((6, 3), dtype=np.float64)
+        b_u[3:, :] = j_inv
+        m_aug = np.zeros((9, 9), dtype=np.float64)
+        m_aug[:3, 3:6] = np.eye(3, dtype=np.float64)
+        m_aug[:6, 6:9] = b_u
+        exp_m = expm(m_aug * dt)
+        ad = exp_m[:6, :6].copy()
+        bd = exp_m[:6, 6:9].copy()
+        k_fb = np.hstack([kp, kd])
+        ad_cl = ad - bd @ k_fb
+        xk6 = bd.copy()
+        l1_th = 0.0
+        l1_om = 0.0
+        for _ in range(horizon_steps):
+            l1_th += float(np.linalg.norm(xk6[:3, :], ord=2))
+            l1_om += float(np.linalg.norm(xk6[3:6, :], ord=2))
+            xk6 = ad_cl @ xk6
+    return float(np.rad2deg(l1_th)), float(l1_om)
+
+
 def build_bounded_influence_model(
     sc_config: SpacecraftConfig,
     lqr_config: ClassicalLQRConfig | None = None,
@@ -156,41 +211,8 @@ def build_bounded_influence_model(
     lyap_att_deg_per_nm = float(np.rad2deg(r_p_per_nm * g_th_6))
     lyap_rate_per_nm = float(r_p_per_nm * g_om_6)
 
-    # Exact 9-state ZOH discretization including first-order RW lag tau_c for L1 impulse norm
-    if tau_c > 1e-6:
-        a_lag = np.zeros((9, 9), dtype=np.float64)
-        a_lag[:3, 3:6] = np.eye(3, dtype=np.float64)
-        a_lag[3:6, 6:9] = j_inv
-        a_lag[6:9, 6:9] = -(1.0 / tau_c) * np.eye(3, dtype=np.float64)
-        b_lag = np.zeros((9, 3), dtype=np.float64)
-        b_lag[6:9, :] = (1.0 / tau_c) * np.eye(3, dtype=np.float64)
-        m_lag = np.zeros((12, 12), dtype=np.float64)
-        m_lag[:9, :9] = a_lag
-        m_lag[:9, 9:12] = b_lag
-        exp_lag = expm(m_lag * dt)
-        ad_lag = exp_lag[:9, :9]
-        bd_lag = exp_lag[:9, 9:12]
-        k_lag = np.hstack([kp, kd, np.zeros((3, 3), dtype=np.float64)])
-        ad_lag_cl = ad_lag - bd_lag @ k_lag
-
-        xk = bd_lag.copy()
-        l1_th = 0.0
-        l1_om = 0.0
-        for _ in range(400):
-            l1_th += float(np.linalg.norm(xk[:3, :], ord=2))
-            l1_om += float(np.linalg.norm(xk[3:6, :], ord=2))
-            xk = ad_lag_cl @ xk
-    else:
-        xk6 = bd.copy()
-        l1_th = 0.0
-        l1_om = 0.0
-        for _ in range(400):
-            l1_th += float(np.linalg.norm(xk6[:3, :], ord=2))
-            l1_om += float(np.linalg.norm(xk6[3:6, :], ord=2))
-            xk6 = ad_cl @ xk6
-
-    l1_att_deg_per_nm = float(np.rad2deg(l1_th))
-    l1_rate_per_nm = float(l1_om)
+    # Exact ZOH (+ optional RW lag) L1 impulse norm
+    l1_att_deg_per_nm, l1_rate_per_nm = _compute_l1_impulse_norm(j_mat, kp, kd, dt, tau_c)
 
     kp_min = float(np.min(np.diag(kp)))
     kd_min = float(np.min(np.diag(kd)))
@@ -319,4 +341,140 @@ def evaluate_eps_g_budget(
         "rho_contractive": rho_contractive,
         "keeps_2deg_unconditional": keeps_2deg_unconditional,
         "keeps_loc_8deg": keeps_loc_8deg,
+    }
+
+
+@dataclass(frozen=True)
+class H4DomainConfig:
+    """Locked AMEND-06 P6 bounded-influence validity domain rules for H4 evaluation."""
+
+    require_controllable: bool = True
+    max_m3_fraction_eval: float = 0.0
+    max_rw_saturation_fraction_eval: float = 0.0
+    min_gamma_obs_eval: float = 0.85
+    max_delta_h_eval: float = 0.55
+    min_h_min_true: float = 0.15
+    max_w_bg_eval_nm: float = 0.025
+    w_bg_floor_nm: float = 0.003
+    d_comp_nm: float = 0.010
+    require_entry_in_omega_c: bool = True
+
+
+def compute_l1_gain_at_gamma_obs(
+    model: BoundedInfluenceModel,
+    gamma_obs: float,
+    *,
+    horizon_steps: int = 400,
+) -> float:
+    """Compute closed-loop L1 torque-to-attitude gain g_L1(gamma_obs) in deg / (N*m)."""
+    g_obs = float(np.clip(gamma_obs, 0.0, 1.0)) if np.isfinite(gamma_obs) else 0.0
+    kp_scale = float(np.clip(0.45 + 0.55 * g_obs, 0.45, 1.0))
+    kd_scale = float(np.clip(0.85 + 0.15 * g_obs, 0.85, 1.0))
+    l1_deg, _ = _compute_l1_impulse_norm(
+        model.inertia_kg_m2,
+        kp_scale * model.kp_nm_per_rad,
+        kd_scale * model.kd_nm_s_per_rad,
+        model.dt_control_s,
+        model.rw_tau_c_s,
+        horizon_steps=horizon_steps,
+    )
+    return l1_deg
+
+
+def evaluate_h4_per_episode_bound(
+    model: BoundedInfluenceModel,
+    *,
+    eps_g_nm: float,
+    observed_excess_deg: float,
+    delta_h_hat: float,
+    gamma_obs_hat: float,
+    w_bg_meas_nm: float = 0.003,
+    h_min_true: float = 1.0,
+    oracle_label: str = "controllable",
+    m3_fraction_eval: float = 0.0,
+    rw_saturation_fraction_eval: float = 0.0,
+    entry_att_deg: float = 0.0,
+    use_directional_g: bool = True,
+    domain_cfg: H4DomainConfig | None = None,
+) -> dict[str, Any]:
+    """Evaluate AMEND-06 data-driven H4 bound b(eps_g, delta_h, gamma_obs, w_bg) and P6 domain."""
+    cfg = H4DomainConfig() if domain_cfg is None else domain_cfg
+    finite_inputs = all(
+        np.isfinite(v)
+        for v in (
+            eps_g_nm,
+            observed_excess_deg,
+            delta_h_hat,
+            gamma_obs_hat,
+            w_bg_meas_nm,
+            h_min_true,
+            m3_fraction_eval,
+            rw_saturation_fraction_eval,
+            entry_att_deg,
+        )
+    )
+    if not finite_inputs:
+        return {
+            "in_domain": False,
+            "domain_violations": ["non_finite_telemetry"],
+            "passes_bound": False,
+            "observed_excess_deg": float(observed_excess_deg),
+            "b_ep_deg": float("nan"),
+            "gamma_l1_ep_deg": float("nan"),
+            "g_l1_deg_per_nm": float("nan"),
+            "w_bg_eff_nm": float("nan"),
+            "omega_c_att_deg": float("nan"),
+            "tightness_ratio": float("nan"),
+        }
+
+    w_bg_eff_nm = float(max(cfg.w_bg_floor_nm, float(w_bg_meas_nm)))
+    budget = evaluate_eps_g_budget(
+        model,
+        eps_g_nm=float(eps_g_nm),
+        h_min=max(float(h_min_true), 0.0),
+        delta_h=max(float(delta_h_hat), 0.0),
+        w_bg_nm=w_bg_eff_nm,
+        d_comp_nm=cfg.d_comp_nm,
+        use_directional_g=use_directional_g,
+    )
+    g_l1_deg_per_nm = compute_l1_gain_at_gamma_obs(model, float(gamma_obs_hat))
+    w_rl_nm = float(budget["w_rl_nm"])
+    w_tot_nm = float(w_rl_nm + w_bg_eff_nm)
+    gamma_l1_ep_deg = float(g_l1_deg_per_nm * w_rl_nm)
+    b_ep_deg = float(g_l1_deg_per_nm * w_tot_nm)
+    omega_c = float(budget["omega_c_att_deg"])
+
+    violations: list[str] = []
+    if cfg.require_controllable and oracle_label != "controllable":
+        violations.append("oracle_not_controllable")
+    if float(m3_fraction_eval) > cfg.max_m3_fraction_eval:
+        violations.append("outside_m3")
+    if float(rw_saturation_fraction_eval) > cfg.max_rw_saturation_fraction_eval:
+        violations.append("zero_rw_saturation_A3")
+    if float(gamma_obs_hat) < cfg.min_gamma_obs_eval:
+        violations.append("observability_A4")
+    if float(delta_h_hat) > cfg.max_delta_h_eval or float(h_min_true) < cfg.min_h_min_true:
+        violations.append("rls_fidelity_A2")
+    if omega_c <= 0.0 or (cfg.require_entry_in_omega_c and float(entry_att_deg) > omega_c):
+        violations.append("entry_omega_c")
+    if float(w_bg_meas_nm) > cfg.max_w_bg_eval_nm:
+        violations.append("disturbance_A1_A6")
+
+    in_domain = len(violations) == 0
+    passes_bound = bool(float(observed_excess_deg) <= b_ep_deg)
+    tightness_ratio = float(float(observed_excess_deg) / max(b_ep_deg, 1e-12))
+
+    return {
+        "in_domain": in_domain,
+        "domain_violations": violations,
+        "passes_bound": passes_bound,
+        "observed_excess_deg": float(observed_excess_deg),
+        "b_ep_deg": b_ep_deg,
+        "gamma_l1_ep_deg": gamma_l1_ep_deg,
+        "g_l1_deg_per_nm": g_l1_deg_per_nm,
+        "eps_eff_nm": float(budget["eps_eff_nm"]),
+        "w_rl_nm": w_rl_nm,
+        "w_bg_eff_nm": w_bg_eff_nm,
+        "omega_c_att_deg": omega_c,
+        "tightness_ratio": tightness_ratio,
     }
