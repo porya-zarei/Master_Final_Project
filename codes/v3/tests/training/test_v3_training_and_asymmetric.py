@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from adcs.control import build_v3_arm
@@ -16,10 +17,16 @@ from adcs.faults import QUARANTINED_SEEDS, SEED_RANGES, build_default_scenario_c
 from adcs.interfaces.types import ActuatorCapabilityState, WheelCapability
 from adcs.training import (
     CRITIC_OBS_DIM_ASYM,
+    E37_SCREENING_SEEDS,
+    E38_TRAIN_SEEDS,
+    P8_HP_CONFIGS,
     V3EnvTrainConfig,
     V3ResidualEnv,
     V3SACConfig,
+    select_a10_variant,
+    select_e37_winning_hp,
     train_v3_sac,
+    verify_p8_seed_disjointness,
 )
 from adcs.utils import load_spacecraft_config
 
@@ -39,22 +46,24 @@ def test_v3_env_train_only_enforcement_and_all_learned_arms() -> None:
 
     lo, hi = SEED_RANGES["train"]
     learned_arms = (
-        ("A4_unstructured_rl", 0.015, "noisy", OBS_DIM),
-        ("A4_unstructured_rl_eps0.06", 0.06, "noisy", OBS_DIM),
-        ("A6_rl_oracle_gate", 0.015, "noisy", OBS_DIM),
-        ("A9_rl_rta", 0.015, "noisy", OBS_DIM),
-        ("A10a_clean_obs", 0.015, "clean", OBS_DIM),
-        ("A10b_asym_critic", 0.015, "asymmetric", CRITIC_OBS_DIM_ASYM),
-        ("A10-eps0.025", 0.025, "noisy", OBS_DIM),
-        ("A10-lqr_backbone", 0.015, "noisy", OBS_DIM),
-        ("A10-noise_trained", 0.015, "noisy", OBS_DIM),
+        ("A4_unstructured_rl", 0.015, None, "noisy", OBS_DIM),
+        ("A4_unstructured_rl_eps0.06", 0.06, None, "noisy", OBS_DIM),
+        ("A6_rl_oracle_gate", 0.015, None, "noisy", OBS_DIM),
+        ("A9_rl_rta", 0.015, None, "noisy", OBS_DIM),
+        ("A10a_clean_obs", 0.015, None, "clean", OBS_DIM),
+        ("A10b_asym_critic", 0.015, None, "asymmetric", CRITIC_OBS_DIM_ASYM),
+        ("A10-eps0.025", 0.025, None, "noisy", OBS_DIM),
+        ("A10-lqr_backbone", 0.015, None, "noisy", OBS_DIM),
+        ("A10-noise_trained", 0.015, None, "noisy", OBS_DIM),
+        ("A10-aftc_backbone", 0.015, "asymmetric", "asymmetric", CRITIC_OBS_DIM_ASYM),
     )
-    for arm_id, eps_g, expected_mode, expected_cdim in learned_arms:
+    for arm_id, eps_g, obs_ov, expected_mode, expected_cdim in learned_arms:
         env = V3ResidualEnv(
             sc,
             V3EnvTrainConfig(
                 arm_id=arm_id,
                 eps_g_nm=eps_g,
+                obs_mode=obs_ov,
                 episode_duration_s=10.0,
             ),
         )
@@ -245,3 +254,91 @@ def test_v3_sac_vectorized_determinism_and_atomic_resume(tmp_path: Path) -> None
     assert (dir_res / "policy_weights.npz").exists()
     assert (dir_res / "policy_meta.json").exists()
     assert (dir_res / "milestones" / "step_0000200" / "policy_weights.npz").exists()
+
+
+def test_p8_protocol_hp_configs_selection_rules_and_dual_hashes(tmp_path: Path) -> None:
+    """Verify 6 HP configs, E-37/A10 selection logic, disjoint seeds & dual NPZ+PT hashes."""
+    assert len(P8_HP_CONFIGS) == 6
+    verify_p8_seed_disjointness()
+    assert len(E37_SCREENING_SEEDS) == 2
+    assert len(E38_TRAIN_SEEDS) == 8
+
+    # E-37 selection prioritizes <= min_loc + 1 pp, then lowest GMR_reg
+    hp_df = pd.DataFrame(
+        [
+            {
+                "hp_id": "hp0_base",
+                "loc_pct": 0.0,
+                "gmr_reg_vs_a7z": 0.94,
+                "rmst_80s": 5.5,
+                "rms_cvar10_deg": 0.40,
+                "max_excess_over_a7z_deg": 0.05,
+            },
+            {
+                "hp_id": "hp2_ttur_critic",
+                "loc_pct": 0.0,
+                "gmr_reg_vs_a7z": 0.90,
+                "rmst_80s": 5.4,
+                "rms_cvar10_deg": 0.38,
+                "max_excess_over_a7z_deg": 0.04,
+            },
+            {
+                "hp_id": "hp4_low_entropy_utd",
+                "loc_pct": 2.5,
+                "gmr_reg_vs_a7z": 0.80,
+                "rmst_80s": 4.9,
+                "rms_cvar10_deg": 0.35,
+                "max_excess_over_a7z_deg": 0.02,
+            },
+        ]
+    )
+    assert select_e37_winning_hp(hp_df) == "hp2_ttur_critic"
+
+    # §5.5 A10a vs A10b tie-breaker favors A10b_asym_critic when safety/GMR/var match
+    ref_map = {"s0": (0.10, 5.0), "s1": (0.20, 6.0)}
+    rows = []
+    for tseed in (90001, 90002):
+        for fid, (r_ref, _) in ref_map.items():
+            for arm in ("A10a_clean_obs", "A10b_asym_critic"):
+                rows.append(
+                    {
+                        "arm_group": arm,
+                        "train_seed": tseed,
+                        "fault_sample_id": fid,
+                        "rms_attitude_err_deg": r_ref * 0.95,
+                        "loss_of_control": False,
+                    }
+                )
+    sel = select_a10_variant(pd.DataFrame(rows), ref_map)
+    assert sel["selected_arm"] == "A10b_asym_critic"
+    assert sel["deciding_step"] == "step_4_deployment_consistency_tiebreak"
+
+    # Dual NPZ (repo) + external .pt archive + replay-buffer pruning on finish
+    sc = load_spacecraft_config(SPACECRAFT_YAML)
+    repo_dir = tmp_path / "repo_exp"
+    ext_pt = tmp_path / "external_pt" / "policy_checkpoint.pt"
+    sac_cfg = P8_HP_CONFIGS[0].to_sac_config(
+        seed=90001,
+        total_steps=160,
+        warmup_steps=40,
+        checkpoint_every_steps=80,
+        prune_replay_buffer_on_finish=True,
+    )
+    res = train_v3_sac(
+        sc_config_path=SPACECRAFT_YAML,
+        sc_config=sc,
+        train_config=V3EnvTrainConfig(
+            arm_id="A10b_asym_critic",
+            eps_g_nm=0.015,
+            episode_duration_s=10.0,
+        ),
+        sac_config=sac_cfg,
+        checkpoint_dir=repo_dir,
+        resume=False,
+        pt_archive_path=ext_pt,
+    )
+    assert (repo_dir / "policy_weights.npz").exists()
+    assert not (repo_dir / "training_state.pt").exists()
+    assert ext_pt.exists()
+    assert len(res.npz_file_sha256) == 64
+    assert len(res.pt_file_sha256) == 64

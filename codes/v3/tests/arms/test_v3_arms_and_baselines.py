@@ -17,7 +17,7 @@ from adcs.control import (
     default_v3_supervisor_config,
 )
 from adcs.control.classical import AdaptiveSlidingModeFTC
-from adcs.control.residual_rl import ZeroResidualPolicy
+from adcs.control.residual_rl import CCRControllerConfig, ZeroResidualPolicy
 from adcs.control.safety import CBFQPFilter, GateConfig, RTAConfig, RTAController
 from adcs.control.supervisor import (
     ControlValiditySupervisor,
@@ -130,7 +130,7 @@ def test_all_v3_arms_instantiate_and_run_cleanly() -> None:
     sc = load_spacecraft_config(SPACECRAFT_YAML)
     short_s0 = replace(build_default_scenario_catalog()["S0_nominal_val"], duration_s=20.0)
     runner = EpisodeRunner(sc)
-    assert len(V3_ARM_SPECS) == 19
+    assert len(V3_ARM_SPECS) == 20
 
     for arm_id, spec in V3_ARM_SPECS.items():
         pol = ZeroResidualPolicy() if spec.requires_policy else None
@@ -618,3 +618,31 @@ def test_v3_default_eps_g_015_appendix_arms_and_secondary_metrics() -> None:
     assert m_s2.physically_infeasible is True
     assert m_s2.loss_of_control is False
     assert m_s2.infeasible_no_loc is True
+
+
+def test_a10_aftc_backbone_parity_and_zero_leakage() -> None:
+    """Verify A8_aftc compute_base_torque refactor & exploratory A10-aftc_backbone arm."""
+    assert V3_ARM_SPECS["A10-aftc_backbone"].role == "exploratory"
+    sc = load_spacecraft_config(SPACECRAFT_YAML)
+    cat = build_default_scenario_catalog()
+    runner = EpisodeRunner(sc)
+
+    for sid in ("S0_nominal_val", "S4_rw_bias_stiction_test", "S2_rw1_stuck_torque_test"):
+        scen = replace(cat[sid], duration_s=50.0)
+        a8, _ = build_v3_arm("A8_aftc", sc)
+        a10_aftc_zero, use_ora = build_v3_arm("A10-aftc_backbone", sc, ZeroResidualPolicy())
+        assert use_ora is False
+        assert isinstance(a10_aftc_zero.cfg, CCRControllerConfig)
+        assert a10_aftc_zero.cfg.action_scale_nm == pytest.approx(V3_DEFAULT_EPS_G_NM)
+        assert a10_aftc_zero.cfg.use_eso_backbone is False
+        assert a10_aftc_zero.cfg.aftc_backbone is not None
+        assert a10_aftc_zero.cfg.supervisor.use_v3_physics_infeasibility is True
+
+        log_a8 = runner.run_episode(a8, scen, seed=200, record_trace=True)
+        log_zero = runner.run_episode(a10_aftc_zero, scen, seed=200, record_trace=True)
+        for s8, sz in zip(log_a8.steps, log_zero.steps, strict=True):
+            np.testing.assert_allclose(sz.tau_base_nm, s8.tau_base_nm, atol=1e-15, rtol=0.0)
+            np.testing.assert_allclose(
+                sz.rw_torque_cmd_nm, s8.rw_torque_cmd_nm, atol=1e-15, rtol=0.0
+            )
+            np.testing.assert_array_equal(sz.tau_rl_gated_nm, np.zeros(3, dtype=np.float64))

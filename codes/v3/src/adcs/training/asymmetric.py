@@ -12,6 +12,7 @@ training under strict deployment separation:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -66,8 +67,10 @@ class V3SACConfig:
     utd_ratio: float = 0.5
     seed: int = 90101
     cosine_lr_decay: bool = True
+    target_entropy_scale: float = 1.0
     eval_milestones: tuple[int, ...] = (30_000, 60_000, 100_000, 150_000, 200_000)
     checkpoint_every_steps: int = 25_000
+    prune_replay_buffer_on_finish: bool = False
     require_clean_tree: bool = False
 
 
@@ -82,6 +85,9 @@ class V3SACTrainResult:
     episode_returns: list[float]
     wall_time_s: float
     steps_per_sec: float
+    npz_file_sha256: str = ""
+    pt_file_sha256: str = ""
+    pt_archive_path: Path | None = None
 
 
 class _FastSquashedGaussianActor(nn.Module):
@@ -235,6 +241,17 @@ class _AsymmetricReplayBuffer:
         self._rng.bit_generator.state = state["rng_state"]
 
 
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while True:
+            chunk = f.read(65_536)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def _save_atomic_training_state(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_suffix(".pt.tmp")
@@ -269,6 +286,7 @@ def train_v3_sac(
     arm_label: str | None = None,
     resume: bool = True,
     max_session_steps: int | None = None,
+    pt_archive_path: str | Path | None = None,
 ) -> V3SACTrainResult:
     """Train a 30-dim actor via vectorized symmetric/asymmetric SAC on `train` FaultSpace."""
     cfg = V3SACConfig() if sac_config is None else sac_config
@@ -305,7 +323,7 @@ def train_v3_sac(
 
     actor_opt = torch.optim.Adam(actor.parameters(), lr=cfg.actor_lr)
     critic_opt = torch.optim.Adam(critic.parameters(), lr=cfg.critic_lr)
-    target_entropy = -float(ACTION_DIM)
+    target_entropy = -float(ACTION_DIM) * float(cfg.target_entropy_scale)
     log_alpha = torch.zeros(1, requires_grad=True)
     alpha_opt = torch.optim.Adam([log_alpha], lr=cfg.alpha_lr)
 
@@ -527,34 +545,83 @@ def train_v3_sac(
         metadata=final_meta,
     )
 
+    npz_file_sha256 = ""
+    pt_file_sha256 = ""
+    resolved_pt_path: Path | None = None
     if out_path is not None:
         out_path.mkdir(parents=True, exist_ok=True)
         weights_hash = policy.save(out_path)
+        npz_file_sha256 = _sha256_file(out_path / "policy_weights.npz")
         write_jsonl(out_path / "training_curve.jsonl", curve_records)
-        if state_path is not None:
-            _save_atomic_training_state(
-                state_path,
-                {
-                    "config_hash": config_hash,
-                    "env_step": env_step,
-                    "wall_time_s": wall_s,
-                    "utd_accum": utd_accum,
-                    "episode_returns": episode_returns,
-                    "curve_records": curve_records,
-                    "ep_counters": final_ep_counters,
-                    "saved_milestones": sorted(saved_milestones),
-                    "actor": actor.state_dict(),
-                    "critic": critic.state_dict(),
-                    "target_critic": target_critic.state_dict(),
-                    "actor_opt": actor_opt.state_dict(),
-                    "critic_opt": critic_opt.state_dict(),
-                    "log_alpha": log_alpha.detach().clone(),
-                    "alpha_opt": alpha_opt.state_dict(),
-                    "buffer": buf.state_dict(),
-                    "act_rng_state": act_rng.bit_generator.state,
-                    "torch_rng_state": torch.get_rng_state(),
-                },
+
+        if pt_archive_path is not None:
+            pt_cand = Path(pt_archive_path)
+            resolved_pt_path = (
+                pt_cand if pt_cand.suffix == ".pt" else pt_cand / "policy_checkpoint.pt"
             )
+        else:
+            resolved_pt_path = out_path / "policy_checkpoint.pt"
+
+        _save_atomic_training_state(
+            resolved_pt_path,
+            {
+                "config_hash": config_hash,
+                "arm_label": label,
+                "arm_id": train_config.arm_id,
+                "obs_mode": train_config.resolved_obs_mode,
+                "env_step": env_step,
+                "wall_time_s": wall_s,
+                "weights_sha256": weights_hash,
+                "npz_file_sha256": npz_file_sha256,
+                "episode_returns": episode_returns,
+                "actor": actor.state_dict(),
+                "critic": critic.state_dict(),
+                "target_critic": target_critic.state_dict(),
+                "log_alpha": log_alpha.detach().clone(),
+                "actor_opt": actor_opt.state_dict(),
+                "critic_opt": critic_opt.state_dict(),
+                "alpha_opt": alpha_opt.state_dict(),
+            },
+        )
+        pt_file_sha256 = _sha256_file(resolved_pt_path)
+
+        # Keep full replay state while training is incomplete or when pruning is disabled
+        if (env_step < cfg.total_steps) or (not cfg.prune_replay_buffer_on_finish):
+            if state_path is not None:
+                _save_atomic_training_state(
+                    state_path,
+                    {
+                        "config_hash": config_hash,
+                        "env_step": env_step,
+                        "wall_time_s": wall_s,
+                        "utd_accum": utd_accum,
+                        "episode_returns": episode_returns,
+                        "curve_records": curve_records,
+                        "ep_counters": final_ep_counters,
+                        "saved_milestones": sorted(saved_milestones),
+                        "actor": actor.state_dict(),
+                        "critic": critic.state_dict(),
+                        "target_critic": target_critic.state_dict(),
+                        "actor_opt": actor_opt.state_dict(),
+                        "critic_opt": critic_opt.state_dict(),
+                        "log_alpha": log_alpha.detach().clone(),
+                        "alpha_opt": alpha_opt.state_dict(),
+                        "buffer": buf.state_dict(),
+                        "act_rng_state": act_rng.bit_generator.state,
+                        "torch_rng_state": torch.get_rng_state(),
+                    },
+                )
+        elif state_path is not None and state_path.exists():
+            state_path.unlink()
+
+        meta_path = out_path / "policy_meta.json"
+        if meta_path.exists():
+            meta_obj = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta_obj["npz_file_sha256"] = npz_file_sha256
+            meta_obj["pt_file_sha256"] = pt_file_sha256
+            meta_obj["pt_archive_path"] = str(resolved_pt_path)
+            meta_path.write_text(json.dumps(meta_obj, indent=2, sort_keys=True), encoding="utf-8")
+
         (out_path / "train_summary.json").write_text(
             json.dumps(
                 {
@@ -563,6 +630,9 @@ def train_v3_sac(
                     "obs_mode": train_config.resolved_obs_mode,
                     "env_step": env_step,
                     "weights_sha256": weights_hash,
+                    "npz_file_sha256": npz_file_sha256,
+                    "pt_file_sha256": pt_file_sha256,
+                    "pt_archive_path": str(resolved_pt_path),
                     "wall_time_s": wall_s,
                     "steps_per_sec": env_step / max(wall_s, 1e-6),
                     "episodes": len(episode_returns),
@@ -586,4 +656,7 @@ def train_v3_sac(
         episode_returns=episode_returns,
         wall_time_s=wall_s,
         steps_per_sec=env_step / max(wall_s, 1e-6),
+        npz_file_sha256=npz_file_sha256,
+        pt_file_sha256=pt_file_sha256,
+        pt_archive_path=resolved_pt_path,
     )

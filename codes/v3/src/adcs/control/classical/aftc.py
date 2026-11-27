@@ -156,7 +156,7 @@ class AdaptiveSlidingModeFTC:
         self._underactuated_clear_count = 0
         self._underactuated_axis_latched = None
 
-    def compute(
+    def compute_base_torque(
         self,
         *,
         estimator_out: EstimatorOutput,
@@ -164,7 +164,8 @@ class AdaptiveSlidingModeFTC:
         capability: ActuatorCapabilityState,
         measurement: SensorMeasurement,
         dt_s: float,
-    ) -> ControlStepOutput:
+    ) -> tuple[FloatArray, dict[str, float], FloatArray | None, FloatArray]:
+        """Compute bounded adaptive sliding-mode torque command `tau_base` before allocation."""
         dt = max(float(dt_s), 1e-4)
         wheel_h_est = self.rw_rotor_j * np.asarray(measurement.rw_speed_rad_s, dtype=np.float64)
         att_err = compute_attitude_error(
@@ -271,6 +272,38 @@ class AdaptiveSlidingModeFTC:
         if tau_norm > self._max_tau_req:
             tau_base = tau_base * (self._max_tau_req / tau_norm)
 
+        base_diag: dict[str, float] = {
+            "geodesic_err_rad": att_err.geodesic_angle_rad,
+            "rate_err_norm_rad_s": float(np.linalg.norm(att_err.omega_err_body_rad_s)),
+            "tau_base_norm_nm": float(np.linalg.norm(tau_base)),
+            "smc_s_norm": float(np.linalg.norm(s)),
+            "aftc_d_hat_norm_nm": float(np.linalg.norm(self._d_hat)),
+            "aftc_kappa_mean_nm": float(np.mean(self._kappa)),
+        }
+        return tau_base, base_diag, dead_axis, self._d_hat.copy()
+
+    def update_saturation_mask(self, tau_request: FloatArray, tau_allocated: FloatArray) -> None:
+        """Update per-axis conditional-adaptation freeze mask from realized torque shortfall."""
+        self._sat_mask = np.abs(tau_request - tau_allocated) > 0.01 * self.rw_tau_lim
+
+    def compute(
+        self,
+        *,
+        estimator_out: EstimatorOutput,
+        reference: ReferenceState,
+        capability: ActuatorCapabilityState,
+        measurement: SensorMeasurement,
+        dt_s: float,
+    ) -> ControlStepOutput:
+        wheel_h_est = self.rw_rotor_j * np.asarray(measurement.rw_speed_rad_s, dtype=np.float64)
+        tau_base, base_diag, dead_axis, _ = self.compute_base_torque(
+            estimator_out=estimator_out,
+            reference=reference,
+            capability=capability,
+            measurement=measurement,
+            dt_s=dt_s,
+        )
+
         b_meas = measurement.mag_body_t if measurement.mag_valid else np.zeros(3, dtype=np.float64)
         alloc = self.allocator.allocate(
             tau_base,
@@ -280,7 +313,7 @@ class AdaptiveSlidingModeFTC:
             dead_axis_override=dead_axis,
             use_underactuated=(dead_axis is not None),
         )
-        self._sat_mask = np.abs(tau_base - alloc.tau_total_allocated_nm) > 0.01 * self.rw_tau_lim
+        self.update_saturation_mask(tau_base, alloc.tau_total_allocated_nm)
 
         cmd = ActuatorCommand(
             rw_torque_cmd_nm=alloc.rw_torque_cmd_nm,
@@ -304,12 +337,7 @@ class AdaptiveSlidingModeFTC:
             gate_decision=gate_disabled,
             mode=SupervisorMode.M0_NOMINAL,
             diagnostics={
-                "geodesic_err_rad": att_err.geodesic_angle_rad,
-                "rate_err_norm_rad_s": float(np.linalg.norm(att_err.omega_err_body_rad_s)),
-                "tau_base_norm_nm": float(np.linalg.norm(tau_base)),
-                "smc_s_norm": float(np.linalg.norm(s)),
-                "aftc_d_hat_norm_nm": float(np.linalg.norm(self._d_hat)),
-                "aftc_kappa_mean_nm": float(np.mean(self._kappa)),
+                **base_diag,
                 "infeasible_torque_norm_nm": float(np.linalg.norm(alloc.infeasible_residual_nm)),
                 "rw_saturated": alloc.rw_saturated,
                 "mtq_saturated": alloc.mtq_saturated,

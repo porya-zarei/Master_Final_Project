@@ -2,6 +2,24 @@
 
 from adcs.training.asymmetric import V3SACConfig, V3SACTrainResult, train_v3_sac
 from adcs.training.env import ADCSResidualEnv, EnvTrainConfig
+from adcs.training.p8_protocol import (
+    E37_PRIMARY_ARMS,
+    E37_SCREENING_SEEDS,
+    E37_STRATUM_VAL_SEEDS,
+    E38_A10_DEPLOYMENT_ONLY_ABLATIONS,
+    E38_NON_LEARNED_BASELINES,
+    E38_STAGE1_TRAINED_ARMS,
+    E38_STAGE2_TRAINED_ARMS,
+    E38_STRATUM_VAL_SEEDS,
+    E38_TRAIN_SEEDS,
+    P8_HP_CONFIGS,
+    P8_HP_MAP,
+    P8HPConfig,
+    select_a10_variant,
+    select_e37_winning_hp,
+    summarize_val_monitoring,
+    verify_p8_seed_disjointness,
+)
 from adcs.training.sac import SACConfig, SACTrainResult, train_sac
 from adcs.training.v3_env import (
     CRITIC_OBS_DIM_ASYM,
@@ -16,8 +34,20 @@ from adcs.training.v3_env import (
 __all__ = [
     "ADCSResidualEnv",
     "CRITIC_OBS_DIM_ASYM",
+    "E37_PRIMARY_ARMS",
+    "E37_SCREENING_SEEDS",
+    "E37_STRATUM_VAL_SEEDS",
+    "E38_A10_DEPLOYMENT_ONLY_ABLATIONS",
+    "E38_NON_LEARNED_BASELINES",
+    "E38_STAGE1_TRAINED_ARMS",
+    "E38_STAGE2_TRAINED_ARMS",
+    "E38_STRATUM_VAL_SEEDS",
+    "E38_TRAIN_SEEDS",
     "EnvTrainConfig",
     "ObsMode",
+    "P8HPConfig",
+    "P8_HP_CONFIGS",
+    "P8_HP_MAP",
     "PRIVILEGED_EXTRA_DIM",
     "SACConfig",
     "SACTrainResult",
@@ -27,6 +57,10 @@ __all__ = [
     "V3SACConfig",
     "V3SACTrainResult",
     "default_obs_mode_for_arm",
+    "select_a10_variant",
+    "select_e37_winning_hp",
+    "summarize_val_monitoring",
     "train_sac",
     "train_v3_sac",
+    "verify_p8_seed_disjointness",
 ]

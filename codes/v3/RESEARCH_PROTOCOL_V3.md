@@ -271,6 +271,26 @@ Prior to finalizing candidates for `P10`, `A10a_clean_obs` and `A10b_asym_critic
 
 The unselected variant (`A10a` or `A10b`) is demoted to the appendix and the winning selection is logged as a numbered decision before `V3-P10`.
 
+### 5.6 Pre-Declared `V3-P8` (`E-37` / `E-38`) Execution Contract (`AMEND-07`, HITL Gate #3)
+
+1. **Concrete Pre-Registered `H3` Practical Margin Verified (`§4.3` Verbatim):** `RESEARCH_PROTOCOL_V3.md` `§4.3` already pre-registered a quantitative, noise-floor-anchored `H3` Branch A threshold prior to any v3 training (`AMEND-00`):
+   > *(i) `GMR_reg <= 0.85` **AND** paired mean/median `|Delta_RMS| >= 0.05°`, **OR (ii)** `Delta_RMST(80 s) <= -2.0 s` (faster recovery), **OR (iii)** controllable-LoC reduction `>= 3.0 pp` (CI excludes `0`)* — anchored exclusively on the `2.0°` mission envelope, `0.04962°` 3-axis star-tracker noise floor, and `0.0158°` MEKF steady estimation floor, independent of `E-36`.
+2. **Pre-Declared `6` Equal HP Configurations (`P8_HP_CONFIGS` — uniform `total_steps = 200,000`, `n_envs = 4`, `warmup_steps = 2,000`, `buffer_size = 200,000`, `hidden_dim = 64`):**
+   - `hp0_base`: `lr = (3e-4, 3e-4, 3e-4)`, `gamma = 0.99`, `tau = 0.005`, `batch = 256`, `utd = 0.50`, `critic_h = 128`, `cosine_decay = True`, `entropy_scale = 1.0`
+   - `hp1_low_lr`: `lr = (1e-4, 1e-4, 1e-4)`, `gamma = 0.99`, `tau = 0.005`, `batch = 256`, `utd = 0.50`, `critic_h = 128`, `cosine_decay = True`, `entropy_scale = 1.0`
+   - `hp2_ttur_critic`: `lr = (1.5e-4, 5e-4, 3e-4)`, `gamma = 0.99`, `tau = 0.005`, `batch = 256`, `utd = 0.50`, `critic_h = 256`, `cosine_decay = True`, `entropy_scale = 1.0`
+   - `hp3_long_horizon`: `lr = (3e-4, 3e-4, 3e-4)`, `gamma = 0.995`, `tau = 0.002`, `batch = 256`, `utd = 0.50`, `critic_h = 128`, `cosine_decay = True`, `entropy_scale = 1.0`
+   - `hp4_low_entropy_utd`: `lr = (2e-4, 3e-4, 2e-4)`, `gamma = 0.99`, `tau = 0.005`, `batch = 256`, `utd = 0.75`, `critic_h = 128`, `cosine_decay = True`, `entropy_scale = 1.5`
+   - `hp5_const_lr_large_batch`: `lr = (2e-4, 2e-4, 2e-4)`, `gamma = 0.99`, `tau = 0.005`, `batch = 512`, `utd = 0.50`, `critic_h = 256`, `cosine_decay = False`, `entropy_scale = 1.0`
+   *(Note on pilot step budget: in `E-36`, pilot curves plateaued around `30k–60k` steps and the `150k` `A10b` dip reflects single-seed noise; running `200,000` steps reflects HITL #3 approval of `full_6cfg_8seeds_200k` rather than asserting `200k` was required by curve shape.)*
+3. **`E-37` `val` HP Selection Metric & Final-Checkpoint Rule:** For every learned arm (`A4`, `A6`, `A9`, `A10a`, `A10b`), screen all `6` HPs × `{90101, 90102}` on `n_val = 60` (`12 × 5` strata, `val` seeds `5100..5599`) evaluating the **final `200,000`-step checkpoint ONLY** (zero best-val-milestone cherry-picking). Retain configs within `+1.0 pp` of the lowest controllable `p_LoC`, then select minimum `GMR_reg` vs `A7Z` (tie-break within `0.005` by lowest `RMST(80 s)`, `CVaR_10`, max excess over `A7Z`, then `hp0..hp5`).
+4. **Complete `E-38` Arm & Seed Partition (Disjoint Seeds `90001..90008`):**
+   - **Separately trained arms (`8` seeds × `200k`, final checkpoint only):** `A4_unstructured_rl`, `A6_rl_oracle_gate`, `A9_rl_rta`, `A10a_clean_obs`, `A10b_asym_critic`, `A4_unstructured_rl_eps0.06` (`A4` winning HP), `A10-eps0.025` (selected `A10` HP & obs mode), `A10-lqr_backbone` (selected `A10` HP & obs mode), `A10-noise_trained` (selected `A10` HP, symmetric `"noisy"`), and exploratory **`A10-aftc_backbone`** (`A8_aftc` backbone + full CCR gate/supervisor, selected `A10` HP & obs mode, NO separate HP search — strictly labelled **exploratory, outside `F1–F3`, and NOT covered by `V3-P6` theory**). Selected `A10a/b` follows `§5.5` on `n_val = 120` (`24 × 5` strata, `val` seeds `5600..6599`); unselected variant stays archived in appendix.
+   - **Deployment-only ablations (reusing the `8` selected `A10` policies, zero retraining):** `A10-no_rho`, `A10-no_alpha`, `A10-no_G`, `A10-no_supervisor`, `A10-geom_G`.
+   - **Non-learned comparators:** `A3_strong_classical`, `A8_aftc`, `A7Z_zero_residual`, `A7R_random_residual`.
+5. **Dual-Hash Reproducibility Contract:** Every trained actor is exported to `policy_weights.npz` inside its tracked repo experiment directory, with compact `policy_checkpoint.pt` stored externally outside git. Manifests and the frozen candidate proposal MUST record exact SHA-256 hashes for **both** `.npz` and `.pt`.
+6. **Supervisor `last_command` Coupling Limitation (`Q2`):** `src/adcs/control/supervisor/symptoms.py` remains **unchanged** in `v3` (`no` measurable effect at `eps_g = 0.015 N·m`, preserving exact `E-34`/`E-35` bit-identity). The `last_command.tau_request_nm` deficit coupling is documented as a known limitation and future-work item for higher-authority extensions (`>= 0.06 N·m`).
+
 ---
 
 ## 6. Fault Space Regions, Strictly Disjoint Seed Ranges & Test-Lock Policy

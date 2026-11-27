@@ -22,6 +22,7 @@ from adcs.control.allocation.allocator import (
     detect_underactuated_axis,
     step_underactuated_latch,
 )
+from adcs.control.classical.aftc import AdaptiveSlidingModeFTC, AFTCConfig
 from adcs.control.classical.baselines import (
     ESOConfig,
     ExtendedStateObserver,
@@ -77,6 +78,7 @@ class CCRControllerConfig:
     )
     gate: GateConfig = field(default_factory=GateConfig)
     supervisor: SupervisorConfig = field(default_factory=SupervisorConfig)
+    aftc_backbone: AFTCConfig | None = None
     residual_mode: Literal["policy", "zero", "random"] = "policy"
     random_residual_seed: int = 0
     random_residual_scale: float = 1.0
@@ -130,6 +132,16 @@ class CCRController:
 
         self.backbone = ClassicalLQRController(sc_config, lqr_cfg, self.cfg.allocation)
         self.eso = ExtendedStateObserver(sc_config, self.cfg.eso)
+        self.aftc_backbone: AdaptiveSlidingModeFTC | None = (
+            None
+            if self.cfg.aftc_backbone is None
+            else AdaptiveSlidingModeFTC(
+                sc_config,
+                self.cfg.aftc_backbone,
+                self.cfg.allocation,
+                name=f"{self.cfg.name}_aftc_base",
+            )
+        )
         self.allocator = ActuatorAllocator(sc_config, self.cfg.allocation)
         self.symptoms = FaultSymptomExtractor(sc_config)
         self.supervisor = ControlValiditySupervisor(self.cfg.supervisor)
@@ -153,6 +165,8 @@ class CCRController:
     def reset(self) -> None:
         self.backbone.reset()
         self.eso.reset()
+        if self.aftc_backbone is not None:
+            self.aftc_backbone.reset()
         self.symptoms.reset()
         self.supervisor.reset()
         self.gate.reset()
@@ -184,78 +198,90 @@ class CCRController:
             reference,
         )
 
-        d_hat = np.zeros(3, dtype=np.float64)
-        if self.cfg.use_eso_backbone:
-            tau_avg, self._eso_expected_tau_lag = zoh_first_order_lag(
-                self._last_allocated_tau,
-                self._eso_expected_tau_lag,
-                self._rw_tau_c,
-                dt_s,
-            )
-            d_hat = self.eso.update(
-                omega_est=estimator_out.omega_body_est_rad_s,
-                tau_expected_nm=tau_avg,
-                wheel_momentum_nms=wheel_h_est,
+        if self.aftc_backbone is not None:
+            tau_base, base_diag, dead_axis, d_hat_aftc = self.aftc_backbone.compute_base_torque(
+                estimator_out=estimator_out,
+                reference=reference,
+                capability=capability,
+                measurement=measurement,
                 dt_s=dt_s,
-                gamma_obs=estimator_out.gamma_obs,
-                valid=estimator_out.valid,
             )
-
-        kp_scale = float(np.clip(0.45 + 0.55 * estimator_out.gamma_obs, 0.45, 1.0))
-        kd_scale = float(np.clip(0.85 + 0.15 * estimator_out.gamma_obs, 0.85, 1.0))
-        tau_lqr, base_diag = self.backbone.compute_base_torque(
-            estimator_out,
-            reference,
-            wheel_h_est,
-            dt_s,
-            kp_scale=kp_scale,
-            kd_scale=kd_scale,
-        )
-        allow_fallback = (
-            self.allocator.cfg.capability_aware and self.allocator.cfg.underactuated_mtq_fallback
-        )
-        detected_axis = (
-            detect_underactuated_axis(
-                self.sc_cfg.reaction_wheels.axis_matrix_body,
-                capability,
-                dead_eff_threshold=self.allocator.cfg.dead_wheel_eff_threshold,
-            )
-            if allow_fallback
-            else None
-        )
-        (
-            self._underactuated_count,
-            self._underactuated_clear_count,
-            self._underactuated_axis_latched,
-        ) = step_underactuated_latch(
-            detected_axis,
-            self._underactuated_count,
-            self._underactuated_clear_count,
-            self._underactuated_axis_latched,
-        )
-        dead_axis = self._underactuated_axis_latched
-        if dead_axis is not None:
-            d_hat_eff = d_hat - float(np.dot(d_hat, dead_axis)) * dead_axis
-            tau_base = apply_underactuated_magnetic_axis_law(
-                self.sc_cfg,
-                att_err.rotvec_rad,
-                att_err.omega_err_body_rad_s,
-                estimator_out.omega_body_est_rad_s,
-                wheel_h_est,
-                tau_lqr - d_hat_eff,
-                dead_axis,
-            )
+            self._underactuated_axis_latched = dead_axis
+            dist_for_sym = d_hat_aftc if self.cfg.supervisor.use_v3_physics_infeasibility else None
         else:
-            tau_base = tau_lqr - d_hat
-        tau_norm = float(np.linalg.norm(tau_base))
-        if tau_norm > self._max_tau_req:
-            tau_base = tau_base * (self._max_tau_req / tau_norm)
+            d_hat = np.zeros(3, dtype=np.float64)
+            if self.cfg.use_eso_backbone:
+                tau_avg, self._eso_expected_tau_lag = zoh_first_order_lag(
+                    self._last_allocated_tau,
+                    self._eso_expected_tau_lag,
+                    self._rw_tau_c,
+                    dt_s,
+                )
+                d_hat = self.eso.update(
+                    omega_est=estimator_out.omega_body_est_rad_s,
+                    tau_expected_nm=tau_avg,
+                    wheel_momentum_nms=wheel_h_est,
+                    dt_s=dt_s,
+                    gamma_obs=estimator_out.gamma_obs,
+                    valid=estimator_out.valid,
+                )
 
-        dist_for_sym = (
-            d_hat
-            if (self.cfg.use_eso_backbone and self.cfg.supervisor.use_v3_physics_infeasibility)
-            else None
-        )
+            kp_scale = float(np.clip(0.45 + 0.55 * estimator_out.gamma_obs, 0.45, 1.0))
+            kd_scale = float(np.clip(0.85 + 0.15 * estimator_out.gamma_obs, 0.85, 1.0))
+            tau_lqr, base_diag = self.backbone.compute_base_torque(
+                estimator_out,
+                reference,
+                wheel_h_est,
+                dt_s,
+                kp_scale=kp_scale,
+                kd_scale=kd_scale,
+            )
+            allow_fallback = (
+                self.allocator.cfg.capability_aware
+                and self.allocator.cfg.underactuated_mtq_fallback
+            )
+            detected_axis = (
+                detect_underactuated_axis(
+                    self.sc_cfg.reaction_wheels.axis_matrix_body,
+                    capability,
+                    dead_eff_threshold=self.allocator.cfg.dead_wheel_eff_threshold,
+                )
+                if allow_fallback
+                else None
+            )
+            (
+                self._underactuated_count,
+                self._underactuated_clear_count,
+                self._underactuated_axis_latched,
+            ) = step_underactuated_latch(
+                detected_axis,
+                self._underactuated_count,
+                self._underactuated_clear_count,
+                self._underactuated_axis_latched,
+            )
+            dead_axis = self._underactuated_axis_latched
+            if dead_axis is not None:
+                d_hat_eff = d_hat - float(np.dot(d_hat, dead_axis)) * dead_axis
+                tau_base = apply_underactuated_magnetic_axis_law(
+                    self.sc_cfg,
+                    att_err.rotvec_rad,
+                    att_err.omega_err_body_rad_s,
+                    estimator_out.omega_body_est_rad_s,
+                    wheel_h_est,
+                    tau_lqr - d_hat_eff,
+                    dead_axis,
+                )
+            else:
+                tau_base = tau_lqr - d_hat
+            tau_norm = float(np.linalg.norm(tau_base))
+            if tau_norm > self._max_tau_req:
+                tau_base = tau_base * (self._max_tau_req / tau_norm)
+
+            dist_for_sym = (
+                d_hat
+                if (self.cfg.use_eso_backbone and self.cfg.supervisor.use_v3_physics_infeasibility)
+                else None
+            )
         sym = self.symptoms.update(
             att_err_rad=att_err.geodesic_angle_rad,
             rate_err_norm_rad_s=float(np.linalg.norm(att_err.omega_err_body_rad_s)),
@@ -345,7 +371,10 @@ class CCRController:
             dead_axis_override=dead_axis,  # type: ignore[arg-type]
             use_underactuated=(dead_axis is not None),
         )
-        self.backbone.apply_anti_windup(tau_request, alloc.tau_total_allocated_nm, dt_s)
+        if self.aftc_backbone is not None:
+            self.aftc_backbone.update_saturation_mask(tau_request, alloc.tau_total_allocated_nm)
+        else:
+            self.backbone.apply_anti_windup(tau_request, alloc.tau_total_allocated_nm, dt_s)
 
         cmd = ActuatorCommand(
             rw_torque_cmd_nm=alloc.rw_torque_cmd_nm,

@@ -200,6 +200,17 @@ V3_ARM_SPECS: dict[str, ArmSpec] = {
             "Labelled secondary arm: ungated SAC residual at legacy v2 ceiling eps_g = 0.06 N*m"
         ),
     ),
+    "A10-aftc_backbone": ArmSpec(
+        arm_id="A10-aftc_backbone",
+        role="exploratory",
+        deployable=True,
+        requires_policy=True,
+        use_oracle_capability=False,
+        description=(
+            "Exploratory (outside F1-F3, not covered by P6 theory): "
+            "A8_aftc backbone + full CCR v3 gate/supervisor + SAC"
+        ),
+    ),
 }
 
 # Pre-registered HITL Gate #2 (AMEND-05) uniform residual authority clamp for primary RL arms
@@ -396,6 +407,20 @@ def build_v3_arm(
             name=arm_id,
             action_scale_nm=eps_g_nm,
             use_eso_backbone=False,
+            allocation=alloc,
+            gate=default_v3_gate_config(eps_g_nm=eps_g_nm),
+            supervisor=sup,
+            residual_mode="policy",
+        )
+        return CCRController(sc_config, policy, cfg), False
+
+    if arm_id == "A10-aftc_backbone":
+        cfg_aftc = DEFAULT_TUNED_AFTC_CONFIG if aftc_config is None else aftc_config
+        cfg = CCRControllerConfig(
+            name=arm_id,
+            action_scale_nm=eps_g_nm,
+            use_eso_backbone=False,
+            aftc_backbone=cfg_aftc,
             allocation=alloc,
             gate=default_v3_gate_config(eps_g_nm=eps_g_nm),
             supervisor=sup,
