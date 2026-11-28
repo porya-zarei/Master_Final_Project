@@ -1,0 +1,15 @@
+{
+  "arm_label": "A10a_clean_obs",
+  "arm_id": "A10a_clean_obs",
+  "obs_mode": "clean",
+  "env_step": 200000,
+  "weights_sha256": "73be4546c1357652f89f7a2693c6d7d6cb0b53c7649bc40950289c86de77d777",
+  "npz_file_sha256": "5ec1ed51ada8cc650355795e5818cd4b0c9c593bdd5ab5fb272f5e127848d8b0",
+  "pt_file_sha256": "d5a0b3659e6f2b63198ef2b6632c7e692b8c7b394a04c18fdf376790b5158589",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E037\\A10a_clean_obs\\hp2_ttur_critic\\seed_90102\\policy_checkpoint.pt",
+  "wall_time_s": 1700.0326559999994,
+  "steps_per_sec": 117.64479893614471,
+  "episodes": 400,
+  "mean_last5_return": -581.4743612944768,
+  "config_hash": "ea73bb5b6e6d7c640554c8fd6581a9ab964f773d655386879560912625661493"
+}

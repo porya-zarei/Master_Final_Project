@@ -1,0 +1,15 @@
+{
+  "arm_label": "A9_rl_rta",
+  "arm_id": "A9_rl_rta",
+  "obs_mode": "noisy",
+  "env_step": 200000,
+  "weights_sha256": "b9d38530844adc8e8548c84495a43ffad60f9f2c430f92e58a7dbc97b33eaeae",
+  "npz_file_sha256": "60021920e89f95419c127470ab4bcba1e08b5267794255649a0dddad22ecd0ab",
+  "pt_file_sha256": "1b2e030860f5dddd11edf119d43d88542a4b496432a5eb2a3d709c3b5a59f451",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E037\\A9_rl_rta\\hp0_base\\seed_90101\\policy_checkpoint.pt",
+  "wall_time_s": 2020.5842088999998,
+  "steps_per_sec": 98.98127438543105,
+  "episodes": 400,
+  "mean_last5_return": -626.2091937932181,
+  "config_hash": "dd8bf225e3e88f7df917ad3890898559058cd4aec9622f67e216d0bfe5ba8206"
+}

@@ -4,6 +4,19 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-28 — `E-37` HP Parity Screening Complete & Mirrored (`VALID (DEV)`)
+
+- **Run & Hygiene**: Completed all `60` × `200k`-step runs (`6` HPs × `5` trainable arms × `2` seeds `90101..90102`, `eps_g = 0.015`, final-checkpoint-only rule) at `--workers-train 3` on clean commit `492bf3f`, plus `3,780` `val` episodes (`n_val = 60`, seeds `5100..5599`). Mirrored `E037_p8_hp_parity_tuning` into `codes/v3/experiments/E037_p8_hp_parity_tuning` excluding `*.pt` (`60` `policy_weights.npz` + `policy_meta.json`, `0` `.pt` in repo, `60` compact `policy_checkpoint.pt` stored externally in scratch with dual SHA-256 hashes recorded). Registered `E-37` in `EXPERIMENT_REGISTRY.md` as `VALID (DEV)`.
+- **Selected Winning HPs (`e37_selected_hps.json`)**:
+  - `A4_unstructured_rl` -> `hp1_low_lr` (`0.0%` LoC, `GMR_reg = 1.4543`, `IQM 0.1599°`, `M3 FA 0.0%`).
+  - `A6_rl_oracle_gate` *(privileged)* -> `hp5_const_lr_large_batch` (`0.0%` LoC, `GMR_reg = 0.6868`, `IQM 0.0468°`, `M3 FA 0.0%`).
+  - `A9_rl_rta` -> `hp1_low_lr` (`0.0%` LoC, `GMR_reg = 1.5870`, `IQM 0.1837°`, `M3 FA 0.0%`).
+  - `A10a_clean_obs` -> `hp4_low_entropy_utd` (`0.0%` LoC, `GMR_reg = 0.8919`, `IQM 0.0663°`, `M3 FA 0.83%`).
+  - `A10b_asym_critic` -> `hp0_base` (`0.0%` LoC across all `6` HPs, `GMR_reg = 0.9230`, `IQM 0.0687°`, `M3 FA 0.83%`).
+- **Next**: Commit `E-37` artifacts cleanly on `v3`, then launch `E-38` (`80` runs × `200k` across disjoint seeds `90001..90008` + `n_val = 120` evaluation + `A10a`/`A10b` `§5.5` selection).
+
+---
+
 ## 2026-11-27 — HITL Gate #3 Approved & Pre-`E-37`/`E-38` Protocol Contract (`AMEND-07`, `D-27`)
 - Enacted researcher HITL Gate #3 conditional approval ([`D-27`](DECISIONS.md), [`AMEND-07`](../../codes/v3/PROTOCOL_AMENDMENTS.md), [`RESEARCH_PROTOCOL_V3.md`](../../codes/v3/RESEARCH_PROTOCOL_V3.md) §5.6 `SHA-256: e388bbc4854cdc991246d560fbe3af894f12fa27104279d3df7d8b54c7c2560a`):
   - Verified concrete `§4.3` `H3` margin unchanged; pre-declared `6` exact `P8_HP_CONFIGS` (`hp0..hp5`), `E-37` selection metric, `§5.5` rule, final-`200k`-checkpoint-only discipline, disjoint `E-38` seeds `90001..90008`, deployment-only vs separately trained `E-38` arm inventory, and dual repo `.npz` + external `.pt` SHA-256 export (`asymmetric.py`, `p8_protocol.py`).
