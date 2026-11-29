@@ -1,0 +1,15 @@
+{
+  "arm_label": "A10-lqr_backbone",
+  "arm_id": "A10-lqr_backbone",
+  "obs_mode": "asymmetric",
+  "env_step": 200000,
+  "weights_sha256": "bba17f45bb704c2dc1edb01739e29ac2e782468ab45f0fa82175d91a4c9ab47e",
+  "npz_file_sha256": "94a33d496872c7859dfe96f5295ca60b62205d81ca75b01d3abe1c5120900379",
+  "pt_file_sha256": "b02d85dd65e1de85d55a01b3679213858b3f9b4dce17c1a1a050e43efd4f36fc",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A10-lqr_backbone\\seed_90005\\policy_checkpoint.pt",
+  "wall_time_s": 2211.505606299994,
+  "steps_per_sec": 90.43612615326543,
+  "episodes": 400,
+  "mean_last5_return": -646.5905190392508,
+  "config_hash": "3c0efc4c4cb43625abf7a22f8667668a3724b999abf9de1e1881fbed7fdca87f"
+}

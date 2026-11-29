@@ -4,6 +4,19 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-11-29 — `E-38` Multi-Seed Training, `A10` Selection, Candidate-Freeze Proposal & `V3-P8` Completion (`VALID (DEV)`)
+
+- **Run & Hygiene**: Completed all `80` × `200k`-step training runs (`10` trained arm groups × `8` disjoint seeds `90001..90008`, `eps_g = 0.015 N·m` primary / `0.025` appendix `A10-eps0.025` / `0.06` secondary `A4@0.06`, final `200k` checkpoints ONLY, zero `E030` reuse) and `15,840` `val` episodes (`n_val = 120` = `24 × 5` strata, `val` seeds `5600..6599`) on clean commit `d7a1166`. Mirrored `E038_p8_multiseed_and_selection` into `codes/v3/experiments/E038_p8_multiseed_and_selection` excluding `*.pt` (`329` files, `29.25 MB`, `80` `policy_weights.npz`, `0` `.pt` in repo; `80` compact `policy_checkpoint.pt` stored externally in scratch with dual `.npz` + `.pt` SHA-256 hashes recorded in `candidate_freeze_proposal.json` and `manifest.json`). Registered `E-38` (`VALID (DEV)`) and appended `D-28` (`PROPOSED`).
+- **`§5.5` Selection (`a10_selection_decision.json`)**: Selected **`A10b_asym_critic`** (`asymmetric`, `hp0_base`, `0.104%` LoC [`1/960`], `1/8` seeds with any LoC, `GMR_reg = 1.0311`, `IQM 0.0656°`, `RMST 5.857 s`, `M3 FA 0.521%`) over **`A10a_clean_obs`** (`clean`, `hp4_low_entropy_utd`, `0.208%` LoC [`2/960`], `2/8` seeds, `GMR_reg = 1.0586`, `IQM 0.0657°`, `RMST 5.773 s`, `M3 FA 0.833%`) via `step_2_pointing_gmr_reg` (`seed_var_ratio = 0.9554`).
+- **Key Validation Monitoring Takeaways (`e38_arm_summary.csv`, `e38_per_regime_monitoring.csv`)**:
+  - Capability gating prevents catastrophic pointing harm across all non-privileged/noisy/OOD-backbone conditions (`A10_ccr_v3` `GMR 1.0311`, `TV 5.351 N·m` vs ungated `A4` `2.2014` [`TV 18.365`], `A4@0.06` `3.7406` [`TV 56.041`], `A9_rl_rta` `2.1507` [`TV 20.942`, `12.71%` RTA], and `A10-no_rho` `2.1280`, `0.208%` LoC).
+  - Privileged `A6_rl_oracle_gate` (`GMR 0.7947`, `0%` LoC, `combined GMR 0.3911`) outperforms onboard-only `A10_ccr_v3`, highlighting the partial-observability bottleneck under ST dropouts.
+  - All `11/11` `E-38` CCR-arm `LoC` episodes (`A10a` `2`, `A10b` `1`, `A10-eps0.025` `1`, `A10-noise_trained` `1`, `A10-no_G` `1`, `A10-no_alpha` `1`, `A10-no_rho` `2`, `A10-no_supervisor` `2`) occurred exclusively in `combined` episodes combining RW bias + RW effectiveness loss + `25–30 s` ST dropout (`A10b` `s90007` on `val_combined_be132966b587`, `7/8` `A10b` seeds had `0/120` LoC).
+  - Exploratory **`A10-aftc_backbone`** *(outside `F1–F3`, NOT covered by `V3-P6` theory)*: `0.0%` LoC (`0/960`), `GMR 0.8055`, `IQM 0.0346°`, `RMST 3.665 s`, `M3 FA 0.0%` (`A8_aftc` baseline: `0.0%` LoC, `GMR 0.7384`, `IQM 0.0343°`).
+- **Status**: Stopped after `E-38` per HITL #3 ruling (`D-27`/`D-28`) with [`V3_PHASE_8_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_8_REPORT.md) and the Candidate-Freeze Proposal ready for researcher review before `V3-P9` (Basilisk) / `V3-P10` (protocol & candidate freeze).
+
+---
+
 ## 2026-11-28 — `E-37` HP Parity Screening Complete & Mirrored (`VALID (DEV)`)
 
 - **Run & Hygiene**: Completed all `60` × `200k`-step runs (`6` HPs × `5` trainable arms × `2` seeds `90101..90102`, `eps_g = 0.015`, final-checkpoint-only rule) at `--workers-train 3` on clean commit `492bf3f`, plus `3,780` `val` episodes (`n_val = 60`, seeds `5100..5599`). Mirrored `E037_p8_hp_parity_tuning` into `codes/v3/experiments/E037_p8_hp_parity_tuning` excluding `*.pt` (`60` `policy_weights.npz` + `policy_meta.json`, `0` `.pt` in repo, `60` compact `policy_checkpoint.pt` stored externally in scratch with dual SHA-256 hashes recorded). Registered `E-37` in `EXPERIMENT_REGISTRY.md` as `VALID (DEV)`.
