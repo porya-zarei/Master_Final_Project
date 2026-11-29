@@ -1709,6 +1709,8 @@ def _summarize_failure_regions(df: pd.DataFrame) -> pd.DataFrame:
         for src in ("local_sobol", "local_cmaes", "ALL"):
             sub = sub_arm if src == "ALL" else sub_arm[sub_arm["source"] == src]
             n_ep = int(len(sub))
+            if n_ep == 0:
+                continue
             k_ep = int(sub["loss_of_control"].sum())
             ep_lo, ep_hi = clopper_pearson_ci(k_ep, n_ep)
             ep_ub = clopper_pearson_upper(k_ep, n_ep)
@@ -1745,6 +1747,8 @@ def _summarize_failure_regions(df: pd.DataFrame) -> pd.DataFrame:
         for s in sorted(sub_arm["train_seed"].unique()):
             sub = sub_arm[sub_arm["train_seed"] == s]
             n_ep = int(len(sub))
+            if n_ep == 0:
+                continue
             k_ep = int(sub["loss_of_control"].sum())
             ep_lo, ep_hi = clopper_pearson_ci(k_ep, n_ep)
             ep_ub = clopper_pearson_upper(k_ep, n_ep)
@@ -2407,32 +2411,39 @@ def run_part_e(
     part_a_kulhavy_max_rms = float(part_a_df["kulhavy_rls_rms"].max())
 
     # 1. Verify on Part B 128 combined samples across A10b (8), A10a (8), A7R (8), A7Z (1)
-    tasks_b: list[dict[str, Any]] = []
-    for fs, rep, src in part_b_pts:
-        for arm_group, seeds in [
-            ("A10b_asym_critic", list(E38_TRAIN_SEEDS)),
-            ("A10a_clean_obs", list(E38_TRAIN_SEEDS)),
-            ("A7R_random_residual", list(range(8))),
-            ("A7Z_zero_residual", [0]),
-        ]:
-            for s in seeds:
-                eval_arm_id, p_dir, eps_g, rseed = _resolve_arm_policy_dir(arm_group, s, ckpt_root)
-                tasks_b.append(
-                    {
-                        "arm_group": arm_group,
-                        "eval_arm_id": eval_arm_id,
-                        "train_seed": s,
-                        "policy_dir": None if p_dir is None else str(p_dir),
-                        "eps_g_nm": eps_g,
-                        "random_seed": rseed,
-                        "fault_sample": fs,
-                        "oracle_report": rep,
-                        "source": src,
-                        "use_kulhavy_rls": True,
-                    }
-                )
-    fixed_b = pd.DataFrame(_parallel_map(tasks_b, workers, f"PartE_B_{rule_name}"))
-    fixed_b.to_csv(analysis_dir / "part_e_fixed_on_part_b_raw.csv", index=False)
+    fixed_b_path = analysis_dir / "part_e_fixed_on_part_b_raw.csv"
+    if fixed_b_path.exists():
+        print(f"  [PartE_B] Reusing existing cached results from {fixed_b_path}", flush=True)
+        fixed_b = pd.read_csv(fixed_b_path)
+    else:
+        tasks_b: list[dict[str, Any]] = []
+        for fs, rep, src in part_b_pts:
+            for arm_group, seeds in [
+                ("A10b_asym_critic", list(E38_TRAIN_SEEDS)),
+                ("A10a_clean_obs", list(E38_TRAIN_SEEDS)),
+                ("A7R_random_residual", list(range(8))),
+                ("A7Z_zero_residual", [0]),
+            ]:
+                for s in seeds:
+                    eval_arm_id, p_dir, eps_g, rseed = _resolve_arm_policy_dir(
+                        arm_group, s, ckpt_root
+                    )
+                    tasks_b.append(
+                        {
+                            "arm_group": arm_group,
+                            "eval_arm_id": eval_arm_id,
+                            "train_seed": s,
+                            "policy_dir": None if p_dir is None else str(p_dir),
+                            "eps_g_nm": eps_g,
+                            "random_seed": rseed,
+                            "fault_sample": fs,
+                            "oracle_report": rep,
+                            "source": src,
+                            "use_kulhavy_rls": True,
+                        }
+                    )
+        fixed_b = pd.DataFrame(_parallel_map(tasks_b, workers, f"PartE_B_{rule_name}"))
+        fixed_b.to_csv(fixed_b_path, index=False)
     sum_fixed_b = _summarize_failure_regions(fixed_b)
     sum_fixed_b.to_csv(analysis_dir / "part_e_fixed_on_part_b_summary.csv", index=False)
 
@@ -2642,19 +2653,35 @@ def main() -> None:
     if "D" in parts:
         run_part_d(args.e37_dir, args.e38_dir, args.out_dir, args.workers, panel_e38)
     if "E" in parts:
-        if part_a_df is None or not part_b_pts:
-            raise RuntimeError("Part E requires Parts A and B in the same run.")
+        part_a_csv = args.out_dir / "analysis" / "part_a_loc_root_cause.csv"
+        part_eb_csv = args.out_dir / "analysis" / "part_e_fixed_on_part_b_raw.csv"
+        if part_a_df is None and part_a_csv.exists():
+            part_a_df = pd.read_csv(part_a_csv)
+        if part_a_df is None or (not part_b_pts and not part_eb_csv.exists()):
+            raise RuntimeError("Part E requires Parts A and B in the same run (or cached outputs).")
         run_part_e(args.e38_dir, args.out_dir, args.workers, part_a_df, part_b_pts, panel_e38)
 
     wall_s = time.perf_counter() - t0
+    present_parts = sorted(
+        p
+        for p, fname in [
+            ("A", "part_a_loc_root_cause.csv"),
+            ("B", "part_b_failure_region_summary.csv"),
+            ("C", "part_c_a7r_vs_a10b_summary.csv"),
+            ("D", "part_d_summary.json"),
+            ("E", "part_e_fix_verification.json"),
+        ]
+        if (args.out_dir / "analysis" / fname).exists()
+    )
     manifest = {
         "experiment_id": "E-39",
         "classification": "DEV",
         "git_dirty": run_meta.git_dirty,
         "git_commit": run_meta.git_commit,
+        "resumed_parts_a_to_eb_commit": "e068d57",
         "timestamp_utc": run_meta.timestamp_utc,
         "wall_time_s": wall_s,
-        "parts": sorted(parts),
+        "parts": present_parts,
         "locked_regions_accessed": False,
         "quarantined_100_109_touched": False,
         "src_files_modified": False,
