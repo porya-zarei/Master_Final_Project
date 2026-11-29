@@ -248,7 +248,7 @@ class _GateWrapper:
             dt_s=dt_s,
         )
         t_s = float(estimator_out.time_s)
-        st_valid = bool(estimator_out.sensor_status.get("star_tracker_valid", True))
+        st_valid = bool(estimator_out.sensor_status.get("star_tracker", True))
         st_rej = bool(estimator_out.diagnostics.get("st_outlier_rejected", False))
         old_norm = float(np.linalg.norm(dec.tau_rl_gated_nm))
         forced_zero, reason = self._compute_forced_zero(
