@@ -2448,40 +2448,47 @@ def run_part_e(
     sum_fixed_b.to_csv(analysis_dir / "part_e_fixed_on_part_b_summary.csv", index=False)
 
     # 2. Verify on E-38 n_val=120 panel across core CCR arms with RLS diagnostics
-    panel = (
-        panel_e38
-        if panel_e38 is not None
-        else build_controllable_val_panel(
-            SPACECRAFT_YAML, n_per_stratum=24, stratum_seeds=E38_STRATUM_VAL_SEEDS
+    fixed_120_path = analysis_dir / "part_e_fixed_on_e38_120_raw.csv"
+    if fixed_120_path.exists():
+        print(f"  [PartE_120] Reusing existing cached results from {fixed_120_path}", flush=True)
+        fixed_120 = pd.read_csv(fixed_120_path)
+    else:
+        panel = (
+            panel_e38
+            if panel_e38 is not None
+            else build_controllable_val_panel(
+                SPACECRAFT_YAML, n_per_stratum=24, stratum_seeds=E38_STRATUM_VAL_SEEDS
+            )
         )
-    )
-    tasks_120: list[dict[str, Any]] = []
-    for fs, rep in panel:
-        for arm_group, seeds in [
-            ("A7Z_zero_residual", [0]),
-            ("A10b_asym_critic", list(E38_TRAIN_SEEDS)),
-            ("A10a_clean_obs", list(E38_TRAIN_SEEDS)),
-            ("A7R_random_residual", list(range(8))),
-        ]:
-            for s in seeds:
-                eval_arm_id, p_dir, eps_g, rseed = _resolve_arm_policy_dir(arm_group, s, ckpt_root)
-                tasks_120.append(
-                    {
-                        "arm_group": arm_group,
-                        "eval_arm_id": eval_arm_id,
-                        "train_seed": s,
-                        "policy_dir": None if p_dir is None else str(p_dir),
-                        "eps_g_nm": eps_g,
-                        "random_seed": rseed,
-                        "fault_sample": fs,
-                        "oracle_report": rep,
-                        "source": "e38_val_120",
-                        "need_rls_stats": True,
-                        "use_kulhavy_rls": True,
-                    }
-                )
-    fixed_120 = pd.DataFrame(_parallel_map(tasks_120, workers, f"PartE_120_{rule_name}"))
-    fixed_120.to_csv(analysis_dir / "part_e_fixed_on_e38_120_raw.csv", index=False)
+        tasks_120: list[dict[str, Any]] = []
+        for fs, rep in panel:
+            for arm_group, seeds in [
+                ("A7Z_zero_residual", [0]),
+                ("A10b_asym_critic", list(E38_TRAIN_SEEDS)),
+                ("A10a_clean_obs", list(E38_TRAIN_SEEDS)),
+                ("A7R_random_residual", list(range(8))),
+            ]:
+                for s in seeds:
+                    eval_arm_id, p_dir, eps_g, rseed = _resolve_arm_policy_dir(
+                        arm_group, s, ckpt_root
+                    )
+                    tasks_120.append(
+                        {
+                            "arm_group": arm_group,
+                            "eval_arm_id": eval_arm_id,
+                            "train_seed": s,
+                            "policy_dir": None if p_dir is None else str(p_dir),
+                            "eps_g_nm": eps_g,
+                            "random_seed": rseed,
+                            "fault_sample": fs,
+                            "oracle_report": rep,
+                            "source": "e38_val_120",
+                            "need_rls_stats": True,
+                            "use_kulhavy_rls": True,
+                        }
+                    )
+        fixed_120 = pd.DataFrame(_parallel_map(tasks_120, workers, f"PartE_120_{rule_name}"))
+        fixed_120.to_csv(fixed_120_path, index=False)
 
     a7z_ref = (
         fixed_120[fixed_120["arm_group"] == "A7Z_zero_residual"]
@@ -2526,42 +2533,49 @@ def run_part_e(
 
     # 3. Regression check on S0, S1, S4 (seed 220) and S2_rw0_lock_val (seeds 220..224)
     sc_cfg = load_spacecraft_config(SPACECRAFT_YAML)
-    cat = build_default_scenario_catalog()
-    runner = EpisodeRunner(sc_cfg)
-    reg_specs = [
-        ("S0_nominal_val", 220),
-        ("S1_rw2_severe25_test", 220),
-        ("S4_rw_bias_stiction_test", 220),
-        *[("S2_rw0_lock_val", s) for s in range(220, 225)],
-    ]
-    reg_rows: list[dict[str, Any]] = []
-    for variant, use_k in [("ORIG", False), ("KULHAVY", True)]:
-        for sid, ep_seed in reg_specs:
-            c7, _ = build_v3_arm("A7Z_zero_residual", sc_cfg, None, eps_g_nm=V3_DEFAULT_EPS_G_NM)
-            with _kulhavy_rls_patch(use_k):
-                ep = runner.run_episode(
-                    c7,
-                    cat[sid],
-                    seed=ep_seed,
-                    use_oracle_capability=False,
-                    v3_window_mode=True,
+    reg_path = analysis_dir / "part_e_s0_s4_regression.csv"
+    if reg_path.exists():
+        print(f"  [PartE_Reg] Reusing existing cached results from {reg_path}", flush=True)
+        reg_df = pd.read_csv(reg_path)
+    else:
+        cat = build_default_scenario_catalog()
+        runner = EpisodeRunner(sc_cfg)
+        reg_specs = [
+            ("S0_nominal_val", 220),
+            ("S1_rw2_severe25_test", 220),
+            ("S4_rw_bias_stiction_test", 220),
+            *[("S2_rw0_lock_val", s) for s in range(220, 225)],
+        ]
+        reg_rows: list[dict[str, Any]] = []
+        for variant, use_k in [("ORIG", False), ("KULHAVY", True)]:
+            for sid, ep_seed in reg_specs:
+                c7, _ = build_v3_arm(
+                    "A7Z_zero_residual", sc_cfg, None, eps_g_nm=V3_DEFAULT_EPS_G_NM
                 )
-            m = ep.metrics
-            reg_rows.append(
-                {
-                    "variant": variant,
-                    "scenario_id": sid,
-                    "seed": ep_seed,
-                    "rms_attitude_err_deg": float(m.rms_attitude_err_deg),
-                    "loss_of_control": bool(m.loss_of_control),
-                    "infeasibility_detected": bool(m.infeasibility_detected),
-                    "correct_infeasibility_response": bool(m.correct_infeasibility_response),
-                    "infeas_detection_latency_s": float(m.infeas_detection_latency_s),
-                    "m3_entry_count": int(m.m3_entry_count),
-                }
-            )
-    reg_df = pd.DataFrame(reg_rows)
-    reg_df.to_csv(analysis_dir / "part_e_s0_s4_regression.csv", index=False)
+                with _kulhavy_rls_patch(use_k):
+                    ep = runner.run_episode(
+                        c7,
+                        cat[sid],
+                        seed=ep_seed,
+                        use_oracle_capability=False,
+                        v3_window_mode=True,
+                    )
+                m = ep.metrics
+                reg_rows.append(
+                    {
+                        "variant": variant,
+                        "scenario_id": sid,
+                        "seed": ep_seed,
+                        "rms_attitude_err_deg": float(m.rms_attitude_err_deg),
+                        "loss_of_control": bool(m.loss_of_control),
+                        "infeasibility_detected": bool(m.infeasibility_detected),
+                        "correct_infeasibility_response": bool(m.correct_infeasibility_response),
+                        "infeas_detection_latency_s": float(m.infeas_detection_latency_s),
+                        "m3_entry_count": int(m.m3_entry_count),
+                    }
+                )
+        reg_df = pd.DataFrame(reg_rows)
+        reg_df.to_csv(reg_path, index=False)
 
     # 4. P6 bounded-influence Lyapunov verification (2000 ZOH + 2000 RK4) + hard eps_g clamp check
     from verify_bounded_influence import _run_lyapunov_decrease_checks
@@ -2573,10 +2587,10 @@ def run_part_e(
     bound_tol = V3_DEFAULT_EPS_G_NM + 1e-12
     p6_checks = {
         "n_samples": int(len(lyap_df)),
-        "zoh_min_margin": float(lyap_df["margin_lin"].min()),
-        "rk4_min_margin": float(lyap_df["margin_rk4"].min()),
-        "all_zoh_pass": bool((lyap_df["margin_lin"] > 0.0).all()),
-        "all_rk4_pass": bool((lyap_df["margin_rk4"] > 0.0).all()),
+        "zoh_min_margin": float(lyap_df["margin_linear_zoh"].min()),
+        "rk4_min_margin": float(lyap_df["margin_nonlinear_rk4"].min()),
+        "all_zoh_pass": bool((~lyap_df["viol_linear_zoh"]).all()),
+        "all_rk4_pass": bool((~lyap_df["viol_nonlinear_rk4"]).all()),
         "max_rl_gated_norm_part_b_nm": max_rl_b,
         "max_rl_gated_norm_e38_120_nm": max_rl_120,
         "all_eps_g_0015_within_clamp": bool(max_rl_b <= bound_tol and max_rl_120 <= bound_tol),
