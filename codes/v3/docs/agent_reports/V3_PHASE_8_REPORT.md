@@ -140,7 +140,7 @@ From [`a10_selection_decision.json`](../../experiments/E038_p8_multiseed_and_sel
 | **`A10-no_supervisor`** | Deploy-Abl | `960` | `0.21%` (`2`) | `1.0627` | `0.0481 / 0.0660 / 0.4772 / 1.7402` | `5.847 (-0.065)` | `+8.480 / +67.938` | `0.00%` | `0.0578 (17.00%, 0.0%)` | `0.0328 / 5.357 / 0.460 / 1.8218` |
 | **`A10-aftc_backbone`** *(exploratory, non-`F1–F3`, non-P6)* | Exploratory | `960` | `0.00%` (`0`) | `0.8055` | `0.0315 / 0.0346 / 0.3642 / 0.3897` | `3.665 (-2.247)` | `+0.262 / +0.985` | `0.00%` | `0.0558 (14.85%, 0.0%)` | `0.0358 / 6.693 / 0.707 / 0.4072` |
 
-*(Note: `recovered_pct = 100.0%` and `infeasible_no_loc_pct = 0.0%` across all rows because all `120` `val` samples are controllable; `rw_saturation_pct = 0.0%` for all arms except `A10-noise_trained` at `0.014%` [from its single `combined` LoC run]; note `A9_rl_rta` `max_rl_gated_norm_nm = 0.025981 N·m = sqrt(3)*0.015` because its CBF-QP enforces per-axis infinity-box `[-0.015, 0.015]^3` rather than `L2 <= 0.015`. Full CSV in [`e38_arm_summary.csv`](../../experiments/E038_p8_multiseed_and_selection/analysis/e38_arm_summary.csv).)*
+*(Note: `recovered_pct = 100.0%` and `infeasible_no_loc_pct = 0.0%` across all rows because all `120` `val` samples are controllable; `rw_saturation_pct = 0.0%` for all arms except `A10-noise_trained` at `0.014%` [from its single `combined` LoC run]; note `A9_rl_rta` `max_rl_gated_norm_nm = 0.025981 N·m = sqrt(3)*0.015` because its CBF-QP enforces per-axis infinity-box `[-0.015, 0.015]^3` rather than `L2 <= 0.015`. Exploratory `A10-aftc_backbone` vs `A8_aftc`: aggregate GMR ratio is `0.8055 / 0.7384 ≈ 1.091×` [decomposing by stratum in `E-39`]. `E-37` (`n_val = 60`, `2` screening seeds) → `E-38` (`n_val = 120`, `8` disjoint seeds) generalization gap: `A10b` `0.9230 → 1.0311`, `A10a` `0.8919 → 1.0586`. Full CSV in [`e38_arm_summary.csv`](../../experiments/E038_p8_multiseed_and_selection/analysis/e38_arm_summary.csv).)*
 
 ### 6.5 `E-38` Per-Regime Validation Breakdown (`H3` Strata, Selected vs Key Comparators)
 
@@ -269,7 +269,7 @@ Visual summary: [`e38_val_comparison.png`](../../experiments/E038_p8_multiseed_a
 ## 7. Decisions & Deviations (`IDs`)
 
 - **[`D-27`](../../../../docs/research/DECISIONS.md) & [`AMEND-07`](../../PROTOCOL_AMENDMENTS.md) (in force):** Pre-`E-37`/`E-38` execution contract approved at HITL Gate #3.
-- **[`D-28`](../../../../docs/research/DECISIONS.md) (`PROPOSED`):** Selects `A10b_asym_critic` (`hp0_base`, `asymmetric`, `eps_g = 0.015 N·m`, final `200k` checkpoint) as `A10_ccr_v3` and proposes freezing the `80`-actor `E-38` candidate manifest.
+- **[`D-28`](../../../../docs/research/DECISIONS.md) (`NOT APPROVED — HELD pending E-39 bounded investigation`):** Proposes selecting `A10b_asym_critic` (`hp0_base`, `asymmetric`, `eps_g = 0.015 N·m`, final `200k` checkpoint) as `A10_ccr_v3` and freezing the `80`-actor `E-38` candidate manifest; held prior to freeze pending `E-39` root-cause investigation.
 - **Execution Deviations (Operational Only, Zero Scientific Drift):**
   - `E-37` initial 4-worker run (`task-2390`) hit Windows IPC `WinError 1450` at `23/60` jobs; resumed at `--workers-train 3` (`task-2419`) cleanly (`0` corrupt `.pt.tmp`). Same `--workers-train 3` used for `E-38`.
   - Server restart at `2026-11-29 15:40` stopped `E-38` at `80/80` trained actors and `12,936` cached `val` episodes (`0` bad JSON lines); resumed cleanly from cache (`task-2568`) in `1,858.7 s`.
@@ -281,27 +281,26 @@ Visual summary: [`e38_val_comparison.png`](../../experiments/E038_p8_multiseed_a
 
 ## 8. Risks, Blockers & Open Questions
 
-1. **ST-Dropout `combined` Tail (`1/960` `LoC` on `A10b_asym_critic`, `s90007`):**
+1. **ST-Dropout `combined` Tail (`1/960` `LoC` on `A10b_asym_critic`, `s90007`) & `H1` Risk:**
    - `100%` (`11/11`) of all `E-38` CCR-arm `LoC` rows (`A10a`: `2/960`, `A10b`: `1/960`, `A10-eps0.025`: `1/960`, `A10-noise_trained`: `1/960`, `A10-no_G`: `1/960`, `A10-no_alpha`: `1/960`, `A10-no_rho`: `2/960`, `A10-no_supervisor`: `2/960`) occurred exclusively in `combined` episodes combining RW effectiveness loss (`0.285–0.910`), RW torque bias (`0.025–0.030 N·m`), **and a `25–30 s` star-tracker dropout** (`~41–79 s`; e.g., `A10b` `s90007` on `val_combined_be132966b587`, `margin = 0.312`, `rms = 65.55°` vs matched `A7Z` `0.643°`, where `M3` triggered *after* / late in the excursion). `7/8` `A10b` seeds held `0/120` LoC.
-   - By contrast, privileged `A6_rl_oracle_gate` achieved `0/960` LoC and `combined GMR = 0.3911` (`GMR = 0.7947` overall), confirming that the remaining tail risk comes from partial observability (`gamma_obs` / `alpha` / `M3` lag) during long ST dropouts rather than the training HP or clamp alone.
-2. **Branch Narrative Alignment (`D-21`):**
-   - On `val`, **`A10_ccr_v3` (`GMR = 1.0311`, `TV = 5.351 N·m`)** prevents the severe steady-state pointing degradation seen without capability gating (`A4` `GMR = 2.2014`, `A4@0.06` `3.7406`, `A9` `2.1507`, `A10-no_rho` `2.1280`), while improving modestly over `A7Z` in `nominal` (`0.9744`), `bias_stiction` (`0.9596`), `partial_eff` (`0.9973`), and `mismatch` (`0.9974`) — **consistent with Branch B (`D-21`)** rather than beating `A7Z` across regimes beyond the `H3` `0.85` practical margin.
-   - Exploratory `A10-aftc_backbone` (`0.0%` LoC, `GMR = 0.8055`, `M3 FA = 0.0%`) performs comparably to `A8_aftc` (`GMR = 0.7384`) on controllable `val` cases without beating `A8`.
+   - **`H1` Risk:** On `E-38` `val` (`n_val = 120`), **`H1` (`A10` LoC superiority vs `A4` / `A9`) is at risk on dev evidence** because `A4_unstructured_rl` (`0/960`), `A4_unstructured_rl_eps0.06` (`0/960`), and `A9_rl_rta` (`0/960`) recorded zero `val` LoC under fresh `200k` training whereas `A10b` recorded `1/960` (`0.104%`) and `A10a` recorded `2/960` (`0.208%`).
+   - By contrast, privileged `A6_rl_oracle_gate` achieved `0/960` LoC and `combined GMR = 0.3911` (`GMR = 0.7947` overall), indicating the remaining tail risk is tied to partial observability during long ST dropouts rather than the training HP or clamp alone.
+2. **Branch Narrative Alignment (`Branch B/C` on `E-38` `val`):**
+   - On `E-38` `val`, `A10_ccr_v3` (`GMR = 1.0311`, `TV = 5.351 N·m`) prevents the severe steady-state pointing degradation seen without capability gating (`A4` `GMR = 2.2014`, `A4@0.06` `3.7406`, `A9` `2.1507`, `A10-no_rho` `2.1280`), while improving modestly over `A7Z` in `nominal` (`0.9744`), `bias_stiction` (`0.9596`), `partial_eff` (`0.9973`), and `mismatch` (`0.9974`) — yet `combined` degrades to `GMR = 1.2533` with a catastrophic `+64.90°` tail (`A7R` random residual also achieves `0.9441`). Overall, `E-38` `val` evidence is **`Branch B/C`**, not pure `Branch B`.
+   - **`E-37` → `E-38` Generalization Gap:** Both selected `A10` variants regressed from `E-37` (`n_val = 60`, `2` screening seeds: `A10b` `0.9230`, `A10a` `0.8919`) to `E-38` (`n_val = 120`, `8` disjoint seeds: `A10b` `1.0311`, `A10a` `1.0586`).
+   - Exploratory `A10-aftc_backbone` (`0.0%` LoC, `GMR = 0.8055` vs `A7Z`, `M3 FA = 0.0%`) is **`≈ 1.091×` worse relative to `A8_aftc` (`GMR = 0.7384`)** on aggregate `val` (driven by `combined` `0.8462` vs `0.6753` and `bias_stiction` `0.8973` vs `0.7273`).
 
 ---
 
 ## 9. Decision
 
-**`STOP`** after `E-38` per HITL Gate #3 contract (`D-27` / `D-28`) and await researcher review of:
-1. `A10b_asym_critic` selection (`a10_selection_decision.json`).
-2. `E-37`/`E-38` monitoring summaries (incl. `s90007` `val_combined_be132966b587` tail risk and Branch B validation evidence).
-3. `D-28` (`PROPOSED`) & Candidate-Freeze Proposal (`candidate_freeze_proposal.json`, `80` trained actors + dual SHA-256 hashes).
+**`STOP`** after `E-38` — **`D-28` NOT APPROVED**; proceed to bounded root-cause investigation **`E-39`** (`train`/`val` only) prior to candidate freeze (`D-28` held; `V3-P9` non-learned infrastructure allowed in parallel, zero frozen-candidate Basilisk or locked `test_*` access).
 
 ---
 
 ## 10. Next Phase's Bounded Task & Prerequisites
 
-- **Next Phase:** **`V3-P9` (Basilisk Physics Cross-Check)** followed by **`V3-P10` (Confirmatory Protocol & Candidate Freeze -> `HITL Gate #4`)**.
-- **Prerequisites before `V3-P9` / `V3-P10`:**
-  1. Researcher sign-off on `D-28` (`A10b_asym_critic` selection and Candidate-Freeze Proposal) and confirmation of whether `V3-P9` runs against the current frozen candidates as planned.
+- **Immediate Next Step:** **`E-39`** bounded root-cause & counterfactual investigation (`train`/`val` only, `V3_E39_ROOT_CAUSE_REPORT.md`) + at most **one** principled deployment-only fix proposal for researcher review.
+- **Prerequisites before `V3-P10` Freeze:**
+  1. Complete `E-39` and researcher approval of either the single deployment-only fix (followed by one verification run on strictly unused pre-declared `val` seeds `8090..8469`) or `"no fix"`.
   2. Locked confirmatory regions (`test_ID`, `test_OOD`, `stress`, `test_reserve`) stay strictly sealed until **HITL Gate #4** (`TEST_UNLOCK.json`).
