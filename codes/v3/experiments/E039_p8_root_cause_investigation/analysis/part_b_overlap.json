@@ -1,0 +1,13 @@
+{
+  "n_clusters_total": 128,
+  "a10b_failing_clusters_by_num_seeds": {
+    "1": 5,
+    "2": 1
+  },
+  "a10a_failing_clusters_by_num_seeds": {
+    "1": 2
+  },
+  "a6_failing_clusters_count": 0,
+  "a7r_failing_clusters_count": 3,
+  "jaccard_a10b_a10a_failing_clusters": 0.0
+}

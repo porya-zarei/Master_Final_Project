@@ -1,0 +1,81 @@
+{
+  "experiment_id": "E-39",
+  "classification": "DEV",
+  "git_dirty": false,
+  "git_commit": "39c135f169e5904357f4b3e7dcaf9e2521921f7a",
+  "resumed_parts_a_to_eb_commit": "e068d57",
+  "timestamp_utc": "2026-11-29T18:28:01.524987+00:00",
+  "wall_time_s": 453.88799860002473,
+  "parts": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
+  "locked_regions_accessed": false,
+  "quarantined_100_109_touched": false,
+  "src_files_modified": false,
+  "seeds_used": {
+    "e38_val_120": {
+      "nominal": 5600,
+      "bias_stiction": 5800,
+      "partial_eff": 6000,
+      "combined": 6200,
+      "mismatch": 6400
+    },
+    "e37_val_60": {
+      "nominal": 5100,
+      "bias_stiction": 5200,
+      "partial_eff": 5300,
+      "combined": 5400,
+      "mismatch": 5500
+    },
+    "part_b_sobol_range": [
+      7001,
+      7100
+    ],
+    "part_b_cmaes_range": [
+      7101,
+      7226
+    ],
+    "reserved_post_approval_unused": {
+      "nominal": [
+        8090,
+        8113
+      ],
+      "bias_stiction": [
+        8140,
+        8163
+      ],
+      "partial_eff": [
+        8190,
+        8213
+      ],
+      "combined": [
+        8240,
+        8263
+      ],
+      "mismatch": [
+        8420,
+        8443
+      ]
+    }
+  },
+  "config_hashes": {
+    "spacecraft_config.yaml": "75184f27c3a7de44f48ed2dd6bc3b2dc41621fa5bf4747dc8b046cc5129e2ee6",
+    "RESEARCH_PROTOCOL_V3.md": "66ef3caacd208135d0066cc067fb6cc42de0a2b82663e6842390eceea74affe0"
+  },
+  "run_metadata": {
+    "timestamp_utc": "2026-11-29T18:28:01.524987+00:00",
+    "adcs_version": "0.2.0",
+    "git_commit": "39c135f169e5904357f4b3e7dcaf9e2521921f7a",
+    "git_dirty": false,
+    "python_version": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy_version": "2.5.0",
+    "scipy_version": "1.18.1",
+    "pyyaml_version": "6.0.3",
+    "config_hash": "bdc97236b342e83e416f9d640d8ef70ec2d40e36bfef114b4c1062bbd3ea6471"
+  }
+}

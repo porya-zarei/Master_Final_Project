@@ -1,0 +1,162 @@
+{
+  "selected_fix_name": "kulhavy_rank1_directional_forgetting",
+  "part_a_11_loc_count_after_fix": 0,
+  "part_a_11_max_rms_after_fix_deg": 0.4453325270878415,
+  "p6_verification": {
+    "n_samples": 2000,
+    "zoh_min_margin": 0.0008415152180524244,
+    "rk4_min_margin": 0.0008242573777892392,
+    "all_zoh_pass": true,
+    "all_rk4_pass": true,
+    "max_rl_gated_norm_part_b_nm": 0.0100003394467133,
+    "max_rl_gated_norm_e38_120_nm": 0.0110185780209082,
+    "all_eps_g_0015_within_clamp": true,
+    "rls_change_strictly_outside_gate": true
+  },
+  "part_b_loc_after_fix": {
+    "A10b_asym_critic": 0,
+    "A10a_clean_obs": 0,
+    "A7R_random_residual": 0,
+    "A7Z_zero_residual": 0
+  },
+  "e38_120_loc_after_fix": {
+    "A7Z_zero_residual": 0,
+    "A10a_clean_obs": 0,
+    "A10b_asym_critic": 0,
+    "A7R_random_residual": 0
+  },
+  "s2_lock_latency_comparison": [
+    {
+      "variant": "ORIG",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 220,
+      "rms_attitude_err_deg": 13.096223857943306,
+      "loss_of_control": true,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 5.0000000000001,
+      "m3_entry_count": 1
+    },
+    {
+      "variant": "ORIG",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 221,
+      "rms_attitude_err_deg": 16.7497401348246,
+      "loss_of_control": true,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 34.59999999999972,
+      "m3_entry_count": 1
+    },
+    {
+      "variant": "ORIG",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 222,
+      "rms_attitude_err_deg": 0.6164397438536947,
+      "loss_of_control": false,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 36.59999999999968,
+      "m3_entry_count": 2
+    },
+    {
+      "variant": "ORIG",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 223,
+      "rms_attitude_err_deg": 14.37169024838139,
+      "loss_of_control": true,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 4.400000000000091,
+      "m3_entry_count": 1
+    },
+    {
+      "variant": "ORIG",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 224,
+      "rms_attitude_err_deg": 5.494066482322201,
+      "loss_of_control": false,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 69.79999999999988,
+      "m3_entry_count": 1
+    },
+    {
+      "variant": "KULHAVY",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 220,
+      "rms_attitude_err_deg": 13.11343349313713,
+      "loss_of_control": true,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 48.59999999999958,
+      "m3_entry_count": 1
+    },
+    {
+      "variant": "KULHAVY",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 221,
+      "rms_attitude_err_deg": 16.815702253853676,
+      "loss_of_control": true,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 35.199999999999704,
+      "m3_entry_count": 1
+    },
+    {
+      "variant": "KULHAVY",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 222,
+      "rms_attitude_err_deg": 0.7446347631149417,
+      "loss_of_control": false,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 98.00000000000028,
+      "m3_entry_count": 1
+    },
+    {
+      "variant": "KULHAVY",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 223,
+      "rms_attitude_err_deg": 14.253418382722735,
+      "loss_of_control": true,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 5.800000000000111,
+      "m3_entry_count": 1
+    },
+    {
+      "variant": "KULHAVY",
+      "scenario_id": "S2_rw0_lock_val",
+      "seed": 224,
+      "rms_attitude_err_deg": 5.510026143442597,
+      "loss_of_control": false,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 92.2000000000002,
+      "m3_entry_count": 1
+    }
+  ],
+  "reserved_unused_val_seeds_for_single_post_approval_eval": {
+    "nominal": [
+      8090,
+      8113
+    ],
+    "bias_stiction": [
+      8140,
+      8163
+    ],
+    "partial_eff": [
+      8190,
+      8213
+    ],
+    "combined": [
+      8240,
+      8263
+    ],
+    "mismatch": [
+      8420,
+      8443
+    ]
+  }
+}

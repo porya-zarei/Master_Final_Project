@@ -1,0 +1,17 @@
+variant,scenario_id,seed,rms_attitude_err_deg,loss_of_control,infeasibility_detected,correct_infeasibility_response,infeas_detection_latency_s,m3_entry_count
+ORIG,S0_nominal_val,220,0.08100927291409545,False,False,False,,0
+ORIG,S1_rw2_severe25_test,220,0.06811876944786736,False,False,False,,0
+ORIG,S4_rw_bias_stiction_test,220,0.5967331414938755,False,False,False,,1
+ORIG,S2_rw0_lock_val,220,13.096223857943306,True,True,True,5.0000000000000995,1
+ORIG,S2_rw0_lock_val,221,16.7497401348246,True,True,True,34.59999999999972,1
+ORIG,S2_rw0_lock_val,222,0.6164397438536947,False,True,True,36.599999999999675,2
+ORIG,S2_rw0_lock_val,223,14.37169024838139,True,True,True,4.400000000000091,1
+ORIG,S2_rw0_lock_val,224,5.494066482322201,False,True,True,69.79999999999988,1
+KULHAVY,S0_nominal_val,220,0.08111687438824233,False,False,False,,0
+KULHAVY,S1_rw2_severe25_test,220,0.06827104458889238,False,False,False,,0
+KULHAVY,S4_rw_bias_stiction_test,220,0.08064433952976856,False,False,False,,0
+KULHAVY,S2_rw0_lock_val,220,13.11343349313713,True,True,True,48.59999999999958,1
+KULHAVY,S2_rw0_lock_val,221,16.815702253853676,True,True,True,35.199999999999704,1
+KULHAVY,S2_rw0_lock_val,222,0.7446347631149417,False,True,True,98.00000000000028,1
+KULHAVY,S2_rw0_lock_val,223,14.253418382722735,True,True,True,5.800000000000111,1
+KULHAVY,S2_rw0_lock_val,224,5.510026143442597,False,True,True,92.2000000000002,1
