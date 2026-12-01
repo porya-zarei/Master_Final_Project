@@ -42,9 +42,15 @@ class CapabilityEstimatorConfig:
     conservative_k_sigma: float = 2.0  # Lower bound g_min = clip(g_hat - k*sigma, 0, 1)
     momentum_guard_margin_nms: float | None = None  # Default: 4% of effective momentum limit
     stale_timeout_s: float = 2.0
+    use_kulhavy_directional_forgetting: bool = True  # Rank-1 forgetting along phi (Kulhavy 1987)
 
     @classmethod
-    def from_spacecraft(cls, sc_config: SpacecraftConfig) -> CapabilityEstimatorConfig:
+    def from_spacecraft(
+        cls,
+        sc_config: SpacecraftConfig,
+        *,
+        use_kulhavy_directional_forgetting: bool = True,
+    ) -> CapabilityEstimatorConfig:
         tau_lim = sc_config.reaction_wheels.torque_limit_nominal_nm
         h_lim = sc_config.reaction_wheels.effective_momentum_limit_nms
         return cls(
@@ -52,6 +58,7 @@ class CapabilityEstimatorConfig:
             process_noise_bias=max(1e-12, (0.01 * tau_lim) ** 2),
             meas_noise_torque_nm=max(1e-6, 0.04 * tau_lim),
             momentum_guard_margin_nms=max(1e-5, 0.04 * h_lim),
+            use_kulhavy_directional_forgetting=use_kulhavy_directional_forgetting,
         )
 
 
@@ -431,33 +438,10 @@ class OnlineCapabilityEstimator:
                 excited = abs(u_eff_i) >= self._exc_thresh
                 self._unexcited_time_s[i] = 0.0 if excited else self._unexcited_time_s[i] + dt
 
-                # Directional forgetting (Plot 07 fix): ONLY apply exponential forgetting & gain
-                # process noise on excited axes so quiet steady-state pointing never inflates
-                # gain variance P[0,0] spuriously.
-                p_pred = self._p[i].copy()
-                if excited:
-                    p_pred = p_pred / self.cfg.forgetting_factor + np.diag(
-                        [self.cfg.process_noise_gain, self._q_bias]
-                    )
-                else:
-                    # Freeze gain uncertainty; allow gentle bias tracking only
-                    p_pred[1, 1] = p_pred[1, 1] / self.cfg.forgetting_factor + self._q_bias
-
-                p_pred[0, 0] = min(p_pred[0, 0], 0.25)
-                p_pred[1, 1] = min(p_pred[1, 1], (0.5 * self.tau_lim) ** 2)
-
                 # Observation model: tau_meas = u_eff_i * g_i + 1.0 * bias_i
                 pred_val = u_eff_i * float(self._theta[i, 0]) + float(self._theta[i, 1])
                 resid = tau_meas - pred_val
                 self._residual_ema[i] = 0.8 * self._residual_ema[i] + 0.2 * abs(resid)
-
-                # Adaptive process noise boost when large sudden residual indicates abrupt fault
-                abrupt_thresh = 0.16 * self.tau_lim
-                if abs(resid) > abrupt_thresh and excited:
-                    p_pred[0, 0] = min(0.25, p_pred[0, 0] + 0.08)
-                    p_pred[1, 1] = min(
-                        (0.5 * self.tau_lim) ** 2, p_pred[1, 1] + (0.15 * self.tau_lim) ** 2
-                    )
 
                 # Dead-wheel disambiguation: when a wheel receives significant torque command
                 # yet produces near-zero measured acceleration (< 1.5% tau_lim) for >= 3 steps
@@ -480,6 +464,43 @@ class OnlineCapabilityEstimator:
                     phi = np.array([u_eff_i, 1.0], dtype=np.float64)
                 else:
                     phi = np.array([0.0, 1.0], dtype=np.float64)
+
+                abrupt_thresh = 0.16 * self.tau_lim
+                lam = float(self.cfg.forgetting_factor)
+                if self.cfg.use_kulhavy_directional_forgetting:
+                    # Kulhavy (1987) rank-1 directional forgetting strictly in the span of phi,
+                    # preventing covariance inflation in unexcited collinear subspace directions
+                    # (e.g. steady bias compensation u_eff ~= -b).
+                    p_cur = self._p[i].copy()
+                    p_phi = p_cur @ phi
+                    denom = float(phi @ p_phi)
+                    if denom > 1e-18 and lam < 1.0:
+                        p_pred = p_cur + ((1.0 - lam) / lam) * np.outer(p_phi, p_phi) / denom
+                    else:
+                        p_pred = p_cur
+                    if excited:
+                        p_pred[0, 0] += self.cfg.process_noise_gain
+                    p_pred[1, 1] += self._q_bias
+                else:
+                    # Legacy v2 isotropic forgetting (retained strictly for v2 parity &
+                    # appendix arm A3_v2_estimator under AMEND-08).
+                    p_pred = self._p[i].copy()
+                    if excited:
+                        p_pred = p_pred / lam + np.diag(
+                            [self.cfg.process_noise_gain, self._q_bias]
+                        )
+                    else:
+                        p_pred[1, 1] = p_pred[1, 1] / lam + self._q_bias
+
+                p_pred[0, 0] = min(p_pred[0, 0], 0.25)
+                p_pred[1, 1] = min(p_pred[1, 1], (0.5 * self.tau_lim) ** 2)
+
+                # Adaptive process noise boost when large sudden residual indicates abrupt fault
+                if abs(resid) > abrupt_thresh and excited:
+                    p_pred[0, 0] = min(0.25, p_pred[0, 0] + 0.08)
+                    p_pred[1, 1] = min(
+                        (0.5 * self.tau_lim) ** 2, p_pred[1, 1] + (0.15 * self.tau_lim) ** 2
+                    )
 
                 r_var = self._meas_noise**2
                 s_val = float(phi @ p_pred @ phi + r_var)

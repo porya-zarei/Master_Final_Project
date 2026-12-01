@@ -18,6 +18,7 @@ from adcs.control.residual_rl import (
 )
 from adcs.control.safety import GateConfig, RTAConfig, RTAController
 from adcs.control.supervisor import SupervisorConfig
+from adcs.estimation.capability import CapabilityEstimatorConfig
 from adcs.utils.config import SpacecraftConfig
 
 
@@ -41,6 +42,17 @@ V3_ARM_SPECS: dict[str, ArmSpec] = {
         requires_policy=False,
         use_oracle_capability=False,
         description="Strong in-house classical baseline (LQR + ESO + cap_alloc + schedule)",
+    ),
+    "A3_v2_estimator": ArmSpec(
+        arm_id="A3_v2_estimator",
+        role="appendix",
+        deployable=True,
+        requires_policy=False,
+        use_oracle_capability=False,
+        description=(
+            "Appendix falsification arm: A3_strong_classical with legacy v2 isotropic RLS "
+            "(use_kulhavy_directional_forgetting=False)"
+        ),
     ),
     "A8_aftc": ArmSpec(
         arm_id="A8_aftc",
@@ -289,6 +301,14 @@ def build_v3_arm(
 
     if arm_id == "A3_strong_classical":
         return StrongClassicalController(sc_config), False
+
+    if arm_id == "A3_v2_estimator":
+        ctrl_v2 = StrongClassicalController(sc_config, name="A3_v2_estimator")
+        ctrl_v2.preferred_capability_config = CapabilityEstimatorConfig.from_spacecraft(
+            sc_config,
+            use_kulhavy_directional_forgetting=False,
+        )
+        return ctrl_v2, False
 
     if arm_id == "A8_aftc":
         cfg_aftc = DEFAULT_TUNED_AFTC_CONFIG if aftc_config is None else aftc_config

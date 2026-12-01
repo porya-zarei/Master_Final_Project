@@ -18,6 +18,7 @@ from adcs.control.allocation import AllocationConfig
 from adcs.control.classical import StrongClassicalController
 from adcs.control.residual_rl import CCRController, CCRControllerConfig, ZeroResidualPolicy
 from adcs.control.safety import GateConfig
+from adcs.estimation.capability import CapabilityEstimatorConfig
 from adcs.evaluation import EpisodeRunner
 from adcs.faults import build_default_scenario_catalog
 from adcs.utils import load_spacecraft_config
@@ -275,7 +276,11 @@ def test_v2_episode_parity_regression(case_key: str) -> None:
     expected = GOLDEN_METRICS[case_key]
     sc = load_spacecraft_config(SPACECRAFT_YAML)
     cat = build_default_scenario_catalog()
-    runner = EpisodeRunner(sc)
+    # Explicit legacy v2 isotropic RLS flag=False required for bit-identity regression parity
+    legacy_cap_cfg = CapabilityEstimatorConfig.from_spacecraft(
+        sc, use_kulhavy_directional_forgetting=False
+    )
+    runner = EpisodeRunner(sc, capability_config=legacy_cap_cfg)
 
     ctrl = _make_controller(case_key)
     log = runner.run_episode(

@@ -1,5 +1,11 @@
 """Shared evaluation metrics, episode runner, statistical analysis, and plotting."""
 
+from adcs.evaluation.confirmatory import (
+    compute_gmr_vs_ref,
+    deduplicate_arm_aliases,
+    summarize_a7r_gmr_noise_band,
+    validate_no_duplicate_episodes,
+)
 from adcs.evaluation.falsification import (
     ADCSFalsificationEvaluator,
     ArmTarget,
@@ -36,4 +42,8 @@ __all__ = [
     "SuccessCriteria",
     "TrajectoryOptResult",
     "compute_episode_metrics",
+    "compute_gmr_vs_ref",
+    "deduplicate_arm_aliases",
+    "summarize_a7r_gmr_noise_band",
+    "validate_no_duplicate_episodes",
 ]

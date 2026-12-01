@@ -42,3 +42,9 @@
 19. **Kenneally, P. W., Piggott, S., & Schaub, H. (2020).** "Basilisk: A Flexible, Scalable and Modular Astrodynamics Simulation Framework." *Journal of Aerospace Information Systems*, 17(9), 496–507. DOI: `10.2514/1.I010762`. *(Verified via web lookup; secondary physics backend in `.venv_bsk`, Basilisk `2.12.2`.)*
 20. **Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A. C., & Bellemare, M. G. (2021).** "Deep Reinforcement Learning at the Edge of the Statistical Precipice." *Advances in Neural Information Processing Systems (NeurIPS)*. DOI: `10.48550/arXiv.2108.13264`. *(Verified via web lookup; IQM, stratified bootstrap CIs, and performance profiles.)*
 21. **Au, S.-K., & Beck, J. L. (2001).** "Estimation of small failure probabilities in high dimensions by subset simulation." *Probabilistic Engineering Mechanics*, 16(4), 263–277. DOI: `10.1016/S0266-8920(01)00019-4`. *(Verified via web lookup; subset simulation rare-event failure probability estimator for `V3-P7`.)*
+
+---
+
+## 5. Recursive Identification & Directional Forgetting (`OnlineCapabilityEstimator` Fix)
+
+22. **Kulhavý, R. (1987).** "Restricted exponential forgetting in real-time identification." *Automatica*, 23(5), 589–600. DOI: `10.1016/0005-1098(87)90054-9`. *(Verified via web lookup; basis for rank-1 directional covariance forgetting in [`capability.py`](../../codes/v3/src/adcs/estimation/capability.py) preventing collinear bias-cancellation gain collapse under `D-29` / `AMEND-08`.)*

@@ -10,6 +10,7 @@ import numpy as np
 
 from adcs.control.reference import NadirReferenceGenerator, compute_attitude_error
 from adcs.estimation import (
+    CapabilityEstimatorConfig,
     MEKFConfig,
     MultiplicativeEKF,
     OnlineCapabilityEstimator,
@@ -74,11 +75,13 @@ class EpisodeRunner:
         sensor_config: SensorSuiteConfig | None = None,
         mekf_config: MEKFConfig | None = None,
         criteria: SuccessCriteria | None = None,
+        capability_config: CapabilityEstimatorConfig | None = None,
     ) -> None:
         self.sc_cfg = sc_config
         self.sensor_cfg = sensor_config
         self.mekf_config = mekf_config
         self.criteria = criteria
+        self.capability_cfg = capability_config
         self._feasibility_oracle = PhysicalFeasibilityOracle(sc_config, criteria=criteria)
 
     def run_episode(
@@ -93,6 +96,7 @@ class EpisodeRunner:
         v3_window_mode: bool = False,
         compute_feasibility_oracle: bool = True,
         oracle_report: FeasibilityReport | None = None,
+        capability_config: CapabilityEstimatorConfig | None = None,
     ) -> EpisodeLog:
         """Execute one deterministic episode on paired `seed` and compute full metrics."""
         keep_trace = record_trace or (log_level in ("diagnostic", "full"))
@@ -117,7 +121,16 @@ class EpisodeRunner:
         sensors = SensorSuite(self.sensor_cfg, n_rw=self.sc_cfg.reaction_wheels.count)
         mekf = MultiplicativeEKF(self.mekf_config)
         oracle_cap = OracleCapabilityEstimator(self.sc_cfg)
-        online_cap = OnlineCapabilityEstimator(self.sc_cfg)
+        cap_cfg = (
+            capability_config
+            if capability_config is not None
+            else (
+                self.capability_cfg
+                if self.capability_cfg is not None
+                else getattr(controller, "preferred_capability_config", None)
+            )
+        )
+        online_cap = OnlineCapabilityEstimator(self.sc_cfg, cfg=cap_cfg)
         injector = FaultInjector(self.sc_cfg, scenario.events)
 
         # Deterministic paired initial orbit anomaly & attitude/rate perturbation

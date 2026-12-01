@@ -318,6 +318,16 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
     rls_conf_steady: list[float] = []
     eso_resid_steady: list[float] = []
 
+    a4_steps_total = 0
+    a4_steps_ge_085 = 0
+    a4_episodes_all_ge_085 = 0
+    a2_wheel_steps_total = 0
+    a2_wheel_steps_le_015 = 0
+    a2_all3_steps_total = 0
+    a2_all3_steps_le_015 = 0
+    a2_episodes_med_le_015 = 0
+    a2_episodes_all_le_015 = 0
+
     a_rw = sc_cfg.reaction_wheels.axis_matrix_body.copy()
     dt = float(sc_cfg.simulation.control_period_s)
 
@@ -325,6 +335,9 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
         spec = catalog[sid]
         t_onset = min((ev.start_s for ev in spec.events), default=0.0)
         for seed in range(220, 225):
+            ep_all_gamma_ok = True
+            ep_rls_errs: list[float] = []
+            ep_rls_all_ok = True
             seeds = EpisodeSeedBundle.from_episode_seed(seed)
             init_rng = SeedManager(seeds.initial_state_seed).spawn_rng("init")
             inertia_true = sc_cfg.inertia_matrix_kg_m2 * np.diag(spec.inertia_scale_xyz)
@@ -416,20 +429,31 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
                     np.linalg.norm(truth.omega_body_rad_s - est_out.omega_body_est_rad_s)
                 )
                 mekf_att_all.append(att_mekf)
+                a4_steps_total += 1
                 if est_out.gamma_obs >= 0.85:
+                    a4_steps_ge_085 += 1
                     mekf_att_nom.append(att_mekf)
                     mekf_rate_nom.append(rate_mekf)
+                else:
+                    ep_all_gamma_ok = False
 
                 if truth.time_s >= max(40.0, t_onset + 15.0) and est_out.gamma_obs >= 0.85:
                     rls_conf_steady.append(float(cap_est.confidence))
+                    step_wheel_ok = True
+                    a2_all3_steps_total += 1
                     for we, wt in zip(cap_est.wheels, cap_ora.wheels, strict=True):
-                        rls_eff_abs_steady.append(
-                            abs(we.effectiveness_nom - wt.effectiveness_nom)
-                        )
-                        rls_eff_rel_steady.append(
-                            abs(we.effectiveness_nom - wt.effectiveness_nom)
-                            / max(wt.effectiveness_nom, 0.10)
-                        )
+                        dh = abs(we.effectiveness_nom - wt.effectiveness_nom)
+                        rls_eff_abs_steady.append(dh)
+                        ep_rls_errs.append(dh)
+                        a2_wheel_steps_total += 1
+                        if dh <= 0.15:
+                            a2_wheel_steps_le_015 += 1
+                        else:
+                            step_wheel_ok = False
+                            ep_rls_all_ok = False
+                        rls_eff_rel_steady.append(dh / max(wt.effectiveness_nom, 0.10))
+                    if step_wheel_ok:
+                        a2_all3_steps_le_015 += 1
                     rls_margin_abs_steady.append(
                         float(
                             np.max(
@@ -451,6 +475,13 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
                     )
                     eso_resid_steady.append(tau_err)
 
+            if ep_all_gamma_ok:
+                a4_episodes_all_ge_085 += 1
+            if ep_rls_errs and float(np.median(ep_rls_errs)) <= 0.15:
+                a2_episodes_med_le_015 += 1
+            if ep_rls_errs and ep_rls_all_ok:
+                a2_episodes_all_le_015 += 1
+
     def _q(arr: list[float]) -> dict[str, float]:
         a = np.asarray(arr, dtype=np.float64)
         return {
@@ -461,8 +492,9 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
             "max": float(np.max(a)),
         }
 
+    n_eps = len(DEV_MISMATCH_AND_S8) * 5
     return {
-        "n_episodes": len(DEV_MISMATCH_AND_S8) * 5,
+        "n_episodes": n_eps,
         "a4_mekf_att_err_all_deg": _q(mekf_att_all),
         "a4_mekf_att_err_gamma_ge_085_deg": _q(mekf_att_nom),
         "a4_mekf_rate_err_gamma_ge_085_rad_s": _q(mekf_rate_nom),
@@ -471,6 +503,21 @@ def _run_assumptions_audit(sc_cfg: Any) -> dict[str, Any]:
         "a2_rls_margin_abs_err_steady": _q(rls_margin_abs_steady),
         "a2_rls_confidence_steady": _q(rls_conf_steady),
         "a1_a3_steady_alloc_vs_achieved_err_nm": _q(eso_resid_steady),
+        "c24_coverage_fractions": {
+            "a4_steps_ge_085": a4_steps_ge_085,
+            "a4_steps_total": a4_steps_total,
+            "a4_steps_ge_085_frac": (a4_steps_ge_085 / max(1, a4_steps_total)),
+            "a4_episodes_all_ge_085": a4_episodes_all_ge_085,
+            "a4_episodes_all_ge_085_frac": (a4_episodes_all_ge_085 / max(1, n_eps)),
+            "a2_wheel_steps_le_015": a2_wheel_steps_le_015,
+            "a2_wheel_steps_total": a2_wheel_steps_total,
+            "a2_wheel_steps_le_015_frac": (a2_wheel_steps_le_015 / max(1, a2_wheel_steps_total)),
+            "a2_all3_steps_le_015": a2_all3_steps_le_015,
+            "a2_all3_steps_total": a2_all3_steps_total,
+            "a2_all3_steps_le_015_frac": (a2_all3_steps_le_015 / max(1, a2_all3_steps_total)),
+            "a2_episodes_med_le_015": a2_episodes_med_le_015,
+            "a2_episodes_all_le_015": a2_episodes_all_le_015,
+        },
     }
 
 
@@ -610,10 +657,15 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--spacecraft-config", type=Path, default=SPACECRAFT_YAML)
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--registry-id", type=str, default="E-34")
     parser.add_argument("--allow-dirty", action="store_true")
     args = parser.parse_args()
 
     sc_cfg = load_spacecraft_config(args.spacecraft_config)
+    from adcs.estimation import CapabilityEstimatorConfig
+
+    cap_cfg = CapabilityEstimatorConfig.from_spacecraft(sc_cfg)
+    use_kulhavy = bool(cap_cfg.use_kulhavy_directional_forgetting)
     model = build_bounded_influence_model(sc_cfg)
     eps_sweep = [0.015, 0.025, 0.060]
     attacks = ["adv_const", "adv_sin", "adv_bangbang", "adv_lyap_ascent"]
@@ -621,7 +673,8 @@ def main() -> None:
 
     snapshot = {
         "experiment_id": args.out_dir.name,
-        "registry_id": "E-34",
+        "registry_id": str(args.registry_id),
+        "use_kulhavy_directional_forgetting": bool(use_kulhavy),
         "spacecraft_config_hash": sc_cfg.raw_hash,
         "eps_sweep": eps_sweep,
         "attacks": attacks,
@@ -809,7 +862,8 @@ def main() -> None:
     total_wall = time.perf_counter() - t0
     manifest = {
         "experiment_id": out_dir.name,
-        "registry_id": "E-34",
+        "registry_id": str(args.registry_id),
+        "use_kulhavy_directional_forgetting": bool(use_kulhavy),
         "run_classification": "DEV_DIRTY" if start_meta.git_dirty else "DEV",
         "metric_schema_version": METRIC_SCHEMA_VERSION,
         "theory_status": theory_status,

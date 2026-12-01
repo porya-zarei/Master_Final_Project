@@ -130,7 +130,7 @@ def test_all_v3_arms_instantiate_and_run_cleanly() -> None:
     sc = load_spacecraft_config(SPACECRAFT_YAML)
     short_s0 = replace(build_default_scenario_catalog()["S0_nominal_val"], duration_s=20.0)
     runner = EpisodeRunner(sc)
-    assert len(V3_ARM_SPECS) == 20
+    assert len(V3_ARM_SPECS) == 21
 
     for arm_id, spec in V3_ARM_SPECS.items():
         pol = ZeroResidualPolicy() if spec.requires_policy else None

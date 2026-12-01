@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -267,6 +268,7 @@ class StrongClassicalController(ClassicalDOBController):
         self._underactuated_count = 0
         self._underactuated_clear_count = 0
         self._underactuated_axis_latched: FloatArray | None = None
+        self.preferred_capability_config: Any | None = None
 
     def reset(self) -> None:
         super().reset()
