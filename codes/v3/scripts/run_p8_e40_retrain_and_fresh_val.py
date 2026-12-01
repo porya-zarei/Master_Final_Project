@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -40,6 +42,7 @@ if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
 from adcs.control import V3_DEFAULT_EPS_G_NM  # noqa: E402
+from adcs.control.residual_rl import TorchMLPResidualPolicy  # noqa: E402
 from adcs.estimation.capability import CapabilityEstimatorConfig  # noqa: E402
 from adcs.evaluation.confirmatory import (  # noqa: E402
     compute_gmr_vs_ref,
@@ -97,6 +100,110 @@ def _eval_arm_id_for_stage1(arm_id: str) -> str:
     if arm_id in ("A10a_clean_obs", "A10b_asym_critic"):
         return "A10_ccr_v3"
     return arm_id
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _prepare_reused_e38_a6_runs(
+    proposal_path: Path,
+    out_dir: Path,
+    pt_dir: Path,
+    *,
+    expected_hp_id: str,
+) -> list[dict[str, Any]]:
+    """Verify E-38 A6_rl_oracle_gate hashes and stage reused checkpoints for Go-B E-40."""
+    proposal = json.loads(proposal_path.read_text(encoding="utf-8"))
+    entries = proposal["confirmatory_trained_arms"]["A6_rl_oracle_gate"]
+    expected_seeds = set(E38_TRAIN_SEEDS)
+    found_seeds = {int(e["seed"]) for e in entries}
+    if len(entries) != len(E38_TRAIN_SEEDS) or found_seeds != expected_seeds:
+        raise ValueError(
+            f"Expected A6 seeds {sorted(expected_seeds)}, "
+            f"got {sorted(found_seeds)} in {proposal_path}"
+        )
+
+    workspace_root = REPO_ROOT.parents[1]
+    reused: list[dict[str, Any]] = []
+    for entry in sorted(entries, key=lambda e: int(e["seed"])):
+        seed = int(entry["seed"])
+        if str(entry["hp_id"]) != expected_hp_id:
+            raise ValueError(
+                f"E-38 A6 seed {seed} hp_id={entry['hp_id']!r} != expected {expected_hp_id!r}"
+            )
+        if abs(float(entry["eps_g_nm"]) - V3_DEFAULT_EPS_G_NM) > 1e-12:
+            raise ValueError(f"E-38 A6 seed {seed} eps_g_nm={entry['eps_g_nm']!r} mismatch")
+        if str(entry["obs_mode"]) != "noisy":
+            raise ValueError(f"E-38 A6 seed {seed} obs_mode={entry['obs_mode']!r} != 'noisy'")
+
+        src_npz = workspace_root / str(entry["repo_npz_path"])
+        src_dir = src_npz.parent
+        src_pt = Path(str(entry["external_pt_path"]))
+        if not src_npz.exists():
+            raise FileNotFoundError(f"Missing E-38 A6 npz: {src_npz}")
+        if not src_pt.exists():
+            raise FileNotFoundError(f"Missing E-38 A6 pt: {src_pt}")
+
+        npz_sha = _file_sha256(src_npz)
+        if npz_sha != str(entry["npz_file_sha256"]):
+            raise ValueError(
+                f"NPZ SHA-256 mismatch for E-38 A6 s{seed}: {npz_sha} != {entry['npz_file_sha256']}"
+            )
+        pt_sha = _file_sha256(src_pt)
+        if pt_sha != str(entry["pt_file_sha256"]):
+            raise ValueError(
+                f"PT SHA-256 mismatch for E-38 A6 s{seed}: {pt_sha} != {entry['pt_file_sha256']}"
+            )
+        pol = TorchMLPResidualPolicy.load(src_dir)
+        weights_sha = str(pol.metadata.get("weights_sha256", ""))
+        if weights_sha != str(entry["weights_sha256"]):
+            raise ValueError(
+                f"weights_sha256 mismatch for E-38 A6 s{seed}: "
+                f"{weights_sha} != {entry['weights_sha256']}"
+            )
+
+        dst_dir = out_dir / "checkpoints" / "A6_rl_oracle_gate" / f"seed_{seed}"
+        dst_pt = pt_dir / "A6_rl_oracle_gate" / f"seed_{seed}" / "policy_checkpoint.pt"
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        dst_pt.parent.mkdir(parents=True, exist_ok=True)
+        for p in src_dir.iterdir():
+            if p.is_file():
+                shutil.copy2(p, dst_dir / p.name)
+        shutil.copy2(src_pt, dst_pt)
+
+        if _file_sha256(dst_dir / "policy_weights.npz") != npz_sha:
+            raise RuntimeError(f"Post-copy NPZ SHA-256 check failed for A6 s{seed}")
+        if _file_sha256(dst_pt) != pt_sha:
+            raise RuntimeError(f"Post-copy PT SHA-256 check failed for A6 s{seed}")
+
+        old_sum = json.loads((src_dir / "train_summary.json").read_text(encoding="utf-8"))
+        reused.append(
+            {
+                "arm_id": "A6_rl_oracle_gate",
+                "hp_id": expected_hp_id,
+                "seed": seed,
+                "eps_g_nm": V3_DEFAULT_EPS_G_NM,
+                "obs_mode": "noisy",
+                "out_dir": str(dst_dir),
+                "pt_file": str(dst_pt),
+                "weights_sha256": weights_sha,
+                "npz_file_sha256": npz_sha,
+                "pt_file_sha256": pt_sha,
+                "wall_time_s": float(old_sum.get("wall_time_s", 0.0)),
+                "steps_per_sec": float(old_sum.get("steps_per_sec", 0.0)),
+                "episodes_completed": int(old_sum.get("episodes", 0)),
+                "resumed_cached": True,
+                "reused_from_e38": True,
+                "source_e38_npz_path": str(entry["repo_npz_path"]),
+                "source_e38_pt_path": str(entry["external_pt_path"]),
+            }
+        )
+    return reused
 
 
 def _run_train_batch(
@@ -190,6 +297,12 @@ def main() -> None:
     parser.add_argument("--n-val-per-stratum", type=int, default=24)
     parser.add_argument("--allow-dirty", action="store_true")
     parser.add_argument("--dry-run-estimate", action="store_true")
+    parser.add_argument(
+        "--reuse-e38-a6",
+        type=Path,
+        default=None,
+        help="Optional path to E-38 candidate_freeze_proposal.json for verified Go-B A6 reuse.",
+    )
     args = parser.parse_args()
 
     verify_p8_seed_disjointness()
@@ -199,23 +312,29 @@ def main() -> None:
         raise RuntimeError("E-40 requires use_kulhavy_directional_forgetting=True by default.")
 
     selected_hps = json.loads(args.e37_selected_hps.read_text(encoding="utf-8"))
+    reuse_a6 = args.reuse_e38_a6 is not None
     if args.dry_run_estimate:
         panel = build_controllable_val_panel(
             SPACECRAFT_YAML,
             stratum_seeds=E40_FRESH_VAL_SEEDS,
             n_per_stratum=args.n_val_per_stratum,
         )
-        n_jobs = (len(E38_STAGE1_TRAINED_ARMS) + len(E38_STAGE2_TRAINED_ARMS)) * len(
+        all_jobs = (len(E38_STAGE1_TRAINED_ARMS) + len(E38_STAGE2_TRAINED_ARMS)) * len(
             E38_TRAIN_SEEDS
         )
-        # Observed E-38 wall: 50.84 single-job hours -> ~16.95h at 3 workers + ~1.8h eval
-        est_train_single_h = 50.84 * (float(args.total_steps) / 200_000.0)
+        n_jobs = all_jobs - (len(E38_TRAIN_SEEDS) if reuse_a6 else 0)
+        # Observed E-38 wall: 50.84 single-job hours for 80 jobs -> scaled linearly for 72 vs 80
+        est_train_single_h = 50.84 * (float(n_jobs) / float(all_jobs)) * (
+            float(args.total_steps) / 200_000.0
+        )
         est_train_wall_h = est_train_single_h / max(1, int(args.workers_train))
         est_eval_wall_h = 1.80
         summary = {
             "experiment": "E-40",
+            "mode": "Go-B_reuse_A6" if reuse_a6 else "Go-A_full_80",
             "kulhavy_default": True,
             "n_trained_jobs": n_jobs,
+            "n_reused_a6_jobs": len(E38_TRAIN_SEEDS) if reuse_a6 else 0,
             "total_steps_per_job": args.total_steps,
             "workers_train": args.workers_train,
             "est_train_single_job_hours": round(est_train_single_h, 2),
@@ -237,6 +356,7 @@ def main() -> None:
         {
             "experiment": "E-40",
             "kulhavy_directional_forgetting": True,
+            "reuse_e38_a6": reuse_a6,
             "selected_hps": {k: v["hp_id"] for k, v in selected_hps.items()},
             "seeds": E38_TRAIN_SEEDS,
             "total_steps": args.total_steps,
@@ -255,9 +375,25 @@ def main() -> None:
     args.pt_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.perf_counter()
 
-    # Stage 1: Train 6 arms x 8 seeds (48 jobs) under Kulhavy RLS
+    reused_a6_runs: list[dict[str, Any]] = []
+    if args.reuse_e38_a6 is not None:
+        a6_hp = _hp_for_stage1_arm("A6_rl_oracle_gate", selected_hps)
+        reused_a6_runs = _prepare_reused_e38_a6_runs(
+            args.reuse_e38_a6,
+            args.out_dir,
+            args.pt_dir,
+            expected_hp_id=a6_hp,
+        )
+        print(
+            f"[E-40 Go-B] Verified & staged {len(reused_a6_runs)} reused E-38 A6 checkpoints.",
+            flush=True,
+        )
+
+    # Stage 1: Train 5 (Go-B) or 6 (Go-A) arms x 8 seeds under Kulhavy RLS
     stage1_jobs: list[dict[str, Any]] = []
     for arm_id in E38_STAGE1_TRAINED_ARMS:
+        if reuse_a6 and arm_id == "A6_rl_oracle_gate":
+            continue
         hp_id = _hp_for_stage1_arm(arm_id, selected_hps)
         eps_g = eps_g_for_trained_arm(arm_id)
         obs_m = obs_mode_for_arm(arm_id)
@@ -277,10 +413,13 @@ def main() -> None:
                 }
             )
     print(
-        f"[E-40 1/4] Stage 1 training ({len(stage1_jobs)} jobs x {args.total_steps:,})...",
+        f"[E-40 1/4] Stage 1 training ({len(stage1_jobs)} jobs x {args.total_steps:,}"
+        f"{', Go-B reused A6=8' if reuse_a6 else ''})...",
         flush=True,
     )
     stage1_runs, train_s1_wall = _run_train_batch(stage1_jobs, args.workers_train, "S1")
+    stage1_runs.extend(reused_a6_runs)
+    stage1_runs.sort(key=lambda r: (str(r["arm_id"]), int(r["seed"])))
 
     # Stage 2 election on pre-declared unused val panel (8090..8443, n_val=120)
     print(
@@ -529,21 +668,25 @@ def main() -> None:
         rel_npz = (
             rel_exp_prefix / "checkpoints" / arm_k / f"seed_{tr['seed']}" / "policy_weights.npz"
         ).as_posix()
-        frozen_policies.setdefault(arm_k, []).append(
-            {
-                "seed": int(tr["seed"]),
-                "hp_id": str(tr["hp_id"]),
-                "obs_mode": str(tr["obs_mode"]),
-                "eps_g_nm": float(tr["eps_g_nm"]),
-                "repo_npz_path": rel_npz,
-                "weights_sha256": str(tr["weights_sha256"]),
-                "npz_file_sha256": str(tr["npz_file_sha256"]),
-                "external_pt_path": str(tr["pt_file"]),
-                "pt_file_sha256": str(tr["pt_file_sha256"]),
-            }
-        )
+        item: dict[str, Any] = {
+            "seed": int(tr["seed"]),
+            "hp_id": str(tr["hp_id"]),
+            "obs_mode": str(tr["obs_mode"]),
+            "eps_g_nm": float(tr["eps_g_nm"]),
+            "repo_npz_path": rel_npz,
+            "weights_sha256": str(tr["weights_sha256"]),
+            "npz_file_sha256": str(tr["npz_file_sha256"]),
+            "external_pt_path": str(tr["pt_file"]),
+            "pt_file_sha256": str(tr["pt_file_sha256"]),
+        }
+        if tr.get("reused_from_e38"):
+            item["reused_from_e38"] = True
+            item["source_e38_npz_path"] = str(tr["source_e38_npz_path"])
+            item["source_e38_pt_path"] = str(tr["source_e38_pt_path"])
+        frozen_policies.setdefault(arm_k, []).append(item)
     candidate_freeze = {
         "kulhavy_directional_forgetting": True,
+        "a6_reuse_mode": "Go-B_reused_from_E038" if reuse_a6 else "Go-A_retrained",
         "selected_a10_variant": selected_a10_arm,
         "selected_a10_hp_id": selected_a10_hp,
         "selected_a10_obs_mode": selected_obs_mode,
@@ -583,6 +726,7 @@ def main() -> None:
         "experiment_id": "E-40",
         "classification": "DEV",
         "kulhavy_directional_forgetting": True,
+        "a6_reuse_mode": "Go-B_reused_from_E038" if reuse_a6 else "Go-A_retrained",
         "git_dirty": run_meta.git_dirty,
         "git_commit": run_meta.git_commit,
         "timestamp_utc": run_meta.timestamp_utc,

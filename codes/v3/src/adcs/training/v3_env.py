@@ -23,6 +23,7 @@ from adcs.control import V3_DEFAULT_EPS_G_NM, build_v3_arm
 from adcs.control.reference import NadirReferenceGenerator, compute_attitude_error
 from adcs.control.residual_rl.policy import ACTION_DIM, OBS_DIM
 from adcs.estimation import (
+    CapabilityEstimatorConfig,
     MEKFConfig,
     MultiplicativeEKF,
     OnlineCapabilityEstimator,
@@ -81,6 +82,7 @@ class V3EnvTrainConfig:
     region: RegionName = "train"
     episode_duration_s: float = 100.0
     obs_mode: ObsMode | None = None
+    use_kulhavy_directional_forgetting: bool = True
     stratum_weights: tuple[tuple[ConcreteStratumName, float], ...] = DEFAULT_TRAIN_STRATUM_WEIGHTS
     # Unchanged v2 reward weights applied uniformly across learned arms (RESEARCH_PROTOCOL §5.4)
     w_att: float = 2.5
@@ -145,7 +147,13 @@ class V3ResidualEnv:
         self._ref_gen = NadirReferenceGenerator()
         self._sensors = SensorSuite(sensor_config, n_rw=sc_config.reaction_wheels.count)
         self._mekf = MultiplicativeEKF(mekf_config)
-        self._online_cap = OnlineCapabilityEstimator(sc_config)
+        self._online_cap = OnlineCapabilityEstimator(
+            sc_config,
+            cfg=CapabilityEstimatorConfig.from_spacecraft(
+                sc_config,
+                use_kulhavy_directional_forgetting=bool(self.cfg.use_kulhavy_directional_forgetting),
+            ),
+        )
         self._oracle_cap = OracleCapabilityEstimator(sc_config)
         self._injector = FaultInjector(sc_config, ())
 
