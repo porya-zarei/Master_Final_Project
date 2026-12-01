@@ -1,0 +1,378 @@
+{
+  "wall_time_s": 487.925384400005,
+  "git_commit": "e963a33f1fa8025c8cdac722a67b24660b1bb28c",
+  "git_dirty": false,
+  "h5_risk_note": "S2_rw0_lock_val detection latency increases under Kulhavy rank-1 directional forgetting (H5 latency target at risk; zero re-tuning per AMEND-08 / D-29).",
+  "val_controllable_120_summary": {
+    "APPENDIX_A3_V2": {
+      "m3_false_alarm": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "cp_low": 0.0,
+        "cp_high": 0.03027297257742007,
+        "cp_ub95": 0.024655401055656376
+      },
+      "controllable_loc": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "cp_low": 0.0,
+        "cp_high": 0.03027297257742007,
+        "cp_ub95": 0.024655401055656376
+      },
+      "rms_median_deg": 0.048964782465101914,
+      "rms_p95_deg": 0.5035289789130581,
+      "rms_max_deg": 0.9814520781425877
+    },
+    "KULHAVY_A3": {
+      "m3_false_alarm": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "cp_low": 0.0,
+        "cp_high": 0.03027297257742007,
+        "cp_ub95": 0.024655401055656376
+      },
+      "controllable_loc": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "cp_low": 0.0,
+        "cp_high": 0.03027297257742007,
+        "cp_ub95": 0.024655401055656376
+      },
+      "rms_median_deg": 0.040749833909489164,
+      "rms_p95_deg": 0.13262167842730704,
+      "rms_max_deg": 0.16010094921767615
+    },
+    "KULHAVY_A7Z": {
+      "m3_false_alarm": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "cp_low": 0.0,
+        "cp_high": 0.03027297257742007,
+        "cp_ub95": 0.024655401055656376
+      },
+      "controllable_loc": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "cp_low": 0.0,
+        "cp_high": 0.03027297257742007,
+        "cp_ub95": 0.024655401055656376
+      },
+      "rms_median_deg": 0.040749833909489164,
+      "rms_p95_deg": 0.13262167842730704,
+      "rms_max_deg": 0.16010094921767615
+    },
+    "ORIG_A7Z": {
+      "m3_false_alarm": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "cp_low": 0.0,
+        "cp_high": 0.03027297257742007,
+        "cp_ub95": 0.024655401055656376
+      },
+      "controllable_loc": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "cp_low": 0.0,
+        "cp_high": 0.03027297257742007,
+        "cp_ub95": 0.024655401055656376
+      },
+      "rms_median_deg": 0.048964782465101914,
+      "rms_p95_deg": 0.5035289789130581,
+      "rms_max_deg": 0.9814520781425877
+    }
+  },
+  "infeasible_detection_summary": {
+    "val_infeasible_30": {
+      "KULHAVY_A7Z": {
+        "n": 30,
+        "detected": {
+          "k": 30,
+          "n": 30,
+          "rate": 1.0,
+          "cp_low": 0.8842966917779722,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "correct_response": {
+          "k": 30,
+          "n": 30,
+          "rate": 1.0,
+          "cp_low": 0.8842966917779722,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "infeasible_no_loc_count": 5,
+        "latency_median_s": 3.999999999999858,
+        "latency_p95_s": 52.70999999999991,
+        "latency_max_s": 79.4000000000003
+      },
+      "ORIG_A7Z": {
+        "n": 30,
+        "detected": {
+          "k": 30,
+          "n": 30,
+          "rate": 1.0,
+          "cp_low": 0.8842966917779722,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "correct_response": {
+          "k": 30,
+          "n": 30,
+          "rate": 1.0,
+          "cp_low": 0.8842966917779722,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "infeasible_no_loc_count": 5,
+        "latency_median_s": 3.8999999999999133,
+        "latency_p95_s": 12.749999999999275,
+        "latency_max_s": 42.79999999999981
+      }
+    },
+    "catalog_S2_rw0_lock_val": {
+      "KULHAVY_A7Z": {
+        "n": 5,
+        "detected": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "correct_response": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "infeasible_no_loc_count": 2,
+        "latency_median_s": 48.59999999999958,
+        "latency_p95_s": 96.84000000000027,
+        "latency_max_s": 98.00000000000028
+      },
+      "ORIG_A7Z": {
+        "n": 5,
+        "detected": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "correct_response": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "infeasible_no_loc_count": 2,
+        "latency_median_s": 34.59999999999972,
+        "latency_p95_s": 63.15999999999983,
+        "latency_max_s": 69.79999999999988
+      }
+    },
+    "catalog_S2_rw1_stuck_torque_test": {
+      "KULHAVY_A7Z": {
+        "n": 5,
+        "detected": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "correct_response": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "infeasible_no_loc_count": 0,
+        "latency_median_s": 4.000000000000156,
+        "latency_p95_s": 4.200000000000159,
+        "latency_max_s": 4.200000000000159
+      },
+      "ORIG_A7Z": {
+        "n": 5,
+        "detected": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "correct_response": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "infeasible_no_loc_count": 0,
+        "latency_median_s": 4.200000000000159,
+        "latency_p95_s": 4.200000000000159,
+        "latency_max_s": 4.200000000000159
+      }
+    },
+    "catalog_S3_momentum_sat_val": {
+      "KULHAVY_A7Z": {
+        "n": 5,
+        "detected": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "correct_response": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "infeasible_no_loc_count": 1,
+        "latency_median_s": 19.000000000000014,
+        "latency_p95_s": 19.320000000000018,
+        "latency_max_s": 19.40000000000002
+      },
+      "ORIG_A7Z": {
+        "n": 5,
+        "detected": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "correct_response": {
+          "k": 5,
+          "n": 5,
+          "rate": 1.0,
+          "cp_low": 0.4781762498950185,
+          "cp_high": 1.0,
+          "cp_ub95": 1.0
+        },
+        "infeasible_no_loc_count": 1,
+        "latency_median_s": 19.000000000000014,
+        "latency_p95_s": 19.320000000000018,
+        "latency_max_s": 19.40000000000002
+      }
+    }
+  },
+  "s2_rw0_lock_per_seed": [
+    {
+      "variant": "KULHAVY_A7Z",
+      "seed": 220,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 48.59999999999958,
+      "rms_attitude_err_deg": 13.11343349313713,
+      "loss_of_control": true
+    },
+    {
+      "variant": "KULHAVY_A7Z",
+      "seed": 221,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 35.199999999999704,
+      "rms_attitude_err_deg": 16.815702253853676,
+      "loss_of_control": true
+    },
+    {
+      "variant": "KULHAVY_A7Z",
+      "seed": 222,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 98.00000000000028,
+      "rms_attitude_err_deg": 0.7446347631149417,
+      "loss_of_control": false
+    },
+    {
+      "variant": "KULHAVY_A7Z",
+      "seed": 223,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 5.800000000000111,
+      "rms_attitude_err_deg": 14.253418382722735,
+      "loss_of_control": true
+    },
+    {
+      "variant": "KULHAVY_A7Z",
+      "seed": 224,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 92.2000000000002,
+      "rms_attitude_err_deg": 5.510026143442597,
+      "loss_of_control": false
+    },
+    {
+      "variant": "ORIG_A7Z",
+      "seed": 220,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 5.0000000000000995,
+      "rms_attitude_err_deg": 13.096223857943306,
+      "loss_of_control": true
+    },
+    {
+      "variant": "ORIG_A7Z",
+      "seed": 221,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 34.59999999999972,
+      "rms_attitude_err_deg": 16.7497401348246,
+      "loss_of_control": true
+    },
+    {
+      "variant": "ORIG_A7Z",
+      "seed": 222,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 36.599999999999675,
+      "rms_attitude_err_deg": 0.6164397438536947,
+      "loss_of_control": false
+    },
+    {
+      "variant": "ORIG_A7Z",
+      "seed": 223,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 4.400000000000091,
+      "rms_attitude_err_deg": 14.37169024838139,
+      "loss_of_control": true
+    },
+    {
+      "variant": "ORIG_A7Z",
+      "seed": 224,
+      "infeasibility_detected": true,
+      "correct_infeasibility_response": true,
+      "infeas_detection_latency_s": 69.79999999999988,
+      "rms_attitude_err_deg": 5.494066482322201,
+      "loss_of_control": false
+    }
+  ]
+}

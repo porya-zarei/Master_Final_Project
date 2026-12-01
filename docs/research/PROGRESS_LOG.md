@@ -4,6 +4,14 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-01 — `D-29` / `AMEND-08` Kulhavý Estimator Implementation, `E-39b` Dev Re-Measurement & `E-40` Pre-Flight Gate (`VALID (DEV)`, `D-28` Held)
+
+- **Implementation & Governance (`e963a33`)**: Implemented `use_kulhavy_directional_forgetting: bool = True` in `CapabilityEstimatorConfig` / `OnlineCapabilityEstimator` (`capability.py`), added `A3_v2_estimator` (`21` arms, `use_kulhavy_directional_forgetting=False`), verified `v2` bit-identity regression (`7 passed` with flag `False`) and Kulhavý unit tests (`4 passed`), added CSV alias deduplication & `A7R` noise-band reporting in `confirmatory.py` / `analyze_v3_confirmatory.py` (`4 passed`), recorded verified **Kulhavý (1987)** DOI `10.1016/0005-1098(87)90054-9` in `REFERENCES_V3.md`, appended `D-29`, `§5.7`, and `AMEND-08`, and kept `D-28` `HELD`.
+- **`E-39b` Pre-Freeze P6 & `M3` Audit (`E039b_p6_m3_kulhavy_remeasure`)**: Re-verified P6 (`0/2,000` ZOH & `0/2,000` RK4 violations, **A2** wheel-step satisfaction jumped `55.39% -> 69.79%`, all-3-wheels `11.85% -> 48.69%`, full episodes `10.0% -> 46.7%`, **A4** `91.40%` steps / `66.67%` full episodes, `A10_ccr_v3 @ 0.015` `0/160` LoC with `rms_max = 0.4162°`, `max_excess = +0.1219°`) and `M3` (`0/120` FA across `KULHAVY_A3`/`A7Z`/`APPENDIX_A3_V2`, `30/30` `val` infeasible detected, `S2_rw0_lock_val` `5/5` detected at `48.60 s` med / `98.00 s` max vs `34.60 s / 69.80 s` pre-fix — **`H5` at risk**, zero re-tuning). Updated `C-24` (`PARTIAL pending P11 H4`).
+- **`E-40` Pre-Flight (`> 12 h` Gate Triggered)**: Dry-run estimate of the exact `80`-job × `200k` `E-40` matrix gives `50.84` single-job hours (`~16.95 h` train at safe `--workers-train 3` + `~1.80 h` fresh `val` eval = **`18.75 h` wall > `12 h`**). **STOPPED** before launching `E-40` training awaiting researcher selection (`Go-A` / `Go-B` / `Go-C`).
+
+---
+
 ## 2026-11-29 — `E-39` Bounded Root-Cause Investigation & Single Fix Proposal (`VALID (DEV)`, `D-28` Held)
 
 - **Scope & Governance (`e068d57` / `ae423bf` / `39c135f`)**: Executed [`run_p8_e39_root_cause_investigation.py`](../../codes/v3/scripts/run_p8_e39_root_cause_investigation.py) strictly on `train`/`val` (`0` `codes/v3/src/` or `codes/v2/` changes, `0` locked/quarantined seeds, `0` `H1–H8` changes, `D-28` kept `NOT APPROVED — HELD`), mirrored to [`E039_p8_root_cause_investigation`](../../codes/v3/experiments/E039_p8_root_cause_investigation/manifest.json) (`45` files, `19.03 MB`, `0` `.pt`), and documented in [`V3_E39_ROOT_CAUSE_REPORT.md`](../../codes/v3/docs/agent_reports/V3_E39_ROOT_CAUSE_REPORT.md) (explicitly disclosing `E-38` `Branch B/C` status and `H1` risk on dev evidence).
