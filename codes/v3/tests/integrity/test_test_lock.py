@@ -170,3 +170,87 @@ def test_reserve_requires_amendment_id(tmp_path: Path) -> None:
     assert len(res) == 2
     with pytest.raises(TestLockError):
         fs.sample("test_reserve", 2, seed=40_000)
+
+
+def test_crash_resume_same_session_logs_and_blocks_new_session(tmp_path: Path) -> None:
+    from adcs.evaluation.falsification import FalsificationCache
+
+    repo, hashes = _init_temp_git_repo(tmp_path)
+    unlock = repo / "docs" / "research" / "TEST_UNLOCK.json"
+    unlock.write_text(
+        json.dumps(
+            {
+                "freeze_tag": "v3-protocol-freeze",
+                "unlock_id": "unlock_p11_001",
+                "candidate_set_id": "cand_v3_001",
+                "allowed_regions": ["test_ID", "test_OOD", "stress"],
+                "reserve_amendment_id": "",
+                "candidates": {"A10_ccr_v3": {"config_hash": "abc123"}},
+                "freeze_manifest_hashes": hashes,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    # Session 1 starts test_ID, caches 2 of 4 episodes, then crashes/restarts
+    guard1 = TestLockGuard(repo_root=repo)
+    fs1 = FaultSpace(lock_guard=guard1)
+    s1 = fs1.sample("test_ID", 4, seed=10_000, stratum="combined", session_id="p11_sess_1")
+    assert len(s1) == 4
+
+    cache_path = tmp_path / "p11_cache.jsonl"
+    cache = FalsificationCache(cache_path)
+    for sample in s1[:2]:
+        cache.put(sample.fault_sample_id, {"fault_sample_id": sample.fault_sample_id, "rms": 0.1})
+
+    # Resume by SAME session_id & SAME unlock_id reuses deterministic cache & logs RESUME
+    guard2 = TestLockGuard(repo_root=repo)
+    fs2 = FaultSpace(lock_guard=guard2)
+    s2 = fs2.sample(
+        "test_ID",
+        4,
+        seed=10_000,
+        stratum="combined",
+        session_id="p11_sess_1",
+        resume=True,
+    )
+    assert [x.fault_sample_id for x in s2] == [x.fault_sample_id for x in s1]
+    cache_reloaded = FalsificationCache(cache_path)
+    assert cache_reloaded.get(s2[0].fault_sample_id) is not None
+    assert cache_reloaded.get(s2[1].fault_sample_id) is not None
+    assert cache_reloaded.get(s2[2].fault_sample_id) is None
+
+    # A NEW session_id MUST fail under both resume=False and resume=True
+    with pytest.raises(TestLockError, match="One-shot test lock violated"):
+        fs2.sample("test_ID", 4, seed=10_000, stratum="combined", session_id="p11_sess_2")
+    with pytest.raises(TestLockError, match="session/unlock identity mismatch"):
+        fs2.sample(
+            "test_ID",
+            4,
+            seed=10_000,
+            stratum="combined",
+            session_id="p11_sess_2",
+            resume=True,
+        )
+
+    # Log has 1 ACCESS + 1 RESUME with unlock_p11_001 (NOT 2 ACCESS entries)
+    records = guard2._read_access_records()
+    id_recs = [r for r in records if r["region"] == "test_ID"]
+    assert [r["event_type"] for r in id_recs] == ["ACCESS", "RESUME"]
+    assert all(r["unlock_id"] == "unlock_p11_001" for r in id_recs)
+    assert all(r["session_id"] == "p11_sess_1" for r in id_recs)
+
+    # Finalize session -> even original session cannot resume afterwards
+    guard2.mark_session_complete("test_ID", session_id="p11_sess_1")
+    with pytest.raises(TestLockError, match="already logged COMPLETE"):
+        fs2.sample(
+            "test_ID",
+            4,
+            seed=10_000,
+            stratum="combined",
+            session_id="p11_sess_1",
+            resume=True,
+        )
+    with pytest.raises(TestLockError, match="already logged COMPLETE"):
+        fs2.sample("test_ID", 4, seed=10_000, stratum="combined", session_id="p11_sess_3")

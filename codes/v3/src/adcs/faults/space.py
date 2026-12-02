@@ -700,18 +700,44 @@ class TestLockGuard:
                 f"Test-lock requires clean working tree (dirty files: {dirty_others[:5]})."
             )
 
-    def _read_logged_pairs(self) -> set[tuple[str, str]]:
+    def _read_access_records(self) -> list[dict[str, str]]:
         if not self.access_log_path.exists():
-            return set()
-        pairs: set[tuple[str, str]] = set()
+            return []
+        records: list[dict[str, str]] = []
         for line in self.access_log_path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
             if not stripped.startswith("|"):
                 continue
             cols = [c.strip().strip("`") for c in stripped.strip("|").split("|")]
-            if len(cols) >= 3 and cols[0] not in ("timestamp_utc", "---"):
-                pairs.add((cols[2], cols[1]))  # (candidate_set_id, region)
-        return pairs
+            if len(cols) < 8 or cols[0] == "timestamp_utc" or set(cols[0]) <= {"-", ":"}:
+                continue
+            unlock_sha = cols[7]
+            unlock_id = cols[8] if len(cols) >= 9 and cols[8] else unlock_sha[:16]
+            event_type = (cols[9] if len(cols) >= 10 and cols[9] else "ACCESS").upper()
+            session_id = cols[10] if len(cols) >= 11 and cols[10] else unlock_id
+            records.append(
+                {
+                    "timestamp_utc": cols[0],
+                    "region": cols[1],
+                    "candidate_set_id": cols[2],
+                    "git_commit": cols[3],
+                    "tag_commit": cols[4],
+                    "n_samples": cols[5],
+                    "seed": cols[6],
+                    "unlock_sha256": unlock_sha,
+                    "unlock_id": unlock_id,
+                    "event_type": event_type,
+                    "session_id": session_id,
+                }
+            )
+        return records
+
+    def _read_logged_pairs(self) -> set[tuple[str, str]]:
+        return {
+            (rec["candidate_set_id"], rec["region"])
+            for rec in self._read_access_records()
+            if rec["event_type"] == "ACCESS"
+        }
 
     def _append_access_log(
         self,
@@ -723,28 +749,32 @@ class TestLockGuard:
         n_samples: int,
         seed: int,
         unlock_sha256: str,
+        unlock_id: str,
+        event_type: Literal["ACCESS", "RESUME", "COMPLETE"] = "ACCESS",
+        session_id: str = "",
     ) -> None:
         if not self.access_log_path.exists():
             self.access_log_path.parent.mkdir(parents=True, exist_ok=True)
             self.access_log_path.write_text(
                 "# TEST_ACCESS_LOG.md — Confirmatory Test-Region Access Log\n\n"
                 "| timestamp_utc | region | candidate_set_id | git_commit | tag_commit | "
-                "n_samples | seed | unlock_sha256 |\n"
-                "|---|---|---|---|---|---:|---:|---|\n",
+                "n_samples | seed | unlock_sha256 | unlock_id | event_type | session_id |\n"
+                "|---|---|---|---|---|---:|---:|---|---|---|---|\n",
                 encoding="utf-8",
             )
         ts = datetime.now(UTC).isoformat()
+        eff_session = session_id if session_id else unlock_id
         row = (
             f"| {ts} | `{region}` | `{candidate_set_id}` | `{git_commit[:12]}` | "
-            f"`{tag_commit[:12]}` | {n_samples} | {seed} | `{unlock_sha256}` |\n"
+            f"`{tag_commit[:12]}` | {n_samples} | {seed} | `{unlock_sha256}` | "
+            f"`{unlock_id}` | `{event_type}` | `{eff_session}` |\n"
         )
         with self.access_log_path.open("a", encoding="utf-8") as fh:
             fh.write(row)
 
-    def verify_and_log(self, region: RegionName, *, n_samples: int, seed: int) -> dict[str, Any]:
-        """Verify all §6.1 lock preconditions for `region` and append one-shot audit row."""
-        if region not in LOCKED_REGIONS:
-            return {}
+    def _validate_unlock_preconditions(
+        self, region: RegionName
+    ) -> tuple[dict[str, Any], str, str, str, str]:
         if not self.unlock_path.exists():
             raise TestLockError(
                 f"Region {region!r} is LOCKED until V3-P10 protocol freeze and "
@@ -796,10 +826,77 @@ class TestLockGuard:
                     f"expected {expected_sha}, got {actual_sha}."
                 )
 
-        if (candidate_set_id, region) in self._read_logged_pairs():
+        unlock_id = str(unlock.get("unlock_id") or unlock_sha256[:16]).strip()
+        return dict(unlock), unlock_sha256, unlock_id, head_commit, tag_commit
+
+    def verify_and_log(
+        self,
+        region: RegionName,
+        *,
+        n_samples: int,
+        seed: int,
+        session_id: str | None = None,
+        resume: bool = False,
+    ) -> dict[str, Any]:
+        """Verify all §6.1 lock preconditions for `region` and append access or resume log."""
+        if region not in LOCKED_REGIONS:
+            return {}
+
+        unlock, unlock_sha256, unlock_id, head_commit, tag_commit = (
+            self._validate_unlock_preconditions(region)
+        )
+        candidate_set_id = str(unlock["candidate_set_id"]).strip()
+        raw_sess = "" if session_id is None else str(session_id).strip()
+        eff_session_id = raw_sess if raw_sess else unlock_id
+
+        prior = [
+            rec
+            for rec in self._read_access_records()
+            if rec["candidate_set_id"] == candidate_set_id and rec["region"] == region
+        ]
+        if any(rec["event_type"] == "COMPLETE" for rec in prior):
+            raise TestLockError(
+                f"One-shot test lock finalized: ({candidate_set_id!r}, {region!r}) "
+                f"already logged COMPLETE."
+            )
+
+        prior_access = [rec for rec in prior if rec["event_type"] == "ACCESS"]
+        if not prior_access:
+            if resume:
+                raise TestLockError(
+                    f"Cannot resume ({candidate_set_id!r}, {region!r}): no prior ACCESS recorded."
+                )
+            self._append_access_log(
+                region=region,
+                candidate_set_id=candidate_set_id,
+                git_commit=head_commit,
+                tag_commit=tag_commit,
+                n_samples=n_samples,
+                seed=seed,
+                unlock_sha256=unlock_sha256,
+                unlock_id=unlock_id,
+                event_type="ACCESS",
+                session_id=eff_session_id,
+            )
+            return unlock
+
+        if not resume:
             raise TestLockError(
                 f"One-shot test lock violated: ({candidate_set_id!r}, {region!r}) "
                 f"has already accessed {region}."
+            )
+
+        orig = prior_access[0]
+        if (
+            orig["unlock_id"] != unlock_id
+            or orig["unlock_sha256"].lower() != unlock_sha256.lower()
+            or orig["session_id"] != eff_session_id
+        ):
+            raise TestLockError(
+                f"Resume rejected for ({candidate_set_id!r}, {region!r}): "
+                f"session/unlock identity mismatch (expected unlock_id={orig['unlock_id']!r}, "
+                f"session_id={orig['session_id']!r}; got unlock_id={unlock_id!r}, "
+                f"session_id={eff_session_id!r})."
             )
 
         self._append_access_log(
@@ -810,8 +907,59 @@ class TestLockGuard:
             n_samples=n_samples,
             seed=seed,
             unlock_sha256=unlock_sha256,
+            unlock_id=unlock_id,
+            event_type="RESUME",
+            session_id=eff_session_id,
         )
-        return dict(unlock)
+        return unlock
+
+    def mark_session_complete(
+        self,
+        region: RegionName,
+        *,
+        session_id: str | None = None,
+    ) -> None:
+        """Finalize an active one-shot test session so further access or resume is blocked."""
+        if region not in LOCKED_REGIONS:
+            return
+        unlock, unlock_sha256, unlock_id, head_commit, tag_commit = (
+            self._validate_unlock_preconditions(region)
+        )
+        candidate_set_id = str(unlock["candidate_set_id"]).strip()
+        raw_sess = "" if session_id is None else str(session_id).strip()
+        eff_session_id = raw_sess if raw_sess else unlock_id
+        prior = [
+            rec
+            for rec in self._read_access_records()
+            if rec["candidate_set_id"] == candidate_set_id and rec["region"] == region
+        ]
+        prior_access = [rec for rec in prior if rec["event_type"] == "ACCESS"]
+        if not prior_access:
+            raise TestLockError(
+                f"Cannot mark COMPLETE for ({candidate_set_id!r}, {region!r}): no ACCESS found."
+            )
+        if any(rec["event_type"] == "COMPLETE" for rec in prior):
+            raise TestLockError(
+                f"({candidate_set_id!r}, {region!r}) is already marked COMPLETE."
+            )
+        orig = prior_access[0]
+        if orig["unlock_id"] != unlock_id or orig["session_id"] != eff_session_id:
+            raise TestLockError(
+                f"COMPLETE rejected: session/unlock mismatch for ({candidate_set_id!r}, "
+                f"{region!r})."
+            )
+        self._append_access_log(
+            region=region,
+            candidate_set_id=candidate_set_id,
+            git_commit=head_commit,
+            tag_commit=tag_commit,
+            n_samples=0,
+            seed=0,
+            unlock_sha256=unlock_sha256,
+            unlock_id=unlock_id,
+            event_type="COMPLETE",
+            session_id=eff_session_id,
+        )
 
 
 class FaultSpace:
@@ -865,10 +1013,18 @@ class FaultSpace:
         method: SamplingMethod = "random",
         stratum: StratumName = "mixed",
         duration_s: float = _DEFAULT_EPISODE_DURATION_S,
+        session_id: str | None = None,
+        resume: bool = False,
     ) -> list[FaultSample]:
         """Deterministically sample `n` fault scenarios from `region` (enforces test-lock)."""
         self.validate_region_seed(region, seed, n)
-        self.lock_guard.verify_and_log(region, n_samples=n, seed=seed)
+        self.lock_guard.verify_and_log(
+            region,
+            n_samples=n,
+            seed=seed,
+            session_id=session_id,
+            resume=resume,
+        )
         u_mat = self._generate_unit_matrix(n, seed=seed, method=method)
         return [
             decode_unit_vector(

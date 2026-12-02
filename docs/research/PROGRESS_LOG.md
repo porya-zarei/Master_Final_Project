@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-02 — `AMEND-10` / `D-31` Pre-Tag Conditions Completed (`P11_PREDICTIONS.md`, Physical `H7.4`, Crash/Resume Lock & Backups)
+
+- **Non-Circular `H7.4` & Crash/Resume Lock Semantics**: Added `evaluate_h7_4_physical_supervisor_contrast` (`confirmatory.py`, physical `LoC` McNemar + `peak_deg` / `rw_sat_time_s` / `excess_rms_vs_A7Z` over pooled `test_ID + test_OOD` infeasible+boundary, non-circular test in `test_confirmatory_stats.py`) and crash/resume `unlock_id`/`session_id` tracking (`ACCESS`/`RESUME`/`COMPLETE` in `space.py`, `unlock_test.py` `--sealed-manifest`, `TEST_ACCESS_LOG.md` 11-column header, test in `test_test_lock.py`).
+- **Pre-Tag Documentation, Backups & Re-Sealed Manifest**: Committed [`P11_PREDICTIONS.md`](P11_PREDICTIONS.md), recorded `AMEND-10` & `D-31` (`RESEARCH_PROTOCOL_V3.md` `SHA-256: 7cd680b59483b65f9e20c0034eb645a8e51aab68653016ef78baf6155a6eb866`), verified second-location copy of all `80` external `.pt` checkpoints (`77.09 MB`) + full repo `git bundle`, and re-sealed `12` freeze hashes + `80` policies + `P11` run plan (`~94,135` eps, `~21.4 h`) in [`P10_SEALED_MANIFEST.json`](../../codes/v3/docs/p10_prep/P10_SEALED_MANIFEST.json). Stopped before creating `v3-protocol-freeze` tag awaiting final researcher confirmation.
+
+---
+
 ## 2026-12-02 — `E-41` (`V3-P9`) Basilisk `2.12.2` Sim-to-Sim, `H8` Sweeps & `V3-P10` Pre-Freeze Package (`HITL #4` Ready)
 
 - **Separate `codes/v3/.venv_bsk` & `E-41` Sim-to-Sim (`735158d`)**: Created isolated `codes/v3/.venv_bsk` (`bsk==2.12.2`, `0` writes to `codes/v2/`). Executed `1,224` paired `FastRK4` vs `Basilisk 2.12.2` episodes (`612` pairs across `6` frozen candidates on `n = 36` `val/dev` panel incl. `dev_worst_6`): **`0/612` Fast LoC & `0/612` Basilisk LoC (`100.0%` concordance)**, with `A10_ccr_v3` `GMR_reg = 0.9948×` (`0.0404°` vs `0.0405°` med, `1.0782×` max) and `dev_worst_6` `0/48` LoC (`0.9961×`, incl. `val_combined_be132966b587`).

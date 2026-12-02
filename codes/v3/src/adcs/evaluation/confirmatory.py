@@ -498,3 +498,242 @@ def two_stage_cluster_bootstrap_gmr_rmst(
         "p_gmr_two_sided": float(min(1.0, p_gmr)),
         "p_rmst_two_sided": float(min(1.0, p_rmst)),
     }
+
+
+def _two_stage_diff_ci(
+    arm_arrays: list[np.ndarray],
+    ref_arrays: list[np.ndarray],
+    *,
+    n_boot: int,
+    rng: np.random.Generator,
+) -> dict[str, float]:
+    """Two-stage cluster bootstrap for mean_i(mean(arm_i) - mean(ref_i))."""
+    n_c = len(arm_arrays)
+    pair_diffs = [
+        float(np.mean(a)) - float(np.mean(r)) for a, r in zip(arm_arrays, ref_arrays, strict=True)
+    ]
+    point = float(np.mean(pair_diffs))
+    boots = np.empty(n_boot, dtype=np.float64)
+    for b in range(n_boot):
+        c_idx = rng.integers(0, n_c, size=n_c)
+        diffs = []
+        for idx in c_idx:
+            a_i = arm_arrays[int(idx)]
+            r_i = ref_arrays[int(idx)]
+            ka = rng.integers(0, len(a_i), size=len(a_i))
+            kr = rng.integers(0, len(r_i), size=len(r_i))
+            diffs.append(float(np.mean(a_i[ka])) - float(np.mean(r_i[kr])))
+        boots[b] = float(np.mean(diffs))
+    ci_lo, ci_hi = np.percentile(boots, [2.5, 97.5])
+    p_two = float(min(1.0, 2.0 * min(float(np.mean(boots <= 0.0)), float(np.mean(boots >= 0.0)))))
+    return {
+        "diff": point,
+        "ci_low": float(ci_lo),
+        "ci_high": float(ci_hi),
+        "p_two_sided": p_two,
+    }
+
+
+def _evaluate_physical_cohort(
+    sub_df: pd.DataFrame,
+    *,
+    a10_arm: str,
+    no_sup_arm: str,
+    ref_arm: str,
+    episode_duration_s: float,
+    n_boot: int,
+    seed: int,
+) -> dict[str, Any]:
+    a10_df = sub_df[sub_df["arm_group"] == a10_arm]
+    nosup_df = sub_df[sub_df["arm_group"] == no_sup_arm]
+    common_ids = sorted(
+        set(a10_df["fault_sample_id"].astype(str)) & set(nosup_df["fault_sample_id"].astype(str))
+    )
+    if not common_ids:
+        return {"n_clusters": 0}
+
+    a10_g = a10_df.groupby("fault_sample_id", sort=True)
+    ns_g = nosup_df.groupby("fault_sample_id", sort=True)
+
+    # Primary binary physical LoC endpoint (any-seed cluster indicator + two-sided McNemar)
+    z_a10 = np.array(
+        [bool(a10_g.get_group(fid)["loss_of_control"].any()) for fid in common_ids],
+        dtype=bool,
+    )
+    z_ns = np.array(
+        [bool(ns_g.get_group(fid)["loss_of_control"].any()) for fid in common_ids],
+        dtype=bool,
+    )
+    mc = exact_mcnemar_paired(z_ns, z_a10, alternative="two-sided")
+
+    def _arrays(col: str, default: float = 0.0) -> tuple[list[np.ndarray], list[np.ndarray]]:
+        ns_list: list[np.ndarray] = []
+        a10_list: list[np.ndarray] = []
+        for fid in common_ids:
+            g_ns = ns_g.get_group(fid)
+            g_a10 = a10_g.get_group(fid)
+            v_ns = (
+                g_ns[col].to_numpy(dtype=np.float64)
+                if col in g_ns
+                else np.full(len(g_ns), default)
+            )
+            v_a10 = (
+                g_a10[col].to_numpy(dtype=np.float64)
+                if col in g_a10
+                else np.full(len(g_a10), default)
+            )
+            ns_list.append(v_ns)
+            a10_list.append(v_a10)
+        return ns_list, a10_list
+
+    rng = np.random.default_rng(seed)
+    ns_loc_arr, a10_loc_arr = _arrays("loss_of_control")
+    loc_rate_boot = _two_stage_diff_ci(ns_loc_arr, a10_loc_arr, n_boot=n_boot, rng=rng)
+
+    ns_peak, a10_peak = _arrays("peak_attitude_err_deg")
+    peak_boot = _two_stage_diff_ci(ns_peak, a10_peak, n_boot=n_boot, rng=rng)
+
+    ns_sat, a10_sat = _arrays("rw_saturation_fraction")
+    sat_frac_boot = _two_stage_diff_ci(ns_sat, a10_sat, n_boot=n_boot, rng=rng)
+    sat_time_boot = {
+        "diff": sat_frac_boot["diff"] * float(episode_duration_s),
+        "ci_low": sat_frac_boot["ci_low"] * float(episode_duration_s),
+        "ci_high": sat_frac_boot["ci_high"] * float(episode_duration_s),
+        "p_two_sided": sat_frac_boot["p_two_sided"],
+    }
+
+    gmr_boot = two_stage_cluster_bootstrap_gmr_rmst(nosup_df, a10_df, n_boot=n_boot, seed=seed)
+
+    # Excess RMS over matched A7Z (pure physical pointing difference relative to A7Z)
+    ref_df = sub_df[sub_df["arm_group"] == ref_arm]
+    ref_common = (
+        sorted(set(common_ids) & set(ref_df["fault_sample_id"].astype(str)))
+        if not ref_df.empty
+        else []
+    )
+    excess_section: dict[str, Any] = {"n_matched_ref_clusters": len(ref_common)}
+    if ref_common:
+        ref_g = ref_df.groupby("fault_sample_id", sort=True)
+        ns_ex: list[np.ndarray] = []
+        a10_ex: list[np.ndarray] = []
+        for fid in ref_common:
+            r_mean = float(ref_g.get_group(fid)["rms_attitude_err_deg"].mean())
+            ns_vals = ns_g.get_group(fid)["rms_attitude_err_deg"].to_numpy(dtype=np.float64)
+            a10_vals = a10_g.get_group(fid)["rms_attitude_err_deg"].to_numpy(dtype=np.float64)
+            ns_ex.append(ns_vals - r_mean)
+            a10_ex.append(a10_vals - r_mean)
+        ex_boot = _two_stage_diff_ci(ns_ex, a10_ex, n_boot=n_boot, rng=rng)
+        excess_section = {
+            "n_matched_ref_clusters": len(ref_common),
+            "no_supervisor_mean_excess_deg": float(np.mean([float(np.mean(x)) for x in ns_ex])),
+            "a10_mean_excess_deg": float(np.mean([float(np.mean(x)) for x in a10_ex])),
+            "delta_excess_rms_vs_a7z_deg": ex_boot["diff"],
+            "ci_low_deg": ex_boot["ci_low"],
+            "ci_high_deg": ex_boot["ci_high"],
+            "p_two_sided": ex_boot["p_two_sided"],
+        }
+
+    ns_sub = nosup_df[nosup_df["fault_sample_id"].isin(common_ids)]
+    a10_sub = a10_df[a10_df["fault_sample_id"].isin(common_ids)]
+    return {
+        "n_clusters": len(common_ids),
+        "primary_endpoint": "physical_cluster_any_seed_loc_mcnemar_two_sided",
+        "primary_mcnemar_loc": {
+            "no_supervisor_loc_count": int(np.sum(z_ns)),
+            "a10_loc_count": int(np.sum(z_a10)),
+            "no_supervisor_loc_rate": float(mc["risk_arm"]),
+            "a10_loc_rate": float(mc["risk_ref"]),
+            "risk_diff_pp": 100.0 * float(mc["risk_diff"]),
+            "ci_low_pp": 100.0 * float(mc["ci_low"]),
+            "ci_high_pp": 100.0 * float(mc["ci_high"]),
+            "n10_no_sup_worse": int(mc["n10"]),
+            "n01_a10_worse": int(mc["n01"]),
+            "n_discordant": int(mc["n_discordant"]),
+            "p_value": float(mc["p_value"]),
+        },
+        "secondary_physical_endpoints": {
+            "seed_avg_loc_rate_diff_pp": {
+                "diff_pp": 100.0 * loc_rate_boot["diff"],
+                "ci_low_pp": 100.0 * loc_rate_boot["ci_low"],
+                "ci_high_pp": 100.0 * loc_rate_boot["ci_high"],
+                "p_two_sided": loc_rate_boot["p_two_sided"],
+            },
+            "peak_attitude_err_deg": {
+                "no_supervisor_median": float(ns_sub["peak_attitude_err_deg"].median())
+                if "peak_attitude_err_deg" in ns_sub
+                else float("nan"),
+                "a10_median": float(a10_sub["peak_attitude_err_deg"].median())
+                if "peak_attitude_err_deg" in a10_sub
+                else float("nan"),
+                "no_supervisor_p95": float(np.percentile(ns_sub["peak_attitude_err_deg"], 95))
+                if "peak_attitude_err_deg" in ns_sub
+                else float("nan"),
+                "a10_p95": float(np.percentile(a10_sub["peak_attitude_err_deg"], 95))
+                if "peak_attitude_err_deg" in a10_sub
+                else float("nan"),
+                "delta_no_sup_minus_a10_deg": peak_boot["diff"],
+                "ci_low_deg": peak_boot["ci_low"],
+                "ci_high_deg": peak_boot["ci_high"],
+                "p_two_sided": peak_boot["p_two_sided"],
+            },
+            "rw_saturation": {
+                "delta_fraction": sat_frac_boot["diff"],
+                "fraction_ci_low": sat_frac_boot["ci_low"],
+                "fraction_ci_high": sat_frac_boot["ci_high"],
+                "delta_time_s": sat_time_boot["diff"],
+                "time_ci_low_s": sat_time_boot["ci_low"],
+                "time_ci_high_s": sat_time_boot["ci_high"],
+                "p_two_sided": sat_frac_boot["p_two_sided"],
+            },
+            "excess_rms_vs_a7z": excess_section,
+            "gmr_reg_no_sup_vs_a10": float(gmr_boot["gmr_reg"]),
+            "gmr_reg_ci_low": float(gmr_boot["gmr_ci_low"]),
+            "gmr_reg_ci_high": float(gmr_boot["gmr_ci_high"]),
+        },
+    }
+
+
+def evaluate_h7_4_physical_supervisor_contrast(
+    df: pd.DataFrame,
+    *,
+    a10_arm: str = "A10_ccr_v3",
+    no_sup_arm: str = "A10-no_supervisor",
+    ref_arm: str = "A7Z_zero_residual",
+    episode_duration_s: float = 160.0,
+    n_boot: int = 5000,
+    seed: int = 20261124,
+) -> dict[str, Any]:
+    """Evaluate H7.4 strictly on physical outcomes over oracle-infeasible & boundary samples.
+
+    Non-circularity invariant: NEVER reads `infeasibility_detected`,
+    `correct_infeasibility_response`, or `m3_fraction`.
+    """
+    if "oracle_label" not in df.columns:
+        return {"status": "missing_oracle_label_column", "cohorts": {}}
+
+    labels = df["oracle_label"].astype(str)
+    cohorts_def = {
+        "pooled_infeasible_boundary": df[labels.isin(["infeasible", "boundary"])],
+        "infeasible": df[labels == "infeasible"],
+        "boundary": df[labels == "boundary"],
+    }
+    cohorts = {
+        cname: _evaluate_physical_cohort(
+            cdf,
+            a10_arm=a10_arm,
+            no_sup_arm=no_sup_arm,
+            ref_arm=ref_arm,
+            episode_duration_s=episode_duration_s,
+            n_boot=n_boot,
+            seed=seed,
+        )
+        for cname, cdf in cohorts_def.items()
+    }
+    return {
+        "hypothesis": "H7.4",
+        "comparison": f"{no_sup_arm} vs {a10_arm}",
+        "ref_arm": ref_arm,
+        "uses_m3_or_correct_response": False,
+        "primary_cohort": "pooled_infeasible_boundary",
+        "cohorts": cohorts,
+    }

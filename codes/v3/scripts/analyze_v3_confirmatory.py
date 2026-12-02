@@ -19,6 +19,7 @@ from adcs.evaluation.confirmatory import (  # noqa: E402
     compute_gmr_vs_ref,
     compute_km_rmst,
     deduplicate_arm_aliases,
+    evaluate_h7_4_physical_supervisor_contrast,
     exact_clopper_pearson,
     exact_mcnemar_paired,
     holm_bonferroni_adjust,
@@ -177,6 +178,20 @@ def run_confirmatory_analysis(
     (out_dir / "confirmatory_pairwise_stats.json").write_text(
         json.dumps(pairwise_rows, indent=2), encoding="utf-8"
     )
+    h7_4_physical: dict[str, Any] | None = None
+    if (
+        "oracle_label" in df.columns
+        and "A10-no_supervisor" in set(df["arm_group"].astype(str))
+        and "A10_ccr_v3" in set(df["arm_group"].astype(str))
+    ):
+        h7_4_physical = evaluate_h7_4_physical_supervisor_contrast(
+            df,
+            ref_arm=ref_arm,
+            n_boot=n_boot,
+        )
+        (out_dir / "h7_4_supervisor_physical_contrast.json").write_text(
+            json.dumps(h7_4_physical, indent=2), encoding="utf-8"
+        )
     summary = {
         "input_rows": int(len(df_raw)),
         "deduplicated_rows": int(len(df)),
@@ -193,6 +208,7 @@ def run_confirmatory_analysis(
         if "loss_of_control" in df.columns
         else 0,
         "n_pairwise_comparisons": len(pairwise_rows),
+        "h7_4_physical_supervisor_contrast": h7_4_physical,
     }
     (out_dir / "analysis_hygiene_summary.json").write_text(
         json.dumps(summary, indent=2), encoding="utf-8"

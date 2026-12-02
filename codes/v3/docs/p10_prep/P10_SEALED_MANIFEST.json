@@ -1,7 +1,7 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "phase": "V3-P10",
-  "status": "SEALED_PRE_TAG_READY_FOR_HITL_4",
+  "status": "SEALED_PRE_TAG_AMEND10_READY_FOR_FINAL_CONFIRMATION",
   "freeze_tag": "v3-protocol-freeze",
   "candidate_set_id": "cand_v3_e40_a10a_kulhavy",
   "allowed_regions": [
@@ -10,11 +10,12 @@
     "stress"
   ],
   "reserve_amendment_id": "",
-  "amendment_id": "AMEND-09",
+  "amendment_id": "AMEND-10",
   "decision_ids": [
     "D-28",
     "D-29",
-    "D-30"
+    "D-30",
+    "D-31"
   ],
   "kulhavy_directional_forgetting": true,
   "a6_reuse_mode": "Go-B_reused_from_E038",
@@ -68,16 +69,18 @@
     "selected_hp_id": "hp4_low_entropy_utd"
   },
   "freeze_manifest_hashes": {
-    "codes/v3/RESEARCH_PROTOCOL_V3.md": "940804edf4ca8314fc984c97c9868f5bc06587e84acc264910c6c4bafa9922ad",
-    "codes/v3/PROTOCOL_AMENDMENTS.md": "d126ce43d8fe2a9cb90119518f77e84ac61c536ccc62369ac78f5a10e9281a5b",
+    "codes/v3/RESEARCH_PROTOCOL_V3.md": "7cd680b59483b65f9e20c0034eb645a8e51aab68653016ef78baf6155a6eb866",
+    "codes/v3/PROTOCOL_AMENDMENTS.md": "840e8b8f66df9f6607fd64cd3aae263d2ebb45ea07b123e711395b57d89b1b63",
     "codes/v3/spacecraft_config.yaml": "712d3eb7739aa2492af434ddbf3a161ec298be3e9796be75d2f1981b9b72f496",
-    "codes/v3/scripts/analyze_v3_confirmatory.py": "b55bd9d843120275f00164fddee70fe6b7886104b1e1b925f76782660052cd51",
+    "codes/v3/scripts/analyze_v3_confirmatory.py": "ffa4fd5b10cf2bceb7d1b57012a44f15c895defb17a350732bd15ab7e48b3b73",
     "codes/v3/scripts/run_falsification.py": "527ef47faaa69f7bbbaf6fdacf5d26815b0324aa0514f84986ef8694b0f905df",
-    "codes/v3/src/adcs/faults/space.py": "a1c7ca2ccc380f219938be5452aaa83bd2375053d421a9ae013d68e19f687d86",
+    "codes/v3/scripts/unlock_test.py": "3af1b44bc992d40943192d44b677cca011f0186b18de2c4bf905ec5ef347cdf4",
+    "codes/v3/src/adcs/faults/space.py": "2b723d305e8629a13c17272f9f86d3cfcb6acd3ec148689710ed5aba0f08ac9d",
     "codes/v3/src/adcs/evaluation/feasibility.py": "e36bf27cfabe2c8f1ef3d214046ceb9464fbd7f28e7d48058b1d9be97ad4a80f",
     "codes/v3/src/adcs/evaluation/metrics.py": "25196b3c8ea26fa2c71d42b2fc0f2e270bb353ea0cdabadae25270bd12a88a4d",
-    "codes/v3/src/adcs/evaluation/confirmatory.py": "09bdbd366f3724fd2b0b613cf7cd0a3f0f2e1a71ab3c28cdbd032e64497a072d",
-    "codes/v3/src/adcs/estimation/capability.py": "364ade0efa54a6ea35fc6b65143c301ad8a92e8a0e64f505a0d3f34e3cf2a6dc"
+    "codes/v3/src/adcs/evaluation/confirmatory.py": "c2e2e94c079a4b3baa8d3abffc33bc582210bb55191f3cb829cf56eb21f5b6d7",
+    "codes/v3/src/adcs/estimation/capability.py": "364ade0efa54a6ea35fc6b65143c301ad8a92e8a0e64f505a0d3f34e3cf2a6dc",
+    "docs/research/P11_PREDICTIONS.md": "305f2cd7c86b22ffed141d6050f2fd57f6d5b0ad35fc9a11b174a7db73ab5ea4"
   },
   "candidates_source": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/candidate_freeze_proposal.json",
   "candidates": {
@@ -1238,9 +1241,132 @@
       "abs_delta_rms_min_deg": 0.05,
       "or_delta_rmst_min_s": 2.0,
       "or_loc_excess_min_pp": 2.0,
-      "or_no_supervisor_infeas_loss_min_pp": 10.0,
-      "unchanged_from_draft_v0": true
+      "note_h7_4": "H7.4 supervisor benefit uses non-circular physical LoC (>= +2.0 pp) on pooled infeasible+boundary samples, never M3 latch or correct_infeasibility_response.",
+      "unchanged_from_draft_v0_magnitude": true
     }
+  },
+  "H7_4_supervisor_physical_spec": {
+    "comparison": "A10-no_supervisor vs A10_ccr_v3",
+    "sample_set": "pooled test_ID + test_OOD oracle-infeasible and oracle-boundary samples (with disaggregated infeasible and boundary sub-cohorts)",
+    "primary_metric": "cluster-level any-seed physical loss_of_control Z_i",
+    "primary_statistical_test": "exact two-sided paired McNemar test + Newcombe score 95% CI (+ two-stage cluster bootstrap on seed-averaged fractional LoC rate)",
+    "secondary_physical_metrics": [
+      "peak_attitude_err_deg (two-stage cluster bootstrap diff + median/p95)",
+      "rw_saturation_fraction and rw_saturation_time_s (two-stage cluster bootstrap diff)",
+      "excess_rms_vs_A7Z_deg = (RMS_no_sup - RMS_A7Z) - (RMS_A10 - RMS_A7Z) + gmr_reg_no_sup_vs_a10"
+    ],
+    "prohibited_circular_metrics": [
+      "infeasibility_detected",
+      "correct_infeasibility_response",
+      "m3_fraction"
+    ],
+    "evaluator_function": "adcs.evaluation.confirmatory.evaluate_h7_4_physical_supervisor_contrast",
+    "non_circular_test": "codes/v3/tests/evaluation/test_confirmatory_stats.py::test_h7_4_physical_supervisor_contrast_non_circular"
+  },
+  "p11_run_plan": {
+    "confirmatory_regions": {
+      "test_ID": {
+        "seed_block": "10000..13999",
+        "controllable_strata_target": 300,
+        "controllable_per_stratum": 60,
+        "hard_infeas_probe_draws": 450,
+        "expected_probe_yield": {
+          "controllable": 110,
+          "boundary": 108,
+          "infeasible": 232
+        },
+        "total_unique_samples": 750,
+        "estimated_episodes": 44850
+      },
+      "test_OOD": {
+        "seed_block": "20000..23999",
+        "controllable_strata_target": 300,
+        "controllable_per_stratum": 60,
+        "controllable_draw_filter_rate_pct": 96.0,
+        "hard_infeas_probe_draws": 250,
+        "expected_probe_yield": {
+          "controllable": 86,
+          "boundary": 52.5,
+          "infeasible": 111.2
+        },
+        "total_unique_samples": 550,
+        "estimated_episodes": 26515
+      },
+      "stress": {
+        "seed_block": "30000..33999",
+        "controllable_strata_target": 300,
+        "protocol_minimum_controllable": 150,
+        "controllable_draw_filter_rate_pct": 77.2,
+        "hard_infeas_probe_draws": 200,
+        "expected_probe_yield": {
+          "controllable": 73,
+          "boundary": 36,
+          "infeasible": 91
+        },
+        "total_unique_samples": 500,
+        "estimated_episodes": 10570
+      },
+      "confirmatory_total_episodes": 81935
+    },
+    "final_falsification": {
+      "arms": [
+        "A10_ccr_v3",
+        "A7Z_zero_residual",
+        "A3_strong_classical",
+        "A8_aftc",
+        "A9_rl_rta",
+        "A4_unstructured_rl",
+        "A10-no_alpha",
+        "A10-no_G",
+        "A10-no_supervisor"
+      ],
+      "n_arms": 9,
+      "policy_seed_for_search": 90001,
+      "seed_blocks": {
+        "test_ID": "15000..19999",
+        "test_OOD": "25000..29999",
+        "stress": "35000..39999"
+      },
+      "per_arm_budget_test_ID": {
+        "sobol": 128,
+        "hard_infeas_probe": 64,
+        "cmaes": 144,
+        "subset_sim": 180,
+        "subtotal": 516
+      },
+      "per_arm_budget_test_OOD": {
+        "sobol": 128,
+        "hard_infeas_probe": 64,
+        "cmaes": 144,
+        "subset_sim": 180,
+        "subtotal": 516
+      },
+      "per_arm_budget_stress": {
+        "sobol": 128,
+        "hard_infeas_probe": 64,
+        "cmaes": 100,
+        "subset_sim": 0,
+        "subtotal": 292
+      },
+      "worst_case_8seed_replay_budget_eps": 284,
+      "falsification_total_episodes": 12200
+    },
+    "total_planned_p11_episodes": 94135,
+    "reference_eval_throughput_eps_per_s": 1.22,
+    "estimated_wall_hours": 21.4,
+    "estimated_wall_range_hours": "16-24 h"
+  },
+  "crash_resume_semantics": {
+    "unlock_id_field": "unlock_id in TEST_UNLOCK.json (or sha256[:16])",
+    "session_id_tracking": "explicit unlock_id, event_type in {ACCESS, RESUME, COMPLETE}, session_id columns in docs/research/TEST_ACCESS_LOG.md",
+    "deterministic_cache": "SHA-256 append-only JSONL episode cache reused on RESUME",
+    "rules": [
+      "Initial run appends event_type=ACCESS with (unlock_id, session_id).",
+      "Interrupted run resumed with resume=True requires identical unlock_id, unlock_sha256, and session_id; logs event_type=RESUME and does NOT count as a second ACCESS.",
+      "Any new session_id (with resume=False or resume=True) raises TestLockError.",
+      "Calling mark_session_complete logs event_type=COMPLETE; all subsequent ACCESS or RESUME attempts raise TestLockError."
+    ],
+    "verification_test": "codes/v3/tests/integrity/test_test_lock.py::test_crash_resume_same_session_logs_and_blocks_new_session"
   },
   "oracle_yield_confirmation": {
     "audit_seeds_used": "dev_200_999_only",
@@ -1310,8 +1436,17 @@
     "E041_basilisk_sim2sim": "Executed in isolated codes/v3/.venv_bsk (Basilisk 2.12.2, 612 pairs = 1,224 eps + 6,120 H8 sensitivity eps, 0 writes to codes/v2/)."
   },
   "carried_risks_acknowledged": {
-    "H1_no_event_risk": "A4_unstructured_rl (0.015 N*m) and A9_rl_rta had 0/960 controllable LoC on E-40 val; H1 pointing/effort superiority vs A4/A9 persists without guarantee of binary McNemar separation.",
-    "H5b_m3_latency_risk": "Kulhavy directional forgetting increased dev val_infeasible_30 p95 latency (12.75 -> 52.71 s) and S2_rw0_lock_val median (34.60 -> 48.60 s); accepted without re-tuning (Q-16 dual-rate estimator logged as future work)."
+    "H1_no_event_risk": "A4_unstructured_rl (0.015 N*m) and A9_rl_rta had 0/960 controllable LoC on E-40 val; expected no-event tie on H1 binary LoC without losing pointing/TV contrast.",
+    "H5b_m3_latency_risk": "Kulhavy directional forgetting increased dev val_infeasible_30 p95 latency (12.75 -> 52.71 s) and S2_rw0_lock_val median (34.60 -> 48.60 s); expected H5b p95 latency failure accepted without re-tuning (Q-16 dual-rate estimator logged as future work).",
+    "predictions_artifact": "docs/research/P11_PREDICTIONS.md"
+  },
+  "backup_manifest": {
+    "external_pt_primary_dir": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040",
+    "external_pt_backup_dir": "E:\\Education\\Master\\Final_Project_Backups\\v3_e40_pt_checkpoints_backup\\E040",
+    "external_pt_backup_sha256_manifest": "E:\\Education\\Master\\Final_Project_Backups\\v3_e40_pt_checkpoints_backup\\backup_sha256_manifest.json",
+    "external_pt_verified_count": 80,
+    "git_bundle_backup_path": "E:\\Education\\Master\\Final_Project_Backups\\Master_Final_Project_pre_freeze_v3.bundle",
+    "remote_push_and_tag_pending_user_confirmation": true
   },
   "locked_seed_allocation": {
     "test_ID": {
@@ -1336,10 +1471,12 @@
     }
   },
   "zero_leakage_assertions": {
+    "oracle_audit_ran_oracle_only_no_controller_episodes": true,
+    "zero_controller_episodes_ever_run_on_locked_distributions": true,
     "locked_regions_accessed_before_freeze": false,
     "quarantined_100_109_touched": false,
     "git_working_tree_clean_target": true,
-    "test_access_log_empty_for_cand": true,
+    "test_access_log_rows_count": 0,
     "codes_v2_untouched": true
   }
 }

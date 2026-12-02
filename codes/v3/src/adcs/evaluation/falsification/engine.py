@@ -143,6 +143,8 @@ def validate_falsification_access(
     repo_root: Path | None = None,
     n_samples: int = 1,
     seed: int | None = None,
+    session_id: str | None = None,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """Enforce strict `dev` vs `final` separation per AGENT_MISSION.md §6.1 & P7."""
     if mode not in ("dev", "final"):
@@ -159,7 +161,13 @@ def validate_falsification_access(
 
     if region in LOCKED_REGIONS:
         guard = FaultSpace(repo_root=repo_root).lock_guard
-        return guard.verify_and_log(region, n_samples=n_samples, seed=check_seed)
+        return guard.verify_and_log(
+            region,
+            n_samples=n_samples,
+            seed=check_seed,
+            session_id=session_id,
+            resume=resume,
+        )
     return {}
 
 

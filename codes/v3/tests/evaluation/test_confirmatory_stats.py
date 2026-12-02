@@ -12,6 +12,7 @@ import pytest
 
 from adcs.evaluation.confirmatory import (
     compute_km_rmst,
+    evaluate_h7_4_physical_supervisor_contrast,
     exact_clopper_pearson,
     exact_mcnemar_paired,
     holm_bonferroni_adjust,
@@ -235,3 +236,135 @@ def test_analyze_v3_confirmatory_synthetic_null_and_planted_effects(tmp_path: Pa
     pw_neg = json.loads((tmp_path / "out_neg" / "confirmatory_pairwise_stats.json").read_text())
     vs_a7z_neg = [r for r in pw_neg if r["comparator"] == "A7Z_zero_residual"][0]
     assert vs_a7z_neg["gmr_reg"] > 1.25
+
+
+def test_h7_4_physical_supervisor_contrast_non_circular(tmp_path: Path) -> None:
+    mod = _load_analyze_module()
+    rows = []
+    for i in range(16):
+        lbl = "infeasible" if i < 10 else "boundary"
+        fid = f"syn_{lbl}_{i:02d}"
+        rows.append(
+            {
+                "episode_id": f"A7Z__{fid}",
+                "arm_group": "A7Z_zero_residual",
+                "train_seed": 0,
+                "fault_sample_id": fid,
+                "stratum": "hard_infeas_probe",
+                "oracle_label": lbl,
+                "rms_attitude_err_deg": 4.0,
+                "peak_attitude_err_deg": 12.0,
+                "recovery_time_s": float("nan"),
+                "recovered": False,
+                "loss_of_control": False,
+                "infeasibility_detected": True,
+                "correct_infeasibility_response": True,
+                "m3_fraction": 0.8,
+                "mean_rho": 0.5,
+                "mean_alpha": 0.5,
+                "mean_rho_x_alpha": 0.25,
+                "mean_rl_torque_nm": 0.0,
+                "max_rl_gated_norm_nm": 0.0,
+                "rl_active_fraction": 0.0,
+                "rta_intervention_fraction": 0.0,
+                "rw_torque_rate_rms_nm_s": 0.02,
+                "rw_torque_tv_nm": 4.0,
+                "rw_speed_zero_crossings": 0,
+                "effort_normalized_pointing_deg_nms": 10.0,
+                "rw_effort_nms": 2.5,
+                "rw_saturation_fraction": 0.20,
+                "infeasible_no_loc": lbl == "infeasible",
+            }
+        )
+        for seed in (90001, 90002):
+            rows.append(
+                {
+                    "episode_id": f"A10__{fid}__{seed}",
+                    "arm_group": "A10_ccr_v3",
+                    "train_seed": seed,
+                    "fault_sample_id": fid,
+                    "stratum": "hard_infeas_probe",
+                    "oracle_label": lbl,
+                    "rms_attitude_err_deg": 4.05,
+                    "peak_attitude_err_deg": 12.2,
+                    "recovery_time_s": float("nan"),
+                    "recovered": False,
+                    "loss_of_control": False,
+                    "infeasibility_detected": True,
+                    "correct_infeasibility_response": True,
+                    "m3_fraction": 0.85,
+                    "mean_rho": 0.5,
+                    "mean_alpha": 0.5,
+                    "mean_rho_x_alpha": 0.25,
+                    "mean_rl_torque_nm": 0.0,
+                    "max_rl_gated_norm_nm": 0.0,
+                    "rl_active_fraction": 0.0,
+                    "rta_intervention_fraction": 0.0,
+                    "rw_torque_rate_rms_nm_s": 0.02,
+                    "rw_torque_tv_nm": 4.0,
+                    "rw_speed_zero_crossings": 0,
+                    "effort_normalized_pointing_deg_nms": 10.1,
+                    "rw_effort_nms": 2.5,
+                    "rw_saturation_fraction": 0.20,
+                    "infeasible_no_loc": lbl == "infeasible",
+                }
+            )
+            ns_loc = i < 8  # 8/16 discordant physical LoCs without supervisor
+            rows.append(
+                {
+                    "episode_id": f"A10nosup__{fid}__{seed}",
+                    "arm_group": "A10-no_supervisor",
+                    "train_seed": seed,
+                    "fault_sample_id": fid,
+                    "stratum": "hard_infeas_probe",
+                    "oracle_label": lbl,
+                    "rms_attitude_err_deg": 9.0 if ns_loc else 4.6,
+                    "peak_attitude_err_deg": 28.0 if ns_loc else 14.0,
+                    "recovery_time_s": float("nan"),
+                    "recovered": False,
+                    "loss_of_control": ns_loc,
+                    "infeasibility_detected": False,
+                    "correct_infeasibility_response": False,
+                    "m3_fraction": 0.0,
+                    "mean_rho": 0.5,
+                    "mean_alpha": 0.5,
+                    "mean_rho_x_alpha": 0.25,
+                    "mean_rl_torque_nm": 0.01,
+                    "max_rl_gated_norm_nm": 0.015,
+                    "rl_active_fraction": 0.5,
+                    "rta_intervention_fraction": 0.0,
+                    "rw_torque_rate_rms_nm_s": 0.04,
+                    "rw_torque_tv_nm": 8.0,
+                    "rw_speed_zero_crossings": 2,
+                    "effort_normalized_pointing_deg_nms": 20.0,
+                    "rw_effort_nms": 3.5,
+                    "rw_saturation_fraction": 0.50 if ns_loc else 0.30,
+                    "infeasible_no_loc": (lbl == "infeasible") and (not ns_loc),
+                }
+            )
+    df1 = pd.DataFrame(rows)
+    res1 = evaluate_h7_4_physical_supervisor_contrast(df1, n_boot=200)
+    pooled = res1["cohorts"]["pooled_infeasible_boundary"]
+    assert res1["uses_m3_or_correct_response"] is False
+    assert pooled["n_clusters"] == 16
+    assert pooled["primary_mcnemar_loc"]["risk_diff_pp"] == pytest.approx(50.0)
+    assert pooled["primary_mcnemar_loc"]["p_value"] < 0.01
+    sec = pooled["secondary_physical_endpoints"]
+    assert sec["peak_attitude_err_deg"]["delta_no_sup_minus_a10_deg"] > 5.0
+    assert sec["rw_saturation"]["delta_time_s"] > 20.0
+    assert sec["excess_rms_vs_a7z"]["delta_excess_rms_vs_a7z_deg"] > 2.0
+
+    # Flip M3 latch & response flags arbitrarily -> physical output MUST be bit-identical
+    df2 = df1.copy()
+    df2["infeasibility_detected"] = False
+    df2["correct_infeasibility_response"] = False
+    df2["m3_fraction"] = 0.0
+    res2 = evaluate_h7_4_physical_supervisor_contrast(df2, n_boot=200)
+    assert res2 == res1
+
+    # Also verify CLI script emits h7_4_supervisor_physical_contrast.json
+    raw_csv = tmp_path / "h7_4_syn.csv"
+    df1.to_csv(raw_csv, index=False)
+    out_dir = tmp_path / "h7_4_out"
+    mod.run_confirmatory_analysis(raw_csv=raw_csv, out_dir=out_dir, n_boot=100)
+    assert (out_dir / "h7_4_supervisor_physical_contrast.json").exists()
