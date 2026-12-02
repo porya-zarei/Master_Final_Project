@@ -39,15 +39,28 @@ from adcs.control import V3_DEFAULT_EPS_G_NM, build_v3_arm  # noqa: E402
 from adcs.control.residual_rl import TorchMLPResidualPolicy, quantize_policy_weights  # noqa: E402
 from adcs.evaluation import EpisodeRunner, PhysicalFeasibilityOracle  # noqa: E402
 from adcs.evaluation.confirmatory import compute_km_rmst  # noqa: E402
-from adcs.faults import CONCRETE_STRATA, FaultSpace, ScenarioSpec  # noqa: E402
+from adcs.faults import CONCRETE_STRATA, FaultSample, FaultSpace, ScenarioSpec  # noqa: E402
 from adcs.sensors import SensorSuiteConfig  # noqa: E402
 from adcs.simulation.basilisk import is_basilisk_available  # noqa: E402
-from adcs.training.p8_protocol import (  # noqa: E402
-    E38_TRAIN_SEEDS,
-    E40_FRESH_VAL_SEEDS,
-    build_controllable_val_panel,
-)
 from adcs.utils import capture_run_metadata, load_spacecraft_config  # noqa: E402
+
+E38_TRAIN_SEEDS: tuple[int, ...] = (
+    90001,
+    90002,
+    90003,
+    90004,
+    90005,
+    90006,
+    90007,
+    90008,
+)
+E40_FRESH_VAL_SEEDS: dict[str, int] = {
+    "nominal": 8090,
+    "bias_stiction": 8140,
+    "partial_eff": 8190,
+    "combined": 8240,
+    "mismatch": 8420,
+}
 
 SPACECRAFT_YAML = REPO_ROOT / "spacecraft_config.yaml"
 DEFAULT_FREEZE_PROPOSAL = (
@@ -160,9 +173,41 @@ def _load_verified_policy(
     return pol
 
 
+def _sample_controllable_val_panel(
+    sc_yaml: Path,
+    *,
+    stratum_seeds: dict[str, int],
+    n_per_stratum: int = 24,
+) -> list[tuple[FaultSample, Any]]:
+    sc_cfg = load_spacecraft_config(sc_yaml)
+    oracle = PhysicalFeasibilityOracle(sc_cfg)
+    fs_space = FaultSpace()
+    panel: list[tuple[FaultSample, Any]] = []
+    for stratum, seed0 in stratum_seeds.items():
+        draws = fs_space.sample(
+            "val",
+            max(n_per_stratum * 3, 36),
+            seed=seed0,
+            method="sobol",
+            stratum=stratum,  # type: ignore[arg-type]
+            duration_s=160.0,
+        )
+        kept = 0
+        for fs in draws:
+            rep = oracle.evaluate(
+                fs.to_scenario_spec(), seed=fs.sample_seed, run_trajectory_opt=False
+            )
+            if rep.label == "controllable":
+                panel.append((fs, rep))
+                kept += 1
+                if kept == n_per_stratum:
+                    break
+    return panel
+
+
 def build_p9_val_dev_panel(sc_yaml: Path) -> list[dict[str, Any]]:
     """Build deterministic n = 36 pre-declared val/dev panel (30 stratified + 6 worst cases)."""
-    e40_full = build_controllable_val_panel(
+    e40_full = _sample_controllable_val_panel(
         sc_yaml,
         stratum_seeds=E40_FRESH_VAL_SEEDS,
         n_per_stratum=24,
@@ -185,7 +230,7 @@ def build_p9_val_dev_panel(sc_yaml: Path) -> list[dict[str, Any]]:
                 }
             )
 
-    e38_comb = build_controllable_val_panel(
+    e38_comb = _sample_controllable_val_panel(
         sc_yaml,
         stratum_seeds=_E38_COMBINED_BASE,
         n_per_stratum=24,
