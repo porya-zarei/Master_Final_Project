@@ -1,0 +1,15 @@
+{
+  "arm_label": "A10-noise_trained",
+  "arm_id": "A10-noise_trained",
+  "obs_mode": "noisy",
+  "env_step": 200000,
+  "weights_sha256": "37ab418f191a3d498b89e07dece5d683d9ad3f043664dc29537b665bdb5ce95e",
+  "npz_file_sha256": "90f363cc85baeb08ac6d9f113a57d285151e4fb04085a89726371a42ca861222",
+  "pt_file_sha256": "dd48d1b5866e9636cdea094a22ea7458f66dca53b4a2da42a4d286d43b6d2744",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90001\\policy_checkpoint.pt",
+  "wall_time_s": 2052.697007199982,
+  "steps_per_sec": 97.43279173618203,
+  "episodes": 400,
+  "mean_last5_return": -643.4501933637418,
+  "config_hash": "df7cb92b0081dcc211f3a3d445e8b8f6473b460c3065fa3953bad42cf8b5ab54"
+}

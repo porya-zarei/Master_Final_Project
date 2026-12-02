@@ -1,0 +1,15 @@
+{
+  "arm_label": "A6_rl_oracle_gate",
+  "arm_id": "A6_rl_oracle_gate",
+  "obs_mode": "noisy",
+  "env_step": 200000,
+  "weights_sha256": "1b842a1807ade20fdd553dbe1433192760d3d473ceb483490ac898fb2dc603e9",
+  "npz_file_sha256": "e841b08cffd1d6adf12554bb4c2bafa0615cb32febaa554da2ad84f5fa4fd6f9",
+  "pt_file_sha256": "7270539be787f5be6d0972c9d51649ec6d9ea25b37e094ef77192370139685ba",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90004\\policy_checkpoint.pt",
+  "wall_time_s": 3921.009807399998,
+  "steps_per_sec": 51.00726849051648,
+  "episodes": 400,
+  "mean_last5_return": -640.0294265251879,
+  "config_hash": "c54809b539b3bb02fd7f48b6597bf13c810c79ce1203e29dddc2594e04120132"
+}

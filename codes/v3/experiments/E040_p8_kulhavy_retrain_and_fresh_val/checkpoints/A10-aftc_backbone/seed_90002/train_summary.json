@@ -1,0 +1,15 @@
+{
+  "arm_label": "A10-aftc_backbone",
+  "arm_id": "A10-aftc_backbone",
+  "obs_mode": "clean",
+  "env_step": 200000,
+  "weights_sha256": "4b7a7e673accd4b7c936bf57573445c86b1f564d0eafa3e4b83e3d2e2d829028",
+  "npz_file_sha256": "193ef4c0d788792a43f5e25d7b19c12cd90358d0951026114c9c3cd70e70aa11",
+  "pt_file_sha256": "f9d38b313d3d57d63ae56c6342e1fc7880e62271f16ad6fd0c7a6893d994ec39",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90002\\policy_checkpoint.pt",
+  "wall_time_s": 1996.5866065999726,
+  "steps_per_sec": 100.1709614493428,
+  "episodes": 400,
+  "mean_last5_return": -319.3004706044121,
+  "config_hash": "1c8b87c658ccd240863987a13e9e0b01fd3071ee78a62e4c5f1f07424f08b176"
+}

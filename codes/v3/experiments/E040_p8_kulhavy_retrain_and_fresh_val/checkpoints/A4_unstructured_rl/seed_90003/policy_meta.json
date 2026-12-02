@@ -1,0 +1,88 @@
+{
+  "action_dim": 3,
+  "action_scale_nm": 0.015,
+  "arm_id": "A4_unstructured_rl",
+  "arm_label": "A4_unstructured_rl",
+  "config_hash": "f65472a203c9715d4c71cd8b263ec4c9dcf7380a962282538af4df719cb045b1",
+  "critic_obs_dim": 30,
+  "env_config": {
+    "arm_id": "A4_unstructured_rl",
+    "att_log_scale_rad": 0.03,
+    "episode_duration_s": 100.0,
+    "eps_g_nm": 0.015,
+    "obs_mode": "noisy",
+    "region": "train",
+    "stratum_weights": [
+      [
+        "nominal",
+        0.2
+      ],
+      [
+        "bias_stiction",
+        0.2
+      ],
+      [
+        "partial_eff",
+        0.2
+      ],
+      [
+        "combined",
+        0.2
+      ],
+      [
+        "mismatch",
+        0.2
+      ]
+    ],
+    "use_kulhavy_directional_forgetting": true,
+    "w_action_smooth": 0.05,
+    "w_att": 2.5,
+    "w_gate_align": 2.0,
+    "w_rate": 4.0,
+    "w_rl_effort": 6.0,
+    "w_sat": 0.15
+  },
+  "env_step": 200000,
+  "episodes_completed": 400,
+  "npz_file_sha256": "2ec9bed40437eca55858546d24e04e72a4dcd6ab6907071149c891a33f6b7f55",
+  "obs_dim": 30,
+  "obs_mode": "noisy",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90003\\policy_checkpoint.pt",
+  "pt_file_sha256": "c413e05e33170d4ee31211cfd31685e30de1bff931910fdbd9f609e3ce864cc4",
+  "run_metadata": {
+    "adcs_version": "0.2.0",
+    "config_hash": "f65472a203c9715d4c71cd8b263ec4c9dcf7380a962282538af4df719cb045b1",
+    "git_commit": "419429dbfdbd316fdfaacd1577e7b871b55691c6",
+    "git_dirty": false,
+    "numpy_version": "2.5.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.14.6",
+    "pyyaml_version": "6.0.3",
+    "scipy_version": "1.18.1",
+    "timestamp_utc": "2026-12-01T13:06:40.689447+00:00"
+  },
+  "sac_config": {
+    "actor_lr": 0.0001,
+    "alpha_lr": 0.0001,
+    "batch_size": 256,
+    "buffer_size": 200000,
+    "checkpoint_every_steps": 25000,
+    "cosine_lr_decay": true,
+    "critic_hidden_dim": 128,
+    "critic_lr": 0.0001,
+    "eval_milestones": [],
+    "gamma": 0.99,
+    "hidden_dim": 64,
+    "n_envs": 4,
+    "prune_replay_buffer_on_finish": true,
+    "require_clean_tree": true,
+    "seed": 90003,
+    "target_entropy_scale": 1.0,
+    "tau_polyak": 0.005,
+    "total_steps": 200000,
+    "utd_ratio": 0.5,
+    "warmup_steps": 2000
+  },
+  "wall_time_s": 2172.4529854999855,
+  "weights_sha256": "6b7ffa19071e36155e317f8315e14659d02f00bec50defa2f34d940faf74b129"
+}

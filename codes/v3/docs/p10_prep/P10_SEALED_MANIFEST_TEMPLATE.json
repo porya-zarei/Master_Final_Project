@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0.0",
+  "phase": "V3-P10",
+  "status": "TEMPLATE_POST_E40_PRE_P9_FREEZE",
+  "freeze_tag": "v3-protocol-freeze",
+  "candidate_set_id": "cand_v3_e40_a10a_kulhavy",
+  "allowed_regions": [
+    "test_ID",
+    "test_OOD",
+    "stress"
+  ],
+  "reserve_amendment_id": "",
+  "kulhavy_directional_forgetting": true,
+  "a6_reuse_mode": "Go-B_reused_from_E038",
+  "selected_a10_variant": "A10a_clean_obs",
+  "selected_a10_hp_id": "hp4_low_entropy_utd",
+  "freeze_manifest_hashes": {
+    "codes/v3/RESEARCH_PROTOCOL_V3.md": "<SHA256_AFTER_P8_PLACEHOLDER_FILL_AT_FREEZE>",
+    "codes/v3/PROTOCOL_AMENDMENTS.md": "<SHA256_AT_FREEZE_COMMIT>",
+    "codes/v3/spacecraft_config.yaml": "00b08061283d84e03adf1b5e3a531eeea317d42f1f0156787f611460fd9ccc9f",
+    "codes/v3/scripts/analyze_v3_confirmatory.py": "<SHA256_AT_FREEZE_COMMIT>",
+    "codes/v3/src/adcs/faults/space.py": "<SHA256_AT_FREEZE_COMMIT>",
+    "codes/v3/src/adcs/evaluation/feasibility.py": "<SHA256_AT_FREEZE_COMMIT>",
+    "codes/v3/src/adcs/evaluation/metrics.py": "<SHA256_AT_FREEZE_COMMIT>",
+    "codes/v3/src/adcs/evaluation/confirmatory.py": "<SHA256_AT_FREEZE_COMMIT>",
+    "codes/v3/src/adcs/estimation/capability.py": "<SHA256_AT_FREEZE_COMMIT>"
+  },
+  "candidates_source": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/candidate_freeze_proposal.json",
+  "candidates": {
+    "A10_ccr_v3": {
+      "source_experiment": "E-40",
+      "selected_variant": "A10a_clean_obs",
+      "hp_id": "hp4_low_entropy_utd",
+      "obs_mode": "clean",
+      "eps_g_nm": 0.015,
+      "seeds": [90001, 90002, 90003, 90004, 90005, 90006, 90007, 90008],
+      "policies": "<8_DUAL_HASHES_IN_E040_candidate_freeze_proposal.json>"
+    },
+    "A4_unstructured_rl": {
+      "source_experiment": "E-40",
+      "hp_id": "hp1_low_lr",
+      "eps_g_nm": 0.015,
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "A4_unstructured_rl_eps0.06": {
+      "classification": "labelled_secondary",
+      "source_experiment": "E-40",
+      "hp_id": "hp1_low_lr",
+      "eps_g_nm": 0.06,
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "A6_rl_oracle_gate": {
+      "classification": "non_deployable_privileged",
+      "source_experiment": "E-38 (Go-B bit-identical reuse verified by test_a6_kulhavy_independence.py)",
+      "hp_id": "hp5_const_lr_large_batch",
+      "eps_g_nm": 0.015,
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "A9_rl_rta": {
+      "source_experiment": "E-40",
+      "hp_id": "hp1_low_lr",
+      "eps_g_nm": 0.015,
+      "c_envelope_2deg": 0.020294317888421357,
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "A10b_asym_critic": {
+      "classification": "appendix_unselected_variant",
+      "source_experiment": "E-40",
+      "hp_id": "hp0_base",
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "A10-eps0.025": {
+      "classification": "non_selectable_appendix",
+      "source_experiment": "E-40",
+      "hp_id": "hp4_low_entropy_utd",
+      "eps_g_nm": 0.025,
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "A10-lqr_backbone": {
+      "classification": "H7_trained_ablation",
+      "source_experiment": "E-40",
+      "hp_id": "hp4_low_entropy_utd",
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "A10-noise_trained": {
+      "classification": "H7_trained_ablation",
+      "source_experiment": "E-40",
+      "hp_id": "hp4_low_entropy_utd",
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "A10-aftc_backbone": {
+      "classification": "exploratory_outside_F1_F3_and_P6",
+      "source_experiment": "E-40",
+      "hp_id": "hp4_low_entropy_utd",
+      "policies": "<8_DUAL_HASHES_IN_E040>"
+    },
+    "deployment_only_ablations_reusing_A10": [
+      "A10-no_rho",
+      "A10-no_alpha",
+      "A10-no_G",
+      "A10-no_supervisor",
+      "A10-geom_G"
+    ],
+    "non_learned_baselines": [
+      "A3_strong_classical",
+      "A3_v2_estimator (appendix pre-fix falsification comparator)",
+      "A8_aftc (c10_lam22_fast)",
+      "A7Z_zero_residual",
+      "A7R_random_residual"
+    ]
+  },
+  "locked_seed_allocation": {
+    "test_ID": {
+      "seed_range": "10000..19999",
+      "controllable_target": ">= 300 (>= 60 x 5 H3 strata)",
+      "boundary_target": ">= 100",
+      "infeasible_target": ">= 100"
+    },
+    "test_OOD": {
+      "seed_range": "20000..29999",
+      "controllable_target": ">= 300",
+      "boundary_target": ">= 50",
+      "infeasible_target": ">= 50"
+    },
+    "stress": {
+      "seed_range": "30000..39999",
+      "controllable_target": ">= 150"
+    },
+    "test_reserve": {
+      "seed_range": "40000..49999",
+      "requires_reserve_amendment_id": true
+    }
+  },
+  "zero_leakage_assertions": {
+    "locked_regions_accessed_before_freeze": false,
+    "quarantined_100_109_touched": false,
+    "git_working_tree_clean": true,
+    "test_access_log_empty_for_cand": true
+  }
+}

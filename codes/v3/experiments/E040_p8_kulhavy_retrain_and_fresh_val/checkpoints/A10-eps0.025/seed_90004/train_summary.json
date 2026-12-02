@@ -1,0 +1,15 @@
+{
+  "arm_label": "A10-eps0.025",
+  "arm_id": "A10-eps0.025",
+  "obs_mode": "clean",
+  "env_step": 200000,
+  "weights_sha256": "3ee0d0a321a1e8818444f7098fbe7ec5d32495567f8c7ffea3954abb965e20a8",
+  "npz_file_sha256": "c1b4c75a40d6bcf132dc01c378d6c458d094c45670f96deafd81fa4677c5a8e4",
+  "pt_file_sha256": "c0c1be0bd38d764adb3fe7c1ddf4ee32f4380b3ffde02ff02837ad28d410c879",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90004\\policy_checkpoint.pt",
+  "wall_time_s": 2013.3030187000404,
+  "steps_per_sec": 99.3392440891173,
+  "episodes": 400,
+  "mean_last5_return": -647.3782730398373,
+  "config_hash": "553fab6ea69374aa0063d19559b9a232cae2a2676d9d1b3f394e217b2ed364aa"
+}

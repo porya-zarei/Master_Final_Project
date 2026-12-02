@@ -1,0 +1,15 @@
+{
+  "arm_label": "A10b_asym_critic",
+  "arm_id": "A10b_asym_critic",
+  "obs_mode": "asymmetric",
+  "env_step": 200000,
+  "weights_sha256": "0292b98b1c1001faa289ef12ec433f9f65f209f904700eba20d51e712eeed181",
+  "npz_file_sha256": "0631238665ff440df21377d0855c7ebb21c9707011b052df4eb92c617e85004a",
+  "pt_file_sha256": "c5713208ca566b9c7c656f9aa5707a914f5890009e7a32dc341a3127ae40f615",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90008\\policy_checkpoint.pt",
+  "wall_time_s": 1217.5791817000136,
+  "steps_per_sec": 164.26036434095002,
+  "episodes": 400,
+  "mean_last5_return": -688.1197332556864,
+  "config_hash": "0a33435479632bdf2d0817ba103d5efefe30594ee6ff2e1973bc114cb5d361cf"
+}

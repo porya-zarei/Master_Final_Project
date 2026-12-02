@@ -4,6 +4,14 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-02 — `E-40` Post-Kulhavý Retrain, Fresh `val` Selection (`A10a_clean_obs`) & Freeze Proposal (`VALID (DEV)`)
+
+- **Run & `Go-B` Reuse (`419429d`)**: Verified `A6_rl_oracle_gate` bit-identity (`test_a6_kulhavy_independence.py`), logged `Q-16` dual-rate estimator future work and `> 12 h` waiver in `D-29`/`AMEND-08`, and executed `E-40` (`72` retrained `200k` jobs + `8` SHA-verified reused `E-38` `A6` checkpoints, `45,491.4 s` resumed wall, `15,960` fresh `val` episodes on unused seeds `8090..8443`, `git_dirty: false`). Mirrored `E040_p8_kulhavy_retrain_and_fresh_val` into `codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val` (`330` files, `30.91 MiB`, `0` `.pt` in repo; all `80` dual `.npz`/`.pt` SHA-256 hashes verified).
+- **Selection & Key Results (`e40_arm_summary.csv`, `V3_E40_RETRAIN_AND_FREEZE_PROPOSAL.md`)**: Selected **`A10a_clean_obs`** (`clean`, `hp4_low_entropy_utd`, **`0.0%` LoC `0/960`**, **`GMR_reg = 0.9396`** vs `A7Z`, `8/8` seeds `< 1.0`, `M3 FA 0.0%`, `max_excess +0.0048°` / `+0.0223°` single-ep, beating `A7Z` in all `5` `H3` strata) over `A10b_asym_critic` (`0.0%` LoC, `GMR 0.9673`). `15/16` evaluated groups achieved `0.0%` LoC (`A4@0.06` `0.104%`, `GMR 5.1802`); `APPENDIX A3_v2_estimator` degraded to `GMR 1.1893` (`p95 0.4389°`, `combined 1.9849`); `A7R` noise band tightened to `0.9992` vs `0.9993` (vs pre-fix `0.944 vs 1.07`).
+- **Governance & Status**: Updated `D-28` (`PROPOSED`), copied `P10` prep & verified paper drafts to `codes/v3/docs/`, and stopped before `V3-P9` → `V3-P10` (`HITL #4`).
+
+---
+
 ## 2026-12-01 — `D-29` / `AMEND-08` Kulhavý Estimator Implementation, `E-39b` Dev Re-Measurement & `E-40` Pre-Flight Gate (`VALID (DEV)`, `D-28` Held)
 
 - **Implementation & Governance (`e963a33`)**: Implemented `use_kulhavy_directional_forgetting: bool = True` in `CapabilityEstimatorConfig` / `OnlineCapabilityEstimator` (`capability.py`), added `A3_v2_estimator` (`21` arms, `use_kulhavy_directional_forgetting=False`), verified `v2` bit-identity regression (`7 passed` with flag `False`) and Kulhavý unit tests (`4 passed`), added CSV alias deduplication & `A7R` noise-band reporting in `confirmatory.py` / `analyze_v3_confirmatory.py` (`4 passed`), recorded verified **Kulhavý (1987)** DOI `10.1016/0005-1098(87)90054-9` in `REFERENCES_V3.md`, appended `D-29`, `§5.7`, and `AMEND-08`, and kept `D-28` `HELD`.

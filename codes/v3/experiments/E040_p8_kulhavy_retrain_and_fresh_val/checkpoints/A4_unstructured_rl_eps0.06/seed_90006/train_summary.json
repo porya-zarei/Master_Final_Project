@@ -1,0 +1,15 @@
+{
+  "arm_label": "A4_unstructured_rl_eps0.06",
+  "arm_id": "A4_unstructured_rl_eps0.06",
+  "obs_mode": "noisy",
+  "env_step": 200000,
+  "weights_sha256": "54721b2bf37ce747eb330377412b70513249bb783e1c5859b6428c4a9e529ce6",
+  "npz_file_sha256": "3a52572d5763901eaadb86dad6e4ac63568060dcd9499ac3b68b646e79844232",
+  "pt_file_sha256": "af99f23bb1de2de83a13d09baa709be88c02072266d0005cecd5acabdea39ffd",
+  "pt_archive_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90006\\policy_checkpoint.pt",
+  "wall_time_s": 1179.687989099999,
+  "steps_per_sec": 169.53635355106303,
+  "episodes": 400,
+  "mean_last5_return": -630.9157754562748,
+  "config_hash": "768e9937e1ce824beb4414016e048edda9aa33a19d1278b71d26ca659e3b2b17"
+}
