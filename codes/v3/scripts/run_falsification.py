@@ -72,6 +72,18 @@ DEFAULT_ARMS = (
     "A10_ccr_v3",
     "v2_A7_ccr_v2_eso_eps0.06",
 )
+# Final confirmatory test-region falsification list (V3-P10 addition item 2)
+FINAL_TEST_FALSIFICATION_ARMS = (
+    "A10_ccr_v3",
+    "A7Z_zero_residual",
+    "A3_strong_classical",
+    "A8_aftc",
+    "A9_rl_rta",
+    "A4_unstructured_rl",
+    "A10-no_alpha",
+    "A10-no_G",
+    "A10-no_supervisor",
+)
 
 
 def _check_clean_git_tree(*, allow_dirty: bool) -> bool:
@@ -198,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         default="val",
     )
     parser.add_argument("--cross-check-train", action="store_true")
-    parser.add_argument("--arms", nargs="+", default=list(DEFAULT_ARMS))
+    parser.add_argument("--arms", nargs="+", default=None)
     parser.add_argument("--policy-dir", type=Path, default=DEFAULT_POLICY_DIR)
     parser.add_argument("--sobol-n", type=int, default=128)
     parser.add_argument("--probe-n", type=int, default=64)
@@ -252,7 +264,12 @@ def main(argv: list[str] | None = None) -> int:
     meta_run = capture_run_metadata(config_hash=sc_sha, cwd=WORKSPACE_ROOT)
     cache = FalsificationCache(out_dir / "cache" / "episode_cache.jsonl")
 
-    targets = [_build_arm_target(a, args.policy_dir) for a in args.arms]
+    selected_arms = (
+        list(args.arms)
+        if args.arms is not None
+        else list(FINAL_TEST_FALSIFICATION_ARMS if mode == "final" else DEFAULT_ARMS)
+    )
+    targets = [_build_arm_target(a, args.policy_dir) for a in selected_arms]
     all_records: list[dict[str, Any]] = []
     searcher_rows: list[dict[str, Any]] = []
     worst_cases_all: list[dict[str, Any]] = []

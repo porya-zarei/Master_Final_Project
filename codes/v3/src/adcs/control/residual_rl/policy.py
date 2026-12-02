@@ -10,7 +10,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, runtime_checkable
 
 import numpy as np
 
@@ -159,8 +159,20 @@ class NumpyMLPWeights:
     b2: FloatArray
     w_mean: FloatArray
     b_mean: FloatArray
+    compute_dtype: Literal["float64", "float32"] = "float64"
 
     def forward_mean(self, obs: FloatArray) -> FloatArray:
+        if self.compute_dtype == "float32":
+            x = np.asarray(obs, dtype=np.float32)
+            w1 = np.asarray(self.w1, dtype=np.float32)
+            b1 = np.asarray(self.b1, dtype=np.float32)
+            w2 = np.asarray(self.w2, dtype=np.float32)
+            b2 = np.asarray(self.b2, dtype=np.float32)
+            wm = np.asarray(self.w_mean, dtype=np.float32)
+            bm = np.asarray(self.b_mean, dtype=np.float32)
+            h1 = np.maximum(np.float32(0.0), x @ w1.T + b1)
+            h2 = np.maximum(np.float32(0.0), h1 @ w2.T + b2)
+            return np.tanh(h2 @ wm.T + bm).astype(np.float64)
         h1 = np.maximum(0.0, obs @ self.w1.T + self.b1)
         h2 = np.maximum(0.0, h1 @ self.w2.T + self.b2)
         return np.tanh(h2 @ self.w_mean.T + self.b_mean)
@@ -236,3 +248,72 @@ class TorchMLPResidualPolicy:
             action_scale_nm=float(meta.get("action_scale_nm", 0.06)),
             metadata=meta,
         )
+
+
+def quantize_policy_weights(
+    policy: TorchMLPResidualPolicy,
+    mode: Literal["float64", "float32", "int8"],
+) -> TorchMLPResidualPolicy:
+    """Return a copy of `policy` with weights/arithmetic quantized for H8 sweeps."""
+    src = policy.weights
+    if mode == "float64":
+        q_weights = NumpyMLPWeights(
+            w1=np.asarray(src.w1, dtype=np.float64).copy(),
+            b1=np.asarray(src.b1, dtype=np.float64).copy(),
+            w2=np.asarray(src.w2, dtype=np.float64).copy(),
+            b2=np.asarray(src.b2, dtype=np.float64).copy(),
+            w_mean=np.asarray(src.w_mean, dtype=np.float64).copy(),
+            b_mean=np.asarray(src.b_mean, dtype=np.float64).copy(),
+            compute_dtype="float64",
+        )
+        max_q_err = 0.0
+    elif mode == "float32":
+        q_weights = NumpyMLPWeights(
+            w1=np.asarray(src.w1, dtype=np.float32).astype(np.float64),
+            b1=np.asarray(src.b1, dtype=np.float32).astype(np.float64),
+            w2=np.asarray(src.w2, dtype=np.float32).astype(np.float64),
+            b2=np.asarray(src.b2, dtype=np.float32).astype(np.float64),
+            w_mean=np.asarray(src.w_mean, dtype=np.float32).astype(np.float64),
+            b_mean=np.asarray(src.b_mean, dtype=np.float32).astype(np.float64),
+            compute_dtype="float32",
+        )
+        max_q_err = max(
+            float(np.max(np.abs(getattr(src, k) - getattr(q_weights, k))))
+            for k in ("w1", "b1", "w2", "b2", "w_mean", "b_mean")
+        )
+    elif mode == "int8":
+        quantized: dict[str, FloatArray] = {}
+        max_q_err = 0.0
+        for key in ("w1", "b1", "w2", "b2", "w_mean", "b_mean"):
+            arr = np.asarray(getattr(src, key), dtype=np.float64)
+            abs_max = float(np.max(np.abs(arr))) if arr.size else 0.0
+            if abs_max <= 1e-12:
+                deq = np.zeros_like(arr, dtype=np.float64)
+            else:
+                scale = abs_max / 127.0
+                q_int = np.clip(np.round(arr / scale), -127.0, 127.0).astype(np.int8)
+                deq = (q_int.astype(np.float32) * np.float32(scale)).astype(np.float64)
+            max_q_err = max(max_q_err, float(np.max(np.abs(arr - deq))) if arr.size else 0.0)
+            quantized[key] = deq
+        q_weights = NumpyMLPWeights(
+            w1=quantized["w1"],
+            b1=quantized["b1"],
+            w2=quantized["w2"],
+            b2=quantized["b2"],
+            w_mean=quantized["w_mean"],
+            b_mean=quantized["b_mean"],
+            compute_dtype="float32",
+        )
+    else:
+        raise ValueError(f"Unsupported policy quantization mode: {mode!r}")
+
+    meta = {
+        **policy.metadata,
+        "quantization_mode": mode,
+        "quantization_max_abs_err": float(max_q_err),
+    }
+    return TorchMLPResidualPolicy(
+        q_weights,
+        action_scale_nm=policy.action_scale_nm,
+        metadata=meta,
+    )

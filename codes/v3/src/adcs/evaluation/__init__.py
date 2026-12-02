@@ -2,8 +2,13 @@
 
 from adcs.evaluation.confirmatory import (
     compute_gmr_vs_ref,
+    compute_km_rmst,
     deduplicate_arm_aliases,
+    exact_clopper_pearson,
+    exact_mcnemar_paired,
+    holm_bonferroni_adjust,
     summarize_a7r_gmr_noise_band,
+    two_stage_cluster_bootstrap_gmr_rmst,
     validate_no_duplicate_episodes,
 )
 from adcs.evaluation.falsification import (
@@ -43,7 +48,12 @@ __all__ = [
     "TrajectoryOptResult",
     "compute_episode_metrics",
     "compute_gmr_vs_ref",
+    "compute_km_rmst",
     "deduplicate_arm_aliases",
+    "exact_clopper_pearson",
+    "exact_mcnemar_paired",
+    "holm_bonferroni_adjust",
     "summarize_a7r_gmr_noise_band",
+    "two_stage_cluster_bootstrap_gmr_rmst",
     "validate_no_duplicate_episodes",
 ]

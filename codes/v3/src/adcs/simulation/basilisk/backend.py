@@ -12,6 +12,11 @@ from typing import Any
 
 import numpy as np
 
+from adcs.actuators.models import (
+    ActuatorFaultState,
+    MagnetorquerBank,
+    ReactionWheelBank,
+)
 from adcs.interfaces.types import (
     ActuatorStatus,
     FloatArray,
@@ -137,8 +142,24 @@ class BasiliskBackend:
         _bsk_modules: dict[str, Any] | None = None,
         vizard_file: str | None = None,
         vizard_live: bool = False,
+        inertia_override_kg_m2: FloatArray | None = None,
+        residual_dipole_override_am2: FloatArray | None = None,
+        rw_time_constant_override_s: float | None = None,
+        mtq_time_constant_override_s: float | None = None,
     ) -> None:
         self.config = config
+        self._inertia = (
+            config.inertia_matrix_kg_m2.copy()
+            if inertia_override_kg_m2 is None
+            else np.asarray(inertia_override_kg_m2, dtype=np.float64).copy()
+        )
+        if self._inertia.shape != (3, 3) or not np.all(np.isfinite(self._inertia)):
+            raise ValueError("inertia_override_kg_m2 must be a finite 3x3 matrix")
+        self._residual_dipole = (
+            config.disturbances.residual_dipole_body_am2.copy()
+            if residual_dipole_override_am2 is None
+            else np.asarray(residual_dipole_override_am2, dtype=np.float64).copy()
+        )
         self.wiring_spec = build_basilisk_wiring_spec(config)
         self._vizard_file = vizard_file
         self._vizard_live = bool(vizard_live)
@@ -167,6 +188,20 @@ class BasiliskBackend:
         self._ext_disturbance_body_nm = np.zeros(3, dtype=np.float64)
         self._rw_effectiveness = np.ones(config.reaction_wheels.count, dtype=np.float64)
         self._rw_bias_nm = np.zeros(config.reaction_wheels.count, dtype=np.float64)
+        self._rw_bank = ReactionWheelBank(config.reaction_wheels)
+        if rw_time_constant_override_s is not None:
+            self._rw_bank.time_constant = float(rw_time_constant_override_s)
+        self._mtq_bank = MagnetorquerBank(config.magnetorquers)
+        if mtq_time_constant_override_s is not None:
+            self._mtq_bank.time_constant = float(mtq_time_constant_override_s)
+        self._tau_rw_state = np.zeros(config.reaction_wheels.count, dtype=np.float64)
+        self._m_mtq_state = np.zeros(config.magnetorquers.count, dtype=np.float64)
+        self._fault_state: ActuatorFaultState | None = None
+        self._last_rw_ach = np.zeros(config.reaction_wheels.count, dtype=np.float64)
+        self._last_mtq_ach = np.zeros(config.magnetorquers.count, dtype=np.float64)
+        self._last_rw_tau_sat: tuple[bool, ...] = (False,) * config.reaction_wheels.count
+        self._last_rw_h_sat: tuple[bool, ...] = (False,) * config.reaction_wheels.count
+        self._last_mtq_sat: tuple[bool, ...] = (False,) * config.magnetorquers.count
         self._time_s = 0.0
         self._last_truth: SpacecraftTruthState | None = None
 
@@ -216,6 +251,13 @@ class BasiliskBackend:
         self._ext_disturbance_body_nm = tau.copy()
         if self._ext_ft is not None:
             self._ext_ft.extTorquePntB_B = [[float(tau[0])], [float(tau[1])], [float(tau[2])]]
+
+    def set_fault_state(self, faults: ActuatorFaultState) -> None:
+        """Register instantaneous actuator fault parameters (matches FastSimulatorBackend)."""
+        self._fault_state = faults
+        eff_arr = np.asarray(faults.rw.effectiveness, dtype=np.float64)
+        self._rw_effectiveness = np.clip(eff_arr, 0.0, 1.5)
+        self._rw_bias_nm = np.asarray(faults.rw.torque_bias_nm, dtype=np.float64).copy()
 
     def set_rw_fault(
         self,
@@ -279,6 +321,18 @@ class BasiliskBackend:
         self._ext_disturbance_body_nm = np.zeros(3, dtype=np.float64)
         self._rw_effectiveness = np.ones(self.config.reaction_wheels.count, dtype=np.float64)
         self._rw_bias_nm = np.zeros(self.config.reaction_wheels.count, dtype=np.float64)
+        self._rw_bank.reset()
+        self._mtq_bank.reset()
+        self._tau_rw_state = np.zeros(self.config.reaction_wheels.count, dtype=np.float64)
+        self._m_mtq_state = np.zeros(self.config.magnetorquers.count, dtype=np.float64)
+        self._fault_state = None
+        self._last_rw_ach = np.zeros(self.config.reaction_wheels.count, dtype=np.float64)
+        self._last_mtq_ach = np.zeros(self.config.magnetorquers.count, dtype=np.float64)
+        self._last_rw_tau_sat = (False,) * self.config.reaction_wheels.count
+        self._last_rw_h_sat = tuple(
+            bool(abs(float(h)) >= self._rw_bank.h_limit - 1e-12) for h in h0
+        )
+        self._last_mtq_sat = (False,) * self.config.magnetorquers.count
 
         # Delegate construction to native Basilisk SimulationBaseClass or injected test harness
         builder = self._bsk.get("build_runtime")
@@ -325,10 +379,11 @@ class BasiliskBackend:
         sc_obj = bsk["spacecraft"].Spacecraft()
         sc_obj.ModelTag = self.config.name
         sc_obj.hub.mHub = self.config.mass_kg
+        inertia_flat = [float(x) for x in self._inertia.reshape(9)]
         sc_obj.hub.IHubPntBc_B = [
-            list(self.wiring_spec.inertia_flat_kg_m2[0:3]),
-            list(self.wiring_spec.inertia_flat_kg_m2[3:6]),
-            list(self.wiring_spec.inertia_flat_kg_m2[6:9]),
+            inertia_flat[0:3],
+            inertia_flat[3:6],
+            inertia_flat[6:9],
         ]
 
         grav_factory = bsk["simIncludeGravBody"].gravBodyFactory()
@@ -506,13 +561,26 @@ class BasiliskBackend:
         rw_speed_msg = self._rw_eff.rwSpeedOutMsg.read()
         rw_speeds = np.asarray(rw_speed_msg.wheelSpeeds[:n_rw], dtype=np.float64)
         h_w = rw_speeds * self.config.reaction_wheels.rotor_inertia_kg_m2
-        rw_tau_ach = np.clip(
-            self._rw_effectiveness * rw_cmd + self._rw_bias_nm,
-            -self.config.reaction_wheels.torque_limit_nominal_nm,
-            self.config.reaction_wheels.torque_limit_nominal_nm,
-        )
         m_lim = self.config.magnetorquers.dipole_limit_per_axis_am2
-        m_ach = np.clip(mtq_cmd, -m_lim, m_lim)
+        if self._fault_state is not None:
+            rw_tau_ach = self._last_rw_ach.copy()
+            m_ach = self._last_mtq_ach.copy()
+            rw_tau_sat = self._last_rw_tau_sat
+            mtq_sat = self._last_mtq_sat
+            rw_locked = tuple(self._fault_state.rw.locked)
+        else:
+            rw_tau_ach = np.clip(
+                self._rw_effectiveness * rw_cmd + self._rw_bias_nm,
+                -self.config.reaction_wheels.torque_limit_nominal_nm,
+                self.config.reaction_wheels.torque_limit_nominal_nm,
+            )
+            m_ach = np.clip(mtq_cmd, -m_lim, m_lim)
+            rw_tau_sat = tuple(
+                bool(abs(float(u)) > self.config.reaction_wheels.torque_limit_nominal_nm)
+                for u in rw_cmd
+            )
+            mtq_sat = tuple(bool(abs(float(m)) > m_lim) for m in mtq_cmd)
+            rw_locked = (False,) * n_rw
         mtb_out = self._mtb_eff.mtbOutMsg.read()
         tau_mtq = np.asarray(mtb_out.mtbNetTorque_B, dtype=np.float64)
         if not np.any(tau_mtq) and np.any(m_ach):
@@ -531,15 +599,13 @@ class BasiliskBackend:
             b_field_body_t=b_body,
             disturbance_torque_body_nm=self._ext_disturbance_body_nm.copy(),
             actuator_status=ActuatorStatus(
-                rw_torque_saturated=tuple(
-                    bool(abs(float(u)) > self.config.reaction_wheels.torque_limit_nominal_nm)
-                    for u in rw_cmd
-                ),
+                rw_torque_saturated=rw_tau_sat,
                 rw_momentum_saturated=tuple(
                     bool(abs(float(h)) >= self.config.reaction_wheels.effective_momentum_limit_nms)
                     for h in h_w
                 ),
-                mtq_dipole_saturated=tuple(bool(abs(float(m)) > m_lim) for m in mtq_cmd),
+                mtq_dipole_saturated=mtq_sat,
+                rw_locked=rw_locked,
             ),
         )
         truth.validate()
@@ -565,15 +631,61 @@ class BasiliskBackend:
             self._last_truth = self._extract_truth_from_runtime(rw_cmd, mtq_cmd)
             return PlantStepOutput(truth=self._last_truth, info={"backend": "basilisk_mock"})
 
+        if self._fault_state is not None:
+            f_state = self._fault_state
+            h_curr = (
+                self._last_truth.wheel_momentum_nms
+                if self._last_truth is not None
+                else np.zeros(self.config.reaction_wheels.count, dtype=np.float64)
+            )
+            rw_delayed = self._rw_bank.apply_command_delay(rw_cmd, f_state.rw)
+            rw_target, rw_tau_sat = self._rw_bank.compute_motor_target(rw_delayed, f_state.rw)
+            if self._rw_bank.time_constant > 1e-9:
+                alpha_rw = 1.0 - float(np.exp(-period / self._rw_bank.time_constant))
+                delta_rw = alpha_rw * (rw_target - self._tau_rw_state)
+                self._tau_rw_state = self._tau_rw_state + delta_rw
+            else:
+                self._tau_rw_state = rw_target.copy()
+            rw_effective_cmd, rw_h_sat = self._rw_bank.apply_bearing_friction_and_wall(
+                self._tau_rw_state, h_curr, f_state.rw
+            )
+
+            mtq_delayed = self._mtq_bank.apply_command_delay(mtq_cmd, f_state.mtq)
+            mtq_target, mtq_sat = self._mtq_bank.compute_effective_dipole(mtq_delayed, f_state.mtq)
+            if self._mtq_bank.time_constant > 1e-9:
+                alpha_m = 1.0 - float(np.exp(-period / self._mtq_bank.time_constant))
+                self._m_mtq_state = self._m_mtq_state + alpha_m * (mtq_target - self._m_mtq_state)
+            else:
+                self._m_mtq_state = mtq_target.copy()
+            mtq_effective_cmd = self._m_mtq_state.copy()
+
+            b_body = (
+                self._last_truth.b_field_body_t
+                if self._last_truth is not None
+                else np.zeros(3, dtype=np.float64)
+            )
+            tau_dist = f_state.extra_disturbance_body_nm.copy()
+            if np.any(self._residual_dipole != 0.0):
+                tau_dist = tau_dist + np.cross(self._residual_dipole, b_body)
+            self.set_external_disturbance_body_nm(tau_dist)
+
+            self._last_rw_ach = rw_effective_cmd.copy()
+            self._last_mtq_ach = mtq_effective_cmd.copy()
+            self._last_rw_tau_sat = rw_tau_sat
+            self._last_rw_h_sat = rw_h_sat
+            self._last_mtq_sat = mtq_sat
+        else:
+            rw_effective_cmd = self._rw_effectiveness * rw_cmd + self._rw_bias_nm
+            mtq_effective_cmd = mtq_cmd
+
         # Note sign convention: Basilisk motorTorque u_s accelerates rotor (+dh/dt),
         # whereas our rw_torque_cmd_nm is body reaction torque (-dh/dt).
-        rw_effective_cmd = self._rw_effectiveness * rw_cmd + self._rw_bias_nm
         payload = self._bsk["messaging"].ArrayMotorTorqueMsgPayload()
         payload.motorTorque = (-rw_effective_cmd).tolist()
         self._rw_cmd_msg.write(payload)
 
         mtb_payload = self._bsk["messaging"].MTBCmdMsgPayload()
-        mtb_payload.mtbDipoleCmds = mtq_cmd.tolist()
+        mtb_payload.mtbDipoleCmds = mtq_effective_cmd.tolist()
         self._mtq_cmd_msg.write(mtb_payload)
 
         self._time_s += period

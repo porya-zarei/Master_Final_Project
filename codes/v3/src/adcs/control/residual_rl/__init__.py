@@ -8,6 +8,7 @@ from adcs.control.residual_rl.policy import (
     ResidualPolicyProtocol,
     TorchMLPResidualPolicy,
     ZeroResidualPolicy,
+    quantize_policy_weights,
 )
 
 __all__ = [
@@ -19,4 +20,5 @@ __all__ = [
     "ResidualPolicyProtocol",
     "TorchMLPResidualPolicy",
     "ZeroResidualPolicy",
+    "quantize_policy_weights",
 ]

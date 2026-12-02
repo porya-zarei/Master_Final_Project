@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import time
+from collections import deque
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
@@ -25,6 +26,9 @@ from adcs.simulation.fast import FastSimulatorBackend
 from adcs.utils.config import SpacecraftConfig
 from adcs.utils.quaternion import quat_from_axis_angle, quat_multiply
 from adcs.utils.seeding import EpisodeSeedBundle, SeedManager
+
+if TYPE_CHECKING:
+    from adcs.simulation.basilisk import BasiliskBackend
 
 
 @dataclass(frozen=True)
@@ -97,6 +101,9 @@ class EpisodeRunner:
         compute_feasibility_oracle: bool = True,
         oracle_report: FeasibilityReport | None = None,
         capability_config: CapabilityEstimatorConfig | None = None,
+        backend: Literal["fast", "basilisk"] = "fast",
+        control_delay_steps: int = 0,
+        rw_lag_scale_mult: float = 1.0,
     ) -> EpisodeLog:
         """Execute one deterministic episode on paired `seed` and compute full metrics."""
         keep_trace = record_trace or (log_level in ("diagnostic", "full"))
@@ -109,14 +116,31 @@ class EpisodeRunner:
 
         # Build plant with scenario-specific physical parameters (S7 inertia/dipole/lag mismatch)
         inertia_true = self.sc_cfg.inertia_matrix_kg_m2 * np.diag(scenario.inertia_scale_xyz)
-        sim = FastSimulatorBackend(
-            self.sc_cfg,
-            inertia_override_kg_m2=inertia_true,
-            residual_dipole_override_am2=np.asarray(scenario.residual_dipole_am2, dtype=float),
-            rw_time_constant_override_s=(
-                self.sc_cfg.reaction_wheels.time_constant_s * scenario.rw_time_constant_scale
-            ),
+        res_dipole = np.asarray(scenario.residual_dipole_am2, dtype=float)
+        rw_tc_s = (
+            self.sc_cfg.reaction_wheels.time_constant_s
+            * scenario.rw_time_constant_scale
+            * float(rw_lag_scale_mult)
         )
+        sim: FastSimulatorBackend | BasiliskBackend
+        if backend == "fast":
+            sim = FastSimulatorBackend(
+                self.sc_cfg,
+                inertia_override_kg_m2=inertia_true,
+                residual_dipole_override_am2=res_dipole,
+                rw_time_constant_override_s=rw_tc_s,
+            )
+        elif backend == "basilisk":
+            from adcs.simulation.basilisk import BasiliskBackend
+
+            sim = BasiliskBackend(
+                self.sc_cfg,
+                inertia_override_kg_m2=inertia_true,
+                residual_dipole_override_am2=res_dipole,
+                rw_time_constant_override_s=rw_tc_s,
+            )
+        else:
+            raise ValueError(f"Unsupported simulator backend: {backend!r}")
         ref_gen = NadirReferenceGenerator()
         sensors = SensorSuite(self.sensor_cfg, n_rw=self.sc_cfg.reaction_wheels.count)
         mekf = MultiplicativeEKF(self.mekf_config)
@@ -189,6 +213,14 @@ class EpisodeRunner:
         last_cmd: ActuatorCommand | None = None
         min_oracle_rank = 3
         oracle_zero_margin_steps = 0
+        delay_steps = max(0, int(control_delay_steps))
+        cmd_delay_q: deque[tuple[np.ndarray, np.ndarray]] = deque(
+            (
+                np.zeros(self.sc_cfg.reaction_wheels.count, dtype=np.float64),
+                np.zeros(self.sc_cfg.magnetorquers.count, dtype=np.float64),
+            )
+            for _ in range(delay_steps)
+        )
 
         for k in range(n_steps):
             act_faults, sens_faults = injector.evaluate(truth.time_s)
@@ -233,11 +265,19 @@ class EpisodeRunner:
             cycle_ms[k] = (time.perf_counter() - t_start) * 1000.0
             last_cmd = ctrl_out.command
 
-            truth = sim.step(
-                ctrl_out.command.rw_torque_cmd_nm,
-                ctrl_out.command.mtq_dipole_cmd_am2,
-                dt_s=dt,
-            ).truth
+            if delay_steps > 0:
+                cmd_delay_q.append(
+                    (
+                        ctrl_out.command.rw_torque_cmd_nm.copy(),
+                        ctrl_out.command.mtq_dipole_cmd_am2.copy(),
+                    )
+                )
+                rw_to_plant, mtq_to_plant = cmd_delay_q.popleft()
+            else:
+                rw_to_plant = ctrl_out.command.rw_torque_cmd_nm
+                mtq_to_plant = ctrl_out.command.mtq_dipole_cmd_am2
+
+            truth = sim.step(rw_to_plant, mtq_to_plant, dt_s=dt).truth
 
             ref_next = ref_gen.compute(truth.time_s, truth.position_eci_m, truth.velocity_eci_m_s)
             true_err = compute_attitude_error(truth.q_ib, truth.omega_body_rad_s, ref_next)

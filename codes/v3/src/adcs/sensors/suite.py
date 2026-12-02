@@ -8,7 +8,13 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from adcs.interfaces.types import FloatArray, SensorMeasurement, SpacecraftTruthState
-from adcs.utils.quaternion import quat_from_rotvec, quat_multiply, quat_normalize
+from adcs.utils.quaternion import (
+    quat_canonicalize,
+    quat_error_rotvec,
+    quat_from_rotvec,
+    quat_multiply,
+    quat_normalize,
+)
 from adcs.utils.seeding import SeedManager
 
 
@@ -23,6 +29,19 @@ class SensorSuiteConfig:
     star_tracker_rate_divider: int = 1  # Update every N control steps
     mag_noise_std_t: float = 3.0e-7  # 300 nT 1-sigma
     rw_speed_noise_std_rad_s: float = 0.05  # ~0.5 rpm tachometer noise
+    # Optional H8 software-in-the-loop deployment sensitivity parameters (0.0 = disabled)
+    star_tracker_quant_lsb_rad: float = 0.0
+    gyro_quant_lsb_rad_s: float = 0.0
+    rw_speed_quant_lsb_rad_s: float = 0.0
+    mag_quant_lsb_t: float = 0.0
+    star_tracker_static_bias_rad: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    gyro_static_bias_rad_s: tuple[float, float, float] = (0.0, 0.0, 0.0)
+
+
+def _quantize_uniform(val: FloatArray, lsb: float) -> FloatArray:
+    if lsb <= 0.0:
+        return val
+    return np.round(val / lsb) * lsb
 
 
 @dataclass
@@ -107,21 +126,26 @@ class SensorSuite:
             gyro_noise = self._rng.normal(
                 0.0, self.cfg.gyro_noise_std_rad_s * f.gyro_noise_mult, size=3
             )
+            gyro_static = np.asarray(self.cfg.gyro_static_bias_rad_s, dtype=np.float64)
             gyro_meas = (
                 f.gyro_scale_factor * truth.omega_body_rad_s
                 + self._gyro_bias
                 + f.gyro_extra_bias_rad_s
+                + gyro_static
                 + gyro_noise
             )
+            gyro_meas = _quantize_uniform(gyro_meas, self.cfg.gyro_quant_lsb_rad_s)
             gyro_valid = True
 
         # 2. Star tracker: attitude + noise + bias + delay + dropout/invalid glitch
         st_noise_vec = self._rng.normal(
             0.0, self.cfg.star_tracker_noise_std_rad * f.star_tracker_noise_mult, size=3
         )
+        st_static = np.asarray(self.cfg.star_tracker_static_bias_rad, dtype=np.float64)
         q_st_now = quat_normalize(
             quat_multiply(
-                truth.q_ib, quat_from_rotvec(st_noise_vec + f.star_tracker_bias_rotvec_rad)
+                truth.q_ib,
+                quat_from_rotvec(st_noise_vec + f.star_tracker_bias_rotvec_rad + st_static),
             )
         )
         self._st_queue.append((truth.time_s, q_st_now))
@@ -143,6 +167,12 @@ class SensorSuite:
             st_age = 0.0
         else:
             t_meas, st_q = self._st_queue[0]
+            if self.cfg.star_tracker_quant_lsb_rad > 0.0:
+                rv_q = _quantize_uniform(
+                    quat_error_rotvec(quat_canonicalize(st_q)),
+                    self.cfg.star_tracker_quant_lsb_rad,
+                )
+                st_q = quat_normalize(quat_from_rotvec(rv_q))
             st_valid = True
             self._last_st_q = st_q.copy()
             self._last_valid_st_time = t_meas
@@ -154,7 +184,10 @@ class SensorSuite:
             mag_valid = False
         else:
             mag_noise = self._rng.normal(0.0, self.cfg.mag_noise_std_t * f.mag_noise_mult, size=3)
-            mag_meas = truth.b_field_body_t + f.mag_bias_t + mag_noise
+            mag_meas = _quantize_uniform(
+                truth.b_field_body_t + f.mag_bias_t + mag_noise,
+                self.cfg.mag_quant_lsb_t,
+            )
             mag_valid = True
 
         # 4. RW tachometers
@@ -169,7 +202,10 @@ class SensorSuite:
         rw_drop = (
             (False,) * self.n_rw if f.rw_speed_dropout is None else f.rw_speed_dropout
         )
-        rw_meas = truth.wheel_speed_rad_s + rw_bias + rw_noise
+        rw_meas = _quantize_uniform(
+            truth.wheel_speed_rad_s + rw_bias + rw_noise,
+            self.cfg.rw_speed_quant_lsb_rad_s,
+        )
         rw_valid = tuple(not d for d in rw_drop)
         for i, d in enumerate(rw_drop):
             if d:
