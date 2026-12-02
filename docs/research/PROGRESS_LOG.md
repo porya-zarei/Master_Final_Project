@@ -4,6 +4,14 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-02 — `E-41` (`V3-P9`) Basilisk `2.12.2` Sim-to-Sim, `H8` Sweeps & `V3-P10` Pre-Freeze Package (`HITL #4` Ready)
+
+- **Separate `codes/v3/.venv_bsk` & `E-41` Sim-to-Sim (`735158d`)**: Created isolated `codes/v3/.venv_bsk` (`bsk==2.12.2`, `0` writes to `codes/v2/`). Executed `1,224` paired `FastRK4` vs `Basilisk 2.12.2` episodes (`612` pairs across `6` frozen candidates on `n = 36` `val/dev` panel incl. `dev_worst_6`): **`0/612` Fast LoC & `0/612` Basilisk LoC (`100.0%` concordance)**, with `A10_ccr_v3` `GMR_reg = 0.9948×` (`0.0404°` vs `0.0405°` med, `1.0782×` max) and `dev_worst_6` `0/48` LoC (`0.9961×`, incl. `val_combined_be132966b587`).
+- **`H8` Sensitivity Sweeps & Host Timing (`6,120` eps, `C-15`)**: `A10_ccr_v3` preserves `0/288` LoC across `0.5×–3.0×` RW lag (`0.9887–0.9955×`), `200 ms` delay (`0.9736×`), `16/12/10-bit` sensor quantisation (`0.9992–1.0539×`), `1–3 mrad/s` gyro bias (`0.9993–0.9996×`), linear ST bias tracking, and `float32/int8` weights (`1.0000×`/`0.9996×`), while `400 ms` delay degrades shared LQR/ESO phase margin (`12.5%` LoC `A10`, `11.1%` `A3`/`A7Z`). Desktop-Python host timing: `1.891 ms` mean / `3.293 ms` p99 (`1.65%` of `200 ms`). See [`V3_PHASE_9_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_9_REPORT.md).
+- **`V3-P10` Pre-Freeze Package (`AMEND-09`, `D-28`, `D-30`)**: Enacted all pre-freeze additions (final 9-arm falsification list, degenerate `A10-geom_G` label, explicit `H3`/`H7` margins + MEKF `0.0158°` floor, Item 5 synthetic statistical tests, Item 6 `test_ID 100%` / `test_OOD 96%` oracle yield confirmation, Item 7 `A6`/`E-37` HP provenance) with ZERO edits to `H1–H8` or margins; sealed [`P10_SEALED_MANIFEST.json`](../../codes/v3/docs/p10_prep/P10_SEALED_MANIFEST.json) & [`P10_FREEZE_CHECKLIST.md`](../../codes/v3/docs/p10_prep/P10_FREEZE_CHECKLIST.md), stopping cleanly at **`HITL #4`**.
+
+---
+
 ## 2026-12-02 — `E-40` Post-Kulhavý Retrain, Fresh `val` Selection (`A10a_clean_obs`) & Freeze Proposal (`VALID (DEV)`)
 
 - **Run & `Go-B` Reuse (`419429d`)**: Verified `A6_rl_oracle_gate` bit-identity (`test_a6_kulhavy_independence.py`), logged `Q-16` dual-rate estimator future work and `> 12 h` waiver in `D-29`/`AMEND-08`, and executed `E-40` (`72` retrained `200k` jobs + `8` SHA-verified reused `E-38` `A6` checkpoints, `45,491.4 s` resumed wall, `15,960` fresh `val` episodes on unused seeds `8090..8443`, `git_dirty: false`). Mirrored `E040_p8_kulhavy_retrain_and_fresh_val` into `codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val` (`330` files, `30.91 MiB`, `0` `.pt` in repo; all `80` dual `.npz`/`.pt` SHA-256 hashes verified).

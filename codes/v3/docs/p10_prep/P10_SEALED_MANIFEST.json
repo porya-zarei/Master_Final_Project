@@ -1,0 +1,1345 @@
+{
+  "schema_version": "1.0.0",
+  "phase": "V3-P10",
+  "status": "SEALED_PRE_TAG_READY_FOR_HITL_4",
+  "freeze_tag": "v3-protocol-freeze",
+  "candidate_set_id": "cand_v3_e40_a10a_kulhavy",
+  "allowed_regions": [
+    "test_ID",
+    "test_OOD",
+    "stress"
+  ],
+  "reserve_amendment_id": "",
+  "amendment_id": "AMEND-09",
+  "decision_ids": [
+    "D-28",
+    "D-29",
+    "D-30"
+  ],
+  "kulhavy_directional_forgetting": true,
+  "a6_reuse_mode": "Go-B_reused_from_E038",
+  "selected_a10_variant": "A10a_clean_obs",
+  "selected_a10_hp_id": "hp4_low_entropy_utd",
+  "selected_a10_obs_mode": "clean",
+  "total_dual_verified_policies": 80,
+  "a10_selection_decision": {
+    "selected_arm": "A10a_clean_obs",
+    "unselected_arm": "A10b_asym_critic",
+    "selected_obs_mode": "clean",
+    "deciding_step": "step_2_pointing_gmr_reg",
+    "A10a_clean_obs": {
+      "p_loc_pct": 0.0,
+      "cluster_any_loc": 0,
+      "n_unique_samples": 120,
+      "gmr_reg": 0.939629649438081,
+      "seed_mean_log_r": {
+        "90001": -0.05403380497399864,
+        "90002": -0.06533143874498368,
+        "90003": -0.05855957356191955,
+        "90004": -0.061352312867541975,
+        "90005": -0.0661276008182428,
+        "90006": -0.059698996967922836,
+        "90007": -0.06974170630817202,
+        "90008": -0.06799377824189608
+      },
+      "seed_var_log_r": 2.8451289174049255e-05
+    },
+    "A10b_asym_critic": {
+      "p_loc_pct": 0.0,
+      "cluster_any_loc": 0,
+      "n_unique_samples": 120,
+      "gmr_reg": 0.9673206489743874,
+      "seed_mean_log_r": {
+        "90001": -0.04474474222179153,
+        "90002": -0.024868165317348714,
+        "90003": -0.04269749815924518,
+        "90004": -0.03308113478662922,
+        "90005": -0.02232151285336341,
+        "90006": -0.03907728406683964,
+        "90007": -0.04311536859277877,
+        "90008": -0.02952195299975805
+      },
+      "seed_var_log_r": 7.624901969560093e-05
+    },
+    "loc_diff_pp": 0.0,
+    "cluster_any_loc_diff": 0,
+    "gmr_diff": 0.027690999536306382,
+    "seed_var_ratio": 0.37313645850965227,
+    "selected_hp_id": "hp4_low_entropy_utd"
+  },
+  "freeze_manifest_hashes": {
+    "codes/v3/RESEARCH_PROTOCOL_V3.md": "940804edf4ca8314fc984c97c9868f5bc06587e84acc264910c6c4bafa9922ad",
+    "codes/v3/PROTOCOL_AMENDMENTS.md": "d126ce43d8fe2a9cb90119518f77e84ac61c536ccc62369ac78f5a10e9281a5b",
+    "codes/v3/spacecraft_config.yaml": "712d3eb7739aa2492af434ddbf3a161ec298be3e9796be75d2f1981b9b72f496",
+    "codes/v3/scripts/analyze_v3_confirmatory.py": "b55bd9d843120275f00164fddee70fe6b7886104b1e1b925f76782660052cd51",
+    "codes/v3/scripts/run_falsification.py": "527ef47faaa69f7bbbaf6fdacf5d26815b0324aa0514f84986ef8694b0f905df",
+    "codes/v3/src/adcs/faults/space.py": "a1c7ca2ccc380f219938be5452aaa83bd2375053d421a9ae013d68e19f687d86",
+    "codes/v3/src/adcs/evaluation/feasibility.py": "e36bf27cfabe2c8f1ef3d214046ceb9464fbd7f28e7d48058b1d9be97ad4a80f",
+    "codes/v3/src/adcs/evaluation/metrics.py": "25196b3c8ea26fa2c71d42b2fc0f2e270bb353ea0cdabadae25270bd12a88a4d",
+    "codes/v3/src/adcs/evaluation/confirmatory.py": "09bdbd366f3724fd2b0b613cf7cd0a3f0f2e1a71ab3c28cdbd032e64497a072d",
+    "codes/v3/src/adcs/estimation/capability.py": "364ade0efa54a6ea35fc6b65143c301ad8a92e8a0e64f505a0d3f34e3cf2a6dc"
+  },
+  "candidates_source": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/candidate_freeze_proposal.json",
+  "candidates": {
+    "A10_ccr_v3": {
+      "classification": "primary_proposed",
+      "selected_variant": "A10a_clean_obs",
+      "hp_id": "hp4_low_entropy_utd",
+      "obs_mode": "clean",
+      "eps_g_nm": 0.015,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10a_clean_obs/seed_90001/policy_weights.npz",
+          "weights_sha256": "06dbd56fc29690e4b42c0f52fa5601171839e55f320b5e9a3c8ed26d010bb907",
+          "npz_file_sha256": "b0d48c6d20d5a37a184b70c62dd4121b54fadb2f269b093343a4f89fd1448470",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10a_clean_obs\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "c10190c723db9d51fe99421b827d2c3ee02e806eb5f56f89a379cae7a8d2e402"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10a_clean_obs/seed_90002/policy_weights.npz",
+          "weights_sha256": "1847a1c9c50c31817437e0f3a473c3fad1dc97ad61bb72f2093b6531e9f065af",
+          "npz_file_sha256": "63f75bb197d81defff77405e9e47867d514778434cab8816863717208755db14",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10a_clean_obs\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "68ba16645b3e2f2e7ae694997535d6286a0cacc02947738080465e3684213c61"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10a_clean_obs/seed_90003/policy_weights.npz",
+          "weights_sha256": "c6b35ae2c3487a98d2b856e5765e5e2b88e313d940f27196a441a57ee9edd56a",
+          "npz_file_sha256": "a630f731634a45bd95e873f3366a58f68331b358fbbf87e6b57af3044f8f6a06",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10a_clean_obs\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "24e88022c754a3f733a96b2f54f486ab4b03eb585e6765bb60e1423d3911991d"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10a_clean_obs/seed_90004/policy_weights.npz",
+          "weights_sha256": "4e21e1e1d5278ab3e980916108b377a4679e3e60c5ba0313e171e8a52bf6ab45",
+          "npz_file_sha256": "b7d3e11f35f1b0e5d0e525cc6341702254eec8bd21b01b4420c09dbef07b02fa",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10a_clean_obs\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "6caf006cd227b3a636dea75231747cd368a7345252fde81d669df684e985a9dc"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10a_clean_obs/seed_90005/policy_weights.npz",
+          "weights_sha256": "7102b30c3608320ec17a5ebb711cf51374e13fb53c326264298bf1b02eee05ec",
+          "npz_file_sha256": "ccb572a3799e1f7224022777b28ec435b6d5bcf760bd7c54b711ae41e837e00b",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10a_clean_obs\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "6a6c993df18559719e7da3e026330b7138623299ecbf24b6642e9d44c9ab7c69"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10a_clean_obs/seed_90006/policy_weights.npz",
+          "weights_sha256": "834fbbda9785bcd7fe8ee00a150216984f0c1c1435b9f8f9d367e837f19a741a",
+          "npz_file_sha256": "0e2b827f1f7dd5bd24585f2abc6b7f562d3328cc833df5e9226f0b342c04a0b4",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10a_clean_obs\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "c575fbb7a3d8b271ca8c309995e0d5a3da6c0047b62f8ec454c8348e32b8f285"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10a_clean_obs/seed_90007/policy_weights.npz",
+          "weights_sha256": "296aabdc7bcad274013c64a1db0f9b9b9a56fedb22c7700dc90ba755bf247fe5",
+          "npz_file_sha256": "72a1db6e4565b9c12c58ad9e9e5856c66d4a553359b76c4e1610625c52ed228e",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10a_clean_obs\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "0d85ffd967968cb2675f02eeeda30af2a2f025566ad3044b898a3097553ae816"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10a_clean_obs/seed_90008/policy_weights.npz",
+          "weights_sha256": "41619c31dd8b37b1019797e335dcec443efd5891f0e906f4423be35fef50fe47",
+          "npz_file_sha256": "cc905661bee49f3a267fb93b2b8dda3a66da261b3a60f3db4f4d6756235999c3",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10a_clean_obs\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "6302b91a4383f168603c94509f4255c0758ae1ce05e52825234f2b9f1683c6c9"
+        }
+      ]
+    },
+    "A10b_asym_critic": {
+      "canonical_arm_id": "A10b_asym_critic",
+      "classification": "appendix_unselected_variant",
+      "hp_id": "hp0_base",
+      "obs_mode": "asymmetric",
+      "eps_g_nm": 0.015,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp0_base",
+          "obs_mode": "asymmetric",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10b_asym_critic/seed_90001/policy_weights.npz",
+          "weights_sha256": "13fbde8e4d897260f6ed29679341a6363885f151d660d3b59d62f59543578f46",
+          "npz_file_sha256": "4be9bc9b5b413f32d0257636178628ce94dcaa3c2db5c7b3dcf8c8c2e5b81301",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "9f1ec4782671874014589ea3bbc456ae3d95b47dffc28344451faa70403030e5"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp0_base",
+          "obs_mode": "asymmetric",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10b_asym_critic/seed_90002/policy_weights.npz",
+          "weights_sha256": "b4a29480000169f2141fe88ccdee5ccc774caf432e5d753c6360b730d7876963",
+          "npz_file_sha256": "e5a79d6412d54ded25f071ddb9a6e006d74910608564f6601ebb77cdc3d558fd",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "e9660434df71f4189f2bca18aba613f5bcc0e6ecfca276318ddf016b4b5dfff0"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp0_base",
+          "obs_mode": "asymmetric",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10b_asym_critic/seed_90003/policy_weights.npz",
+          "weights_sha256": "8604bd53305254c88af2d3f47636acb7c9e34656119f485f7edbbc47f44d2b9d",
+          "npz_file_sha256": "85dc43b0f44a7c850a8a7f2fb39d32f809f89f1aa72164989a0e78820ce5397f",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "fd5438be5618a0505d357c01c69fb6f5b2be69710835b89da5095abcf0f02f5f"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp0_base",
+          "obs_mode": "asymmetric",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10b_asym_critic/seed_90004/policy_weights.npz",
+          "weights_sha256": "e6852795a65a0d441d7e1563ddb4d74496ad6bd11df3b93b6ce29bba4f77e32b",
+          "npz_file_sha256": "306bc402b517c4c0843665415e63821cbb1976bc135dbbdf64a62fb62d8b8c88",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "73913e77fe931f6f74da28d8fc52d61fb54fc1d54439e8d666b9aaa6be6a602f"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp0_base",
+          "obs_mode": "asymmetric",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10b_asym_critic/seed_90005/policy_weights.npz",
+          "weights_sha256": "1f2a3a668dd636097fe4ab4170488b1194893df9f5353bb47a51342fcd7ccb80",
+          "npz_file_sha256": "faa51d4fe584f849d08eaede87ede4f87883fa01cf4f2c8dfb3e0b07abfea033",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "02085ed28bf3dd5d23bd08d44784ecf1ed0600bb28d9c26525c2ad5b78f0fafc"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp0_base",
+          "obs_mode": "asymmetric",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10b_asym_critic/seed_90006/policy_weights.npz",
+          "weights_sha256": "545ece40ec351c316986c25f9e266bccf5a1642b1cea5150ae766b16d13101a0",
+          "npz_file_sha256": "cb4fff909289e3a4be912df6d1edb343ffe6debf4e515ee89de9f75b295588c3",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "48cc18e998849deb465e791a242e5ad9b170b54ec2c82892aef2a043713da60d"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp0_base",
+          "obs_mode": "asymmetric",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10b_asym_critic/seed_90007/policy_weights.npz",
+          "weights_sha256": "f1c336c8a4cbeef821e8e0e82be300143c51a9e0f9c3cb0d418100efd9fdcf4c",
+          "npz_file_sha256": "d394faa12100098f09fe8c36ef883a8cc5fea1efb1c3d91765dce7d5c7d71052",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "ce0efa7b6b1172c3218d0f8d21b6a4d61ffb380c2af92cd54cf1eaf66d24cab5"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp0_base",
+          "obs_mode": "asymmetric",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10b_asym_critic/seed_90008/policy_weights.npz",
+          "weights_sha256": "0292b98b1c1001faa289ef12ec433f9f65f209f904700eba20d51e712eeed181",
+          "npz_file_sha256": "0631238665ff440df21377d0855c7ebb21c9707011b052df4eb92c617e85004a",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10b_asym_critic\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "c5713208ca566b9c7c656f9aa5707a914f5890009e7a32dc341a3127ae40f615"
+        }
+      ]
+    },
+    "A4_unstructured_rl": {
+      "classification": "primary_baseline",
+      "hp_id": "hp1_low_lr",
+      "obs_mode": "noisy",
+      "eps_g_nm": 0.015,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl/seed_90001/policy_weights.npz",
+          "weights_sha256": "109ccfc6bb886690946042bb3166403a2a52070c55eb1e362f7dc98bccb579de",
+          "npz_file_sha256": "9e5af79027888028484467b28e3caf97b039078151fbd08e6848c99ae7d0d619",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "7e2a453c0ded2b0f640c2806b9d6c5b142fbe23f600da656c330e65d5efda7b0"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl/seed_90002/policy_weights.npz",
+          "weights_sha256": "c50638c7e76ed5f823e3272f4642bdec752cdcac480ad251c21b31a864796848",
+          "npz_file_sha256": "96096ec9661e24304e246cc412a8903ec91e07f050b4ac66172db2255d6b09d1",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "8e6aa47843b6e50e46a1822c0120584b26a75a3983ffd178e013e63785a7b93e"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl/seed_90003/policy_weights.npz",
+          "weights_sha256": "6b7ffa19071e36155e317f8315e14659d02f00bec50defa2f34d940faf74b129",
+          "npz_file_sha256": "2ec9bed40437eca55858546d24e04e72a4dcd6ab6907071149c891a33f6b7f55",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "c413e05e33170d4ee31211cfd31685e30de1bff931910fdbd9f609e3ce864cc4"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl/seed_90004/policy_weights.npz",
+          "weights_sha256": "dede644fd4f62ccd1070362b8066c462c9d0f32580d0c85bd154d7f2d9bf16a8",
+          "npz_file_sha256": "4dd9a51e85dc383a9bf8a7f59b2f39f14fb6f9f3faaa21bdf780b487d8700544",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "080a5d20ebd79b401770325546360de0ac2e073b8088000eb2302c76cd9e0228"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl/seed_90005/policy_weights.npz",
+          "weights_sha256": "87fe6581d4382f820894a5b854ee83c56e60095e4312c4f18e7fa17665b6cc37",
+          "npz_file_sha256": "aa7ce8a423541c52484d093cd1b01f3aff39ced98a11898820b294eeb0fb7ef2",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "7bdb8e8a4a328ce017afcc0d946c317f3f6fafdfd637938694ac386490517254"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl/seed_90006/policy_weights.npz",
+          "weights_sha256": "9a07cfff589df93fd8db8b650b130e42b2e38fcc79bbe6ec63617dec8aa57e86",
+          "npz_file_sha256": "66c6f453f8ddabeb663210559872994f66e337a4e6ad4c95b364ea7d302725d6",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "a66dc010c50829a772242583407d035e31c36ae66d458f1c91ea2cbd9d96fb9b"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl/seed_90007/policy_weights.npz",
+          "weights_sha256": "96452eec23029c6e768c13d42fbf899cc94edc458c51b5cd0fd782ed8586dee1",
+          "npz_file_sha256": "606a924571172eaed46a3ea0ab02febe87b3b44f99d2417955ee60d733c9971c",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "4fb004a05e7a37748f4d4276c643d7be7fb26c87af7a7dd348036b7acfcbb269"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl/seed_90008/policy_weights.npz",
+          "weights_sha256": "db9a9c6f7b68d95ca8a94191a58a2da7667076281c807de2d738bda765ac3495",
+          "npz_file_sha256": "1a0aaa478b83a6d04fcafce5114554a719cfa17d995d23034ec167056b9f6582",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "6bdfbef14997f059efb71598d11787af612e9d6bfaaf250d837bebf7f0995bbc"
+        }
+      ]
+    },
+    "A4_unstructured_rl_eps0.06": {
+      "classification": "labelled_secondary",
+      "hp_id": "hp1_low_lr",
+      "obs_mode": "noisy",
+      "eps_g_nm": 0.06,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.06,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl_eps0.06/seed_90001/policy_weights.npz",
+          "weights_sha256": "63cd3e431bda1061f2a4acd799f6e58452229633e405d0a1c274e5a1a4ce14fb",
+          "npz_file_sha256": "b148ed78660ec2ecc64d095bcc6406801463282dbfbe6133203540553b8e723e",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "621f029dc61acaf3ba5ccc6d5962b55a650e0f0b07080a1a9c950eea4aa8bfd1"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.06,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl_eps0.06/seed_90002/policy_weights.npz",
+          "weights_sha256": "ba9417dcd48a3d4eb7d5991de108fe4d990f8d37e9a5d39da98797d81d291756",
+          "npz_file_sha256": "b0432ca8242c9a5211954db9be875dc878ead87ec6099804cba7daf1dae48897",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "8c36b284e532f23ea908cfe7356c4134c5ec04a80bcdc90e2be4bda88527a0cf"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.06,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl_eps0.06/seed_90003/policy_weights.npz",
+          "weights_sha256": "ab2329e86e72d4205b1c73107beba8d4607c08b45d8263f6d1b1af63bb85fb89",
+          "npz_file_sha256": "2920551df3011a35179e4b7535fcc9a0337a13517ec25264a9b25cdcbe3032a4",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "8510d707429211e10374259dfb7585ec2aac2d2a0659319f72093fedb539b5fb"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.06,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl_eps0.06/seed_90004/policy_weights.npz",
+          "weights_sha256": "2470342e4efea4141659c7a957da00f22bc433720ac797f64d7b0f48fc9ca64c",
+          "npz_file_sha256": "df11fb9452e08d4630c386a601df73e915dbac2c8b7f116261b6bf3f7aa8ead3",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "75645e2e78dcc80c90231c73793064ab2e4889185a903121c12facd0c6f790f1"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.06,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl_eps0.06/seed_90005/policy_weights.npz",
+          "weights_sha256": "b05f2749b105e6755bc56620ce66c8a50827ce3d858044d8904e189dad2d3687",
+          "npz_file_sha256": "f6c1ed6ad40a05104fdccaf44753057bb2f82ff4bb626b5934af5098019592ff",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "a3224cca917b5aece26b0a0a2e0c578a8bb5c31636aca5f2d91153274caf9b96"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.06,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl_eps0.06/seed_90006/policy_weights.npz",
+          "weights_sha256": "54721b2bf37ce747eb330377412b70513249bb783e1c5859b6428c4a9e529ce6",
+          "npz_file_sha256": "3a52572d5763901eaadb86dad6e4ac63568060dcd9499ac3b68b646e79844232",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "af99f23bb1de2de83a13d09baa709be88c02072266d0005cecd5acabdea39ffd"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.06,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl_eps0.06/seed_90007/policy_weights.npz",
+          "weights_sha256": "65657457497cfe276603a202b0d17717e60e2d2052e55751257d7445164fd8da",
+          "npz_file_sha256": "2443db3f2890ef6119ca3e8312dc21dbcd3210174749c975f820cee0639c5dfc",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "fc1acdd6ee2b3dabd878885e17a0a14f50f5857ffa15a38ce914918c555600ac"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.06,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A4_unstructured_rl_eps0.06/seed_90008/policy_weights.npz",
+          "weights_sha256": "17a21237076c18d96e33b01e01f70c6b10c7772f00d7f5c57c7969c0905a69e4",
+          "npz_file_sha256": "913d84e14e53fd480dcf4bbc2512d4992a9fe94c60d4754e51e89c264da1a1eb",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A4_unstructured_rl_eps0.06\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "75d637383be7017a30ef533f2e6ac8d5d6852f2fdd0961df256862dc1dc124d6"
+        }
+      ]
+    },
+    "A6_rl_oracle_gate": {
+      "classification": "non_deployable_privileged",
+      "provenance": "pre_fix_E038_reused_Go-B_verified_test_a6_kulhavy_independence",
+      "hp_id": "hp5_const_lr_large_batch",
+      "obs_mode": "noisy",
+      "eps_g_nm": 0.015,
+      "source_experiment": "E-38 (Go-B bit-identical reuse)",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp5_const_lr_large_batch",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A6_rl_oracle_gate/seed_90001/policy_weights.npz",
+          "weights_sha256": "b3bcd66ecd7022f9e579ac2a968b2170fbd5d0add20824b28116ba74a54e2d62",
+          "npz_file_sha256": "1c154f5bb390200a39d4c1d599b8034b42bc7a342cd71605012fd3dd9643c927",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A6_rl_oracle_gate\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "4421e2e16ba2966565ba1fd3aa706ed7e8f3f61d46d8f29d21cd2adf675f3800",
+          "reused_from_e38": true,
+          "source_e38_npz_path": "codes/v3/experiments/E038_p8_multiseed_and_selection/checkpoints/A6_rl_oracle_gate/seed_90001/policy_weights.npz",
+          "source_e38_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90001\\policy_checkpoint.pt"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp5_const_lr_large_batch",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A6_rl_oracle_gate/seed_90002/policy_weights.npz",
+          "weights_sha256": "5605566b324b47b30420926f15d954fee1dff06edcb263badff9654f48115ed7",
+          "npz_file_sha256": "ee41b407039012c8b5e4840b5294e9810ed14acd45bf3723740a9589d6123a14",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A6_rl_oracle_gate\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "3b67ebdb7904ba6affdfe10a20bd40d162b3a8f85cda35f3b4c4d044cd649b25",
+          "reused_from_e38": true,
+          "source_e38_npz_path": "codes/v3/experiments/E038_p8_multiseed_and_selection/checkpoints/A6_rl_oracle_gate/seed_90002/policy_weights.npz",
+          "source_e38_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90002\\policy_checkpoint.pt"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp5_const_lr_large_batch",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A6_rl_oracle_gate/seed_90003/policy_weights.npz",
+          "weights_sha256": "e49bd96b712ac39fe6c96150d88cd9c464d6b8792b432b44a3adda8d28910092",
+          "npz_file_sha256": "35d713f8b8071cd3b724796fc2f2dc0af60c6abb8c42522c183320eea0715f91",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A6_rl_oracle_gate\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "c6052f03807da1c61138d5b57714d0f221e1d0d67e9f5efca43e81e0ee0b43fa",
+          "reused_from_e38": true,
+          "source_e38_npz_path": "codes/v3/experiments/E038_p8_multiseed_and_selection/checkpoints/A6_rl_oracle_gate/seed_90003/policy_weights.npz",
+          "source_e38_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90003\\policy_checkpoint.pt"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp5_const_lr_large_batch",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A6_rl_oracle_gate/seed_90004/policy_weights.npz",
+          "weights_sha256": "1b842a1807ade20fdd553dbe1433192760d3d473ceb483490ac898fb2dc603e9",
+          "npz_file_sha256": "e841b08cffd1d6adf12554bb4c2bafa0615cb32febaa554da2ad84f5fa4fd6f9",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A6_rl_oracle_gate\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "7270539be787f5be6d0972c9d51649ec6d9ea25b37e094ef77192370139685ba",
+          "reused_from_e38": true,
+          "source_e38_npz_path": "codes/v3/experiments/E038_p8_multiseed_and_selection/checkpoints/A6_rl_oracle_gate/seed_90004/policy_weights.npz",
+          "source_e38_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90004\\policy_checkpoint.pt"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp5_const_lr_large_batch",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A6_rl_oracle_gate/seed_90005/policy_weights.npz",
+          "weights_sha256": "5cc3fd4c393efa29e2a46e53dddffd7a5f3262b630b375b1bb1e41343a03b194",
+          "npz_file_sha256": "0802c4a7e1b5af44a81998fc298e5f2de1bb130cbc542a1410b1a7c18b9dc26d",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A6_rl_oracle_gate\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "17ae75303ab66789da3111ca3ba5aee630ef566a7bf428cb513a39aab10110dc",
+          "reused_from_e38": true,
+          "source_e38_npz_path": "codes/v3/experiments/E038_p8_multiseed_and_selection/checkpoints/A6_rl_oracle_gate/seed_90005/policy_weights.npz",
+          "source_e38_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90005\\policy_checkpoint.pt"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp5_const_lr_large_batch",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A6_rl_oracle_gate/seed_90006/policy_weights.npz",
+          "weights_sha256": "ef045b26c0112377c0bd20c28b92efee403c191ae937675e3c8f0714e323bf0e",
+          "npz_file_sha256": "63a15efaf469f101c7c1aaae0114335ad54e75c781798a395854b737c1062b8a",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A6_rl_oracle_gate\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "b6a52cef6ad5850cd23e5db0f8f5302546b3cf050e0e8417ef91f14bf54a3860",
+          "reused_from_e38": true,
+          "source_e38_npz_path": "codes/v3/experiments/E038_p8_multiseed_and_selection/checkpoints/A6_rl_oracle_gate/seed_90006/policy_weights.npz",
+          "source_e38_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90006\\policy_checkpoint.pt"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp5_const_lr_large_batch",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A6_rl_oracle_gate/seed_90007/policy_weights.npz",
+          "weights_sha256": "9c64d104ffc250c8188e7e9ec9aee4d467e8b3240be077b2429ecff05c35767b",
+          "npz_file_sha256": "c8a4714fcb02639df53c332bd0487e6c1e53f3770d74fd1e2745b3c4206b7f10",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A6_rl_oracle_gate\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "99eaa9b98ba71b004afc89633fc678783db552c683e84eb3cd60ad8955b72297",
+          "reused_from_e38": true,
+          "source_e38_npz_path": "codes/v3/experiments/E038_p8_multiseed_and_selection/checkpoints/A6_rl_oracle_gate/seed_90007/policy_weights.npz",
+          "source_e38_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90007\\policy_checkpoint.pt"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp5_const_lr_large_batch",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A6_rl_oracle_gate/seed_90008/policy_weights.npz",
+          "weights_sha256": "476022be7144c8cf2a90196d225c5006cf363d8fd60fcf3ba74b8fffe5f0b0e0",
+          "npz_file_sha256": "254f834e75309387421c50e3db723e9a8ece698019e8414062349acfd82d2bf9",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A6_rl_oracle_gate\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "a9ab4c64865010422fd571b5fc528547519c6b695f8f27c7d0109d1bbbad5c6a",
+          "reused_from_e38": true,
+          "source_e38_npz_path": "codes/v3/experiments/E038_p8_multiseed_and_selection/checkpoints/A6_rl_oracle_gate/seed_90008/policy_weights.npz",
+          "source_e38_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E038\\A6_rl_oracle_gate\\seed_90008\\policy_checkpoint.pt"
+        }
+      ]
+    },
+    "A9_rl_rta": {
+      "classification": "primary_baseline",
+      "hp_id": "hp1_low_lr",
+      "obs_mode": "noisy",
+      "eps_g_nm": 0.015,
+      "c_envelope_2deg": 0.020294317888421357,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A9_rl_rta/seed_90001/policy_weights.npz",
+          "weights_sha256": "b8155d77104726fdb104f20cf8a34fbb31ae72a7816b0f149d53af9755460e2f",
+          "npz_file_sha256": "060dd04a814fe659040f004f3bfe577fe96507c3a1899b8d5d745e163e0c4804",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A9_rl_rta\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "282057df61412e1680c3668ed4939c732fb64a3801b4b203410ae094d244b4dc"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A9_rl_rta/seed_90002/policy_weights.npz",
+          "weights_sha256": "eec4ecff4da46d180fc36cb21bfe4f14b8aa946d586b9fe58fcd3b07bfef5921",
+          "npz_file_sha256": "cc5f717d229318337e1ed62a3dfa573b8aa8d2b39e3d41566d2a383173dcce8d",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A9_rl_rta\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "aade6a0cb15328baf22cce84c364b7b7daed11e0c8afadcd4218ef0e8c61ff23"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A9_rl_rta/seed_90003/policy_weights.npz",
+          "weights_sha256": "bbcdd59945c8905da137f5cef6582aaae7c2f9f528473c24e09ea087d0e8a1fe",
+          "npz_file_sha256": "04336a4d9c3c448ec6b0056eedde3e08018f539cdf29a3df5b1b44ed33c0904a",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A9_rl_rta\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "32e5db802210325779b7cce1f4692c21de39b960bd8e244af10cc48863b2772e"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A9_rl_rta/seed_90004/policy_weights.npz",
+          "weights_sha256": "e04499423d0e4e3da7a8c3674157019ddb0865ca87a646518925be6351027142",
+          "npz_file_sha256": "66bd150d16d057cd9f06308c4775b5d60acc2def3ab27aee6b3476e768fc23fc",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A9_rl_rta\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "16cc499fb66b13404db362c79987c28cb372a112d96a35aff42a1cf3f71d738e"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A9_rl_rta/seed_90005/policy_weights.npz",
+          "weights_sha256": "7124fccb1b9c961deeb281c7eae9b04bccdd43a932331384c56a466459bf72a5",
+          "npz_file_sha256": "62c9e01f29e248c8a1d5e2ec5ca21288a3f1b16205449d3c68ed591a6d115a36",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A9_rl_rta\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "db054deaf5eb3fbeb3ba86661802047d1cea74b4ba9618c8a682feed17ba500b"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A9_rl_rta/seed_90006/policy_weights.npz",
+          "weights_sha256": "8c67f9d9a12fe7a9b60cf3099d844c9d3a417ebfef74fcc9abad400e8dd7c4ee",
+          "npz_file_sha256": "6aa8759caf4595a53374abcdee35fa4a5f02e8028e7f0b7ebda1547e01a4bcc6",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A9_rl_rta\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "27881189f3f3d1a8987ffe8b8fca0d427fd50f999941d991652e45b8ee932d2d"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A9_rl_rta/seed_90007/policy_weights.npz",
+          "weights_sha256": "5d6a12a40a132ea242f5dc449fdf98215527f181e624e91a371054e622c029b5",
+          "npz_file_sha256": "503815bd7e61ed23530cdf6aba32c733a966df9b324910767a65ee292be7145a",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A9_rl_rta\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "c3c359fd4bf998614fc71edfc269ea7bb11f2c942a595e42fe5b5483c165e604"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp1_low_lr",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A9_rl_rta/seed_90008/policy_weights.npz",
+          "weights_sha256": "f0e0c5271516387c7c5d5eaf96742213ee4dfd30c9db88cf327222f72aeb5f47",
+          "npz_file_sha256": "8e1680dbb88d0a20f98143cee353ede644428a4d9b927177ad84ac604c281e4a",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A9_rl_rta\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "d5e08f95f23ed409cfe6ba5dcb6fd92f0c29c353aa4e750054c6e4b05d1ddfbb"
+        }
+      ]
+    },
+    "A10-eps0.025": {
+      "classification": "non_selectable_appendix",
+      "hp_id": "hp4_low_entropy_utd",
+      "obs_mode": "clean",
+      "eps_g_nm": 0.025,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.025,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-eps0.025/seed_90001/policy_weights.npz",
+          "weights_sha256": "9195a70412893b3abdb7b61c4d1cc0d86e19909e95e1c3bd68d38811e1073873",
+          "npz_file_sha256": "8efebc3a42b1516d9bcb39a47ecf96cab4ceded413b97df936a1c3083ecabeb9",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "d7e76b41b1cafd87410cd5976bbab1e356ae2dabf4e398d9e30b893af0e6a2c3"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.025,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-eps0.025/seed_90002/policy_weights.npz",
+          "weights_sha256": "48e065a7988255dd56377f864213a8b4ba54ea49bf049c8e5defe95b34615df6",
+          "npz_file_sha256": "fae523116b339956ef70929335d9f8e874a0b486926a4eee7d36d7c70a5e62f1",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "95939bedd1ad204251ee6e0ff583d647aacb464351072a2a5f5dceb06aa0159f"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.025,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-eps0.025/seed_90003/policy_weights.npz",
+          "weights_sha256": "e170b10d40f1079cfb6d2ac9f3c0fb870851f808ba6d86933a65ec8a7d25a12b",
+          "npz_file_sha256": "44e0048de11062a14f2dfca439d5c50123a1e79d9affd8e426faccbc5b7beecf",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "3d6ca73cc955ecd454855d5f65c65665c7d4d25aebd33746ebe5e040ea1c5b77"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.025,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-eps0.025/seed_90004/policy_weights.npz",
+          "weights_sha256": "3ee0d0a321a1e8818444f7098fbe7ec5d32495567f8c7ffea3954abb965e20a8",
+          "npz_file_sha256": "c1b4c75a40d6bcf132dc01c378d6c458d094c45670f96deafd81fa4677c5a8e4",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "c0c1be0bd38d764adb3fe7c1ddf4ee32f4380b3ffde02ff02837ad28d410c879"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.025,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-eps0.025/seed_90005/policy_weights.npz",
+          "weights_sha256": "bdb45237bdb8a259a02540a105b42e65ea8a00d6e170e04d1652ba2cbcf66e51",
+          "npz_file_sha256": "853816105777232ed7a43502e6de772a2364f7f08e445ded1ceadc9af36f9758",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "9a59bc84d50bb0aab0d33903e143589ec24c38b939fa4d39f4b06f7502ddae21"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.025,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-eps0.025/seed_90006/policy_weights.npz",
+          "weights_sha256": "6fb13415a336737027de511862005ff7468c355fff9384e020f86ab42d91a948",
+          "npz_file_sha256": "b9210b97bf5bc944b5845d8c76244edcf28deb1eb19ad862cca9ee7228174033",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "fbd4fe84f7284fb617ac79f86da0539dff8f99efe37822c26b3bbeaf1589848c"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.025,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-eps0.025/seed_90007/policy_weights.npz",
+          "weights_sha256": "489e49024751d4fa6f3af2b9f97cf0d7b00acf999cc55da670bf81ba271f06eb",
+          "npz_file_sha256": "2aa462a8ca476a6b4d512de1600eae80dbda54abe724de3a72c0977aa6c1feaf",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "8576963f9bc77513ea0fea97c5a9fb18687c6ac0cb62413539e776e5cd2c800f"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.025,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-eps0.025/seed_90008/policy_weights.npz",
+          "weights_sha256": "c3c3932dab6d0681d9aef91c78bf7586d5d1bb4518020c9fb3c423572d9a06c2",
+          "npz_file_sha256": "647910db6b71e5b6cda1f42c7ba439ff4a2aa6ca585a4660e660ff757341f576",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-eps0.025\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "749e3dd3bc8860af3deeafa07e9483452f129ce0351f9f4208113a8764315122"
+        }
+      ]
+    },
+    "A10-lqr_backbone": {
+      "classification": "H7_trained_ablation",
+      "hp_id": "hp4_low_entropy_utd",
+      "obs_mode": "clean",
+      "eps_g_nm": 0.015,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-lqr_backbone/seed_90001/policy_weights.npz",
+          "weights_sha256": "76c1cb01329e96de25114e32aa97919b0e5f6736e7aaab7a7b8427e79532f3d0",
+          "npz_file_sha256": "29af66d319ed051eb22c9858abbb310989745a712a37f66a74ec74d180058b55",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-lqr_backbone\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "d1742c37b082f42c91146297c83a2aaa62d9ef3a56d273ade775957547c9d784"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-lqr_backbone/seed_90002/policy_weights.npz",
+          "weights_sha256": "002b4de38a9cd797276c7bdcf5187800d547e7f5c48e2ab0dbd808213ae235d1",
+          "npz_file_sha256": "28294e6cdad331a5079827f740738198daf01e89672fe258e8818e73b0718a64",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-lqr_backbone\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "75d5f9a0c6226ff4f7b42d2ef4b8594774f4032d920877d750b4b652d3cd9fe4"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-lqr_backbone/seed_90003/policy_weights.npz",
+          "weights_sha256": "5248af40a6eb9cb8d96eca388bf2dea0eae814ec311faa7890770a6573b7c4f3",
+          "npz_file_sha256": "99d9f181abafaff816370e97147c8f7359521be1a69771c27254f6ff1e291cca",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-lqr_backbone\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "9340099cb50d9ca96796a0741199e474b4ece36b6d6645d682a9002e9f35ac4e"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-lqr_backbone/seed_90004/policy_weights.npz",
+          "weights_sha256": "bb7e0af8ea8dc23237d86fe4b1c57a8bb387b01ca9d968c481906c4799e963b0",
+          "npz_file_sha256": "9933c06b6b61d814a1a27b559b2700ac2f39964e0b64c02dec8f359fa18a5f3c",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-lqr_backbone\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "06a8af89a586c95fdceb76036748081b8a1cba021b49ceb11ef1410cf574629b"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-lqr_backbone/seed_90005/policy_weights.npz",
+          "weights_sha256": "c878b35d75209c24c46cc453063ffde6282a7a556a5520f3a24cd7c4741d711f",
+          "npz_file_sha256": "870204331cffebef7c09455e2015797214cdfef84c3fa31f222987a4d586e970",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-lqr_backbone\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "caadda2f22c84b9286ffa5d1a6e77448783c8deb34668f46e5c583d3c567fed3"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-lqr_backbone/seed_90006/policy_weights.npz",
+          "weights_sha256": "7bea5ba26e02308d46ce217e989527e07f4dc89b580b5e56f724432538851c84",
+          "npz_file_sha256": "027b26d39020bece80cd8e801bdf7b85d67a07bfd068698e178e221c2f2f5764",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-lqr_backbone\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "387915f497e0644181cac33ffc01e592405c4ddbd49718b4e65fca36f4eb6729"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-lqr_backbone/seed_90007/policy_weights.npz",
+          "weights_sha256": "3192df5e33618bf9fcd95e081dd08ff3cb732fa8e65de5990e37eb30f4b3a761",
+          "npz_file_sha256": "3bdfa7d7cfecfb1ec8f45a5ba3e992b6bd85c9093722a1c48a312e0cac55c4c3",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-lqr_backbone\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "96c55c61c2cade2d74ab89d13b3cdf60dd38893fcd57f4507715ffebab07c3f6"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-lqr_backbone/seed_90008/policy_weights.npz",
+          "weights_sha256": "07f59c16074ec26479165c76cd75a65d27592545d3432fd85636fe52966a53c3",
+          "npz_file_sha256": "737d3cab08a33eec0baf84a50c71eea9f438c465e3209897ac7721a138fba06d",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-lqr_backbone\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "441d4eb87457cfa55fd5ebd2a17a51d1a61ef6925132be77ec4ed6f681dd56ff"
+        }
+      ]
+    },
+    "A10-noise_trained": {
+      "classification": "H7_trained_ablation",
+      "hp_id": "hp4_low_entropy_utd",
+      "obs_mode": "noisy",
+      "eps_g_nm": 0.015,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-noise_trained/seed_90001/policy_weights.npz",
+          "weights_sha256": "37ab418f191a3d498b89e07dece5d683d9ad3f043664dc29537b665bdb5ce95e",
+          "npz_file_sha256": "90f363cc85baeb08ac6d9f113a57d285151e4fb04085a89726371a42ca861222",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "dd48d1b5866e9636cdea094a22ea7458f66dca53b4a2da42a4d286d43b6d2744"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-noise_trained/seed_90002/policy_weights.npz",
+          "weights_sha256": "a4413f0817a4360f100e6e9dbb951312290e5291ef02ed31393ea109abc916ef",
+          "npz_file_sha256": "31764e4a4b49d9e28aacab286451cae77e163526e2d27c8a810b3f6157161811",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "83c367bfeba9887a9cf01164e53c3f559d533fd130e2f8797f744abc97cd58fb"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-noise_trained/seed_90003/policy_weights.npz",
+          "weights_sha256": "04cef01cf29295dfa91990ea0bbd78f96d92f3636b986d411ac9937a2248d2ab",
+          "npz_file_sha256": "530a1ece6c9187aaba5091b5c6fc1a95e3af4f88cb73255c4e0874505818bd52",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "1d399988db4960747e8c3b08a1c85ae5a38259ff184089f77297e4555b9f82ba"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-noise_trained/seed_90004/policy_weights.npz",
+          "weights_sha256": "7540a04f54e3636ae7df2bd79169e297608d08942c369bd8ad813fc54fb5689b",
+          "npz_file_sha256": "89dfcd9ee50b319752995859c336bfb7cb2afc7dbd15f67d6b11a498f5b22de6",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "f3d57740099a176981b47b1c75d722098487a217a56696db6680d70d6c2f3e91"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-noise_trained/seed_90005/policy_weights.npz",
+          "weights_sha256": "7c9c653b69cbf3a8c6915b29238b686ffbacae3d9af75b86aa3082b35d0f90b6",
+          "npz_file_sha256": "aa7e661955fa334c94f5dd136756b7ac2ac3d70037c1ddffa663b77a33b8f3dd",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "c5940b077246090fbf9fb078d3976500d486f9d04865058a231bed9cce81a809"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-noise_trained/seed_90006/policy_weights.npz",
+          "weights_sha256": "484844cce2b7175e00a29510d34c00afc1530141a51c853ed1c9b5c65c5886ec",
+          "npz_file_sha256": "83384e53f2a0dfb1c8faada268b2638e56977e5f45120c9eba8f9c3d783bd86c",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "468255a806cab008d7b2114e456a01c481ba4c1c0a1daf76c307f07ef6c0d5f4"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-noise_trained/seed_90007/policy_weights.npz",
+          "weights_sha256": "840cbd00231b3eccac168a97c5487915b63c8ed341cc9231cf6c08f458212154",
+          "npz_file_sha256": "7393c31e0916cf227472ae0c6ed0f7b06d6478b3774c53aa7373a2fe19f8f5ac",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "17562eec6d844c2dc2a608b7ba1d2994181093420d7c985852a4e222b16bb186"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "noisy",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-noise_trained/seed_90008/policy_weights.npz",
+          "weights_sha256": "43679446723951abba55f245ef4f77bf6c715f70939aa1a67a084276d17c2016",
+          "npz_file_sha256": "6245cb2c89434e8b5cd38f0dbf03e22358b16d45956eafe100e52d64a1f465fd",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-noise_trained\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "d9e22f89b2a8f53d8d82fd71b3fe2d2ab2a7f2bb568b673dbead2de1d91cf38b"
+        }
+      ]
+    },
+    "A10-aftc_backbone": {
+      "classification": "exploratory_outside_F1_F3_and_P6",
+      "hp_id": "hp4_low_entropy_utd",
+      "obs_mode": "clean",
+      "eps_g_nm": 0.015,
+      "source_experiment": "E-40",
+      "seeds": [
+        90001,
+        90002,
+        90003,
+        90004,
+        90005,
+        90006,
+        90007,
+        90008
+      ],
+      "n_policies": 8,
+      "policies": [
+        {
+          "seed": 90001,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-aftc_backbone/seed_90001/policy_weights.npz",
+          "weights_sha256": "2ae1e31d5c9de6c95e35c4a87c78578537d1fc1593869ebe06432aa2da0451f1",
+          "npz_file_sha256": "be722a39c6fd6ce96311a24fe194be12733c9f7bbbd77ba6c9bfa273aca9ed2c",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90001\\policy_checkpoint.pt",
+          "pt_file_sha256": "02dd9efe2ecf6e34b827cdc1536a405ed49cece3b318f66110d60f2d8aad907e"
+        },
+        {
+          "seed": 90002,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-aftc_backbone/seed_90002/policy_weights.npz",
+          "weights_sha256": "4b7a7e673accd4b7c936bf57573445c86b1f564d0eafa3e4b83e3d2e2d829028",
+          "npz_file_sha256": "193ef4c0d788792a43f5e25d7b19c12cd90358d0951026114c9c3cd70e70aa11",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90002\\policy_checkpoint.pt",
+          "pt_file_sha256": "f9d38b313d3d57d63ae56c6342e1fc7880e62271f16ad6fd0c7a6893d994ec39"
+        },
+        {
+          "seed": 90003,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-aftc_backbone/seed_90003/policy_weights.npz",
+          "weights_sha256": "239c0bc35aad80899bae8b20ceea6f23f686b7c4964132f46eb199f5f86e20cb",
+          "npz_file_sha256": "0bb45155029b49d94e23ceb9962d1233487599815e583968b50c6d832aa29b4b",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90003\\policy_checkpoint.pt",
+          "pt_file_sha256": "9f94c40f9e06b7eae7cbfb55ff02eb0e1cfd593e99c1ec026b411645d07f8576"
+        },
+        {
+          "seed": 90004,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-aftc_backbone/seed_90004/policy_weights.npz",
+          "weights_sha256": "b1559d8d8a8189986746c6a6122ec13106abfbf60c9b8eec3f9313d9e52d6ce2",
+          "npz_file_sha256": "523827b2467ba81efd148c8879f79589165ef9ce8595a4d0459cddcb79540637",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90004\\policy_checkpoint.pt",
+          "pt_file_sha256": "f79774423ee59bb6ab411e6539038fec517702397b318ac62e4ebb36d16bbbcd"
+        },
+        {
+          "seed": 90005,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-aftc_backbone/seed_90005/policy_weights.npz",
+          "weights_sha256": "96b3238691443a7f88f84be3a32ac0c1cbdc128837fef331804002a31567cf01",
+          "npz_file_sha256": "f76e95e07e844e2e52848716b848bbc2e8c7ce7ac77c89441fdfcc6f7595e7ae",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90005\\policy_checkpoint.pt",
+          "pt_file_sha256": "7756b25056f781024244219aa942aa629c2b3976ee51d8c327565ce1d7e09634"
+        },
+        {
+          "seed": 90006,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-aftc_backbone/seed_90006/policy_weights.npz",
+          "weights_sha256": "52e38da8f3665322163eeca5188d3b1b544c3b61fcc02cb96163628064b95768",
+          "npz_file_sha256": "74b6e5d830391382583864afd35de44c7a6fedf02d84f60ee464ca356a74e256",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90006\\policy_checkpoint.pt",
+          "pt_file_sha256": "aae513fbddeb0144ed78985fa4cc44885488485e4b8c65605af36f4bf6e3198f"
+        },
+        {
+          "seed": 90007,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-aftc_backbone/seed_90007/policy_weights.npz",
+          "weights_sha256": "881cf597d35f1c3e8c9bd4c3261670e74ee092b85f0945361dfc643e323db1bd",
+          "npz_file_sha256": "f01aecc7a1f8784168877a83272e448ad3d91831e3a9b41d644e232e885fcf0d",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90007\\policy_checkpoint.pt",
+          "pt_file_sha256": "df4d1d32ab1d1db5c062e960f555cfd5ac4b1118a49fe414092d31995d0bef73"
+        },
+        {
+          "seed": 90008,
+          "hp_id": "hp4_low_entropy_utd",
+          "obs_mode": "clean",
+          "eps_g_nm": 0.015,
+          "repo_npz_path": "codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/A10-aftc_backbone/seed_90008/policy_weights.npz",
+          "weights_sha256": "6745028cdde65653af055a829882c2c561a300ed4396ea72249caef78262c818",
+          "npz_file_sha256": "73f3797af388b2cee122c64c046e89b1cbfd8768729badd5aea270f75921f862",
+          "external_pt_path": "C:\\Users\\ASUS\\.gemini\\antigravity-cli\\brain\\ec1020f2-2d97-4876-8a3e-759715606be8\\scratch\\v3_p8_pt_checkpoints\\E040\\A10-aftc_backbone\\seed_90008\\policy_checkpoint.pt",
+          "pt_file_sha256": "12c13d24ec6a44ca6ee45d52a5e2d70464658574b8b00128328bfb1218a229ee"
+        }
+      ]
+    },
+    "deployment_only_ablations_reusing_A10": [
+      "A10-no_rho",
+      "A10-no_alpha",
+      "A10-no_G",
+      "A10-no_supervisor",
+      "A10-geom_G (DEGENERATE on W=I_3; no H7.5 claim)"
+    ],
+    "non_learned_baselines": [
+      "A3_strong_classical",
+      "A3_v2_estimator",
+      "A8_aftc",
+      "A7Z_zero_residual",
+      "A7R_random_residual"
+    ]
+  },
+  "final_test_falsification_arms": [
+    "A10_ccr_v3",
+    "A7Z_zero_residual",
+    "A3_strong_classical",
+    "A8_aftc",
+    "A9_rl_rta",
+    "A4_unstructured_rl",
+    "A10-no_alpha",
+    "A10-no_G",
+    "A10-no_supervisor"
+  ],
+  "degenerate_arms": {
+    "A10-geom_G": {
+      "status": "DEGENERATE",
+      "reason": "W = I_3 3-orthogonal-wheel geometry makes W diag(1/h_hat) W^T identically equal to diagonal G",
+      "h7_5_claim": false
+    }
+  },
+  "practical_margins_and_floors": {
+    "mission_envelope_deg": 2.0,
+    "st_3axis_rms_noise_floor_deg": 0.04962,
+    "mekf_steady_estimation_floor_deg": 0.0158,
+    "H3_branch_a_margin": {
+      "gmr_reg_max": 0.85,
+      "abs_delta_rms_min_deg": 0.05,
+      "or_delta_rmst_max_s": -2.0,
+      "or_loc_reduction_min_pp": 3.0,
+      "unchanged_from_draft_v0": true
+    },
+    "H7_ablation_benefit_margin": {
+      "gmr_reg_min": 1.15,
+      "abs_delta_rms_min_deg": 0.05,
+      "or_delta_rmst_min_s": 2.0,
+      "or_loc_excess_min_pp": 2.0,
+      "or_no_supervisor_infeas_loss_min_pp": 10.0,
+      "unchanged_from_draft_v0": true
+    }
+  },
+  "oracle_yield_confirmation": {
+    "audit_seeds_used": "dev_200_999_only",
+    "regions": {
+      "test_ID": {
+        "ctrl_5_strata_yield_pct": 100.0,
+        "ctrl_5_strata_min_pct": 100.0,
+        "probe_n_audited": 200,
+        "probe_pct_controllable": 24.5,
+        "probe_pct_boundary": 24.0,
+        "probe_pct_infeasible": 51.5,
+        "mixed_pct_ctrl_bnd_inf": [
+          92.0,
+          3.0,
+          5.0
+        ],
+        "planned_v3_p11_draw": {
+          "controllable_5x60_total": 300,
+          "hard_infeas_probe_total": 450,
+          "expected_boundary_from_probe": 108.0,
+          "expected_infeasible_from_probe": 231.8
+        }
+      },
+      "test_OOD": {
+        "ctrl_5_strata_yield_pct": 96.0,
+        "ctrl_5_strata_min_pct": 96.0,
+        "probe_n_audited": 200,
+        "probe_pct_controllable": 34.5,
+        "probe_pct_boundary": 21.0,
+        "probe_pct_infeasible": 44.5,
+        "mixed_pct_ctrl_bnd_inf": [
+          91.5,
+          4.5,
+          4.0
+        ],
+        "planned_v3_p11_draw": {
+          "controllable_5x60_total": 300,
+          "hard_infeas_probe_total": 250,
+          "expected_boundary_from_probe": 52.5,
+          "expected_infeasible_from_probe": 111.2
+        }
+      },
+      "stress": {
+        "ctrl_5_strata_yield_pct": 77.2,
+        "ctrl_5_strata_min_pct": 77.0,
+        "probe_n_audited": 200,
+        "probe_pct_controllable": 36.5,
+        "probe_pct_boundary": 18.0,
+        "probe_pct_infeasible": 45.5,
+        "mixed_pct_ctrl_bnd_inf": [
+          63.0,
+          23.5,
+          13.5
+        ],
+        "planned_v3_p11_draw": {
+          "controllable_5x60_total": 300,
+          "hard_infeas_probe_total": 200,
+          "expected_boundary_from_probe": 36.0,
+          "expected_infeasible_from_probe": 91.0
+        }
+      }
+    }
+  },
+  "training_and_checkpoint_provenance": {
+    "A6_rl_oracle_gate": "Pre-fix E-38 checkpoints reused under Go-B after bit-identical independence proved by tests/fault_injection/test_a6_kulhavy_independence.py (D-29).",
+    "E040_hyperparameters": "Identical E-37 HPs tuned pre-fix with zero re-tuning after Kulhavy directional forgetting fix (D-29 / AMEND-08).",
+    "E041_basilisk_sim2sim": "Executed in isolated codes/v3/.venv_bsk (Basilisk 2.12.2, 612 pairs = 1,224 eps + 6,120 H8 sensitivity eps, 0 writes to codes/v2/)."
+  },
+  "carried_risks_acknowledged": {
+    "H1_no_event_risk": "A4_unstructured_rl (0.015 N*m) and A9_rl_rta had 0/960 controllable LoC on E-40 val; H1 pointing/effort superiority vs A4/A9 persists without guarantee of binary McNemar separation.",
+    "H5b_m3_latency_risk": "Kulhavy directional forgetting increased dev val_infeasible_30 p95 latency (12.75 -> 52.71 s) and S2_rw0_lock_val median (34.60 -> 48.60 s); accepted without re-tuning (Q-16 dual-rate estimator logged as future work)."
+  },
+  "locked_seed_allocation": {
+    "test_ID": {
+      "seed_range": "10000..19999",
+      "controllable_target": ">= 300 (>= 60 x 5 H3 strata)",
+      "boundary_target": ">= 100",
+      "infeasible_target": ">= 100"
+    },
+    "test_OOD": {
+      "seed_range": "20000..29999",
+      "controllable_target": ">= 300",
+      "boundary_target": ">= 50",
+      "infeasible_target": ">= 50"
+    },
+    "stress": {
+      "seed_range": "30000..39999",
+      "controllable_target": ">= 150"
+    },
+    "test_reserve": {
+      "seed_range": "40000..49999",
+      "requires_reserve_amendment_id": true
+    }
+  },
+  "zero_leakage_assertions": {
+    "locked_regions_accessed_before_freeze": false,
+    "quarantined_100_109_touched": false,
+    "git_working_tree_clean_target": true,
+    "test_access_log_empty_for_cand": true,
+    "codes_v2_untouched": true
+  }
+}

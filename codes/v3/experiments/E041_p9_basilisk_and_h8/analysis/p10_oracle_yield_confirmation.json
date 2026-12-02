@@ -1,0 +1,62 @@
+{
+  "audit_seeds_used": "dev_200_999_only",
+  "regions": {
+    "test_ID": {
+      "ctrl_5_strata_yield_pct": 100.0,
+      "ctrl_5_strata_min_pct": 100.0,
+      "probe_n_audited": 200,
+      "probe_pct_controllable": 24.5,
+      "probe_pct_boundary": 24.0,
+      "probe_pct_infeasible": 51.5,
+      "mixed_pct_ctrl_bnd_inf": [
+        92.0,
+        3.0,
+        5.0
+      ],
+      "planned_v3_p11_draw": {
+        "controllable_5x60_total": 300,
+        "hard_infeas_probe_total": 450,
+        "expected_boundary_from_probe": 108.0,
+        "expected_infeasible_from_probe": 231.8
+      }
+    },
+    "test_OOD": {
+      "ctrl_5_strata_yield_pct": 96.0,
+      "ctrl_5_strata_min_pct": 96.0,
+      "probe_n_audited": 200,
+      "probe_pct_controllable": 34.5,
+      "probe_pct_boundary": 21.0,
+      "probe_pct_infeasible": 44.5,
+      "mixed_pct_ctrl_bnd_inf": [
+        91.5,
+        4.5,
+        4.0
+      ],
+      "planned_v3_p11_draw": {
+        "controllable_5x60_total": 300,
+        "hard_infeas_probe_total": 250,
+        "expected_boundary_from_probe": 52.5,
+        "expected_infeasible_from_probe": 111.2
+      }
+    },
+    "stress": {
+      "ctrl_5_strata_yield_pct": 77.2,
+      "ctrl_5_strata_min_pct": 77.0,
+      "probe_n_audited": 200,
+      "probe_pct_controllable": 36.5,
+      "probe_pct_boundary": 18.0,
+      "probe_pct_infeasible": 45.5,
+      "mixed_pct_ctrl_bnd_inf": [
+        63.0,
+        23.5,
+        13.5
+      ],
+      "planned_v3_p11_draw": {
+        "controllable_5x60_total": 300,
+        "hard_infeas_probe_total": 200,
+        "expected_boundary_from_probe": 36.0,
+        "expected_infeasible_from_probe": 91.0
+      }
+    }
+  }
+}

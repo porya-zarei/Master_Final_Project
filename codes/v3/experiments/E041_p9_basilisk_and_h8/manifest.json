@@ -1,0 +1,17 @@
+{
+  "experiment_id": "E-41",
+  "mode": "DEV",
+  "panel_count": 36,
+  "stratified_val_count": 30,
+  "dev_worst_count": 6,
+  "a10_strat_seeds": 8,
+  "a49_strat_seeds": 2,
+  "worst_seeds": 8,
+  "locked_regions_accessed": false,
+  "quarantined_100_109_touched": false,
+  "git_commit": "735158d348556e73c396842c7a5d396277fced01",
+  "git_dirty": false,
+  "timestamp_utc": "2026-12-02T10:14:51.879860+00:00",
+  "wall_time_s": 18.23,
+  "status": "VALID (DEV)"
+}
