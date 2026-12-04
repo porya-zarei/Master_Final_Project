@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-04 — `V3-P12` Publication Figures, Final Research Report & Thesis Package Closed (`v3`)
+
+- **12 Publication Figures (`generate_v3_p12_figures.py`, `300 dpi`):** Generated [`fig01..fig12`](../../codes/v3/docs/figures_v3) covering CCR v3 architecture (`A1–A6`), `E-31/E-32` fault-space regions, `E-40` `8`-seed convergence, `E-42` `test_ID` & `H3` strata, `test_OOD` / `stress` generalization, Kaplan–Meier `RMST` NI margins, `H4` `6,876/6,876` gate tightness, `H5a–c` `M3` ROC/latency, `H7` + `AMEND-05` wear Pareto, Part B `9`-arm falsification, `E-41` Basilisk `2.12.2` + `H8` sweeps, and deterministic `fig12` trace replays (`test_OOD_combined_0a04a64ee59f` & `test_ID_hard_infeas_probe_f52be7bb67f0`).
+- **Capstone Documentation & Full Integrity Suite:** Authored [`FINAL_RESEARCH_REPORT_V3.md`](../../codes/v3/docs/FINAL_RESEARCH_REPORT_V3.md), [`PAPER_RESULTS_AND_DISCUSSION_V3.md`](../../codes/v3/docs/paper_draft/PAPER_RESULTS_AND_DISCUSSION_V3.md), and [`THESIS_PACKAGE_INDEX_V3.md`](../../codes/v3/docs/THESIS_PACKAGE_INDEX_V3.md). Re-verified `12/12` `P10_SEALED_MANIFEST.json` SHA-256 digests, empty `git diff v2-final -- codes/v2`, clean `ruff`, `mypy`, and `pytest`, zero `*.pt` in git, and untracked `TEST_UNLOCK.json`.
+
+---
+
 ## 2026-12-04 — `E-42` (`V3-P11`) One-Shot Confirmatory & 9-Arm Adversarial Falsification (`VALID (CONFIRMATORY)`, `D-32`)
 
 - **Archive, Execution & Integrity (`v3-protocol-freeze` `926cf7c`, `test_reserve` untouched):** Executed the full locked confirmatory + 9-arm falsification campaign across `test_ID` (`10000..`), `test_OOD` (`20000..`), and `stress` (`30000..`), logging `ACCESS`/`RESUME`/`COMPLETE` cleanly in [`TEST_ACCESS_LOG.md`](TEST_ACCESS_LOG.md) with `12/12` SHA-256 sealed hashes verified intact. Archived **`99,206` episodes** (`88,075` Part A + `11,131` Part B; `75` files, `94.74 MB`, largest `32.73 MB < 45 MB`, `0` `.pt`) into [`E042_p11_confirmatory`](../../codes/v3/experiments/E042_p11_confirmatory/manifest.json) with SHA-256 external JSONL cache backups and detailed [`V3_PHASE_11_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_11_REPORT.md).
