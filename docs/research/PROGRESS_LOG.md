@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-04 — `E-42` (`V3-P11`) One-Shot Confirmatory & 9-Arm Adversarial Falsification (`VALID (CONFIRMATORY)`, `D-32`)
+
+- **Archive, Execution & Integrity (`v3-protocol-freeze` `926cf7c`, `test_reserve` untouched):** Executed the full locked confirmatory + 9-arm falsification campaign across `test_ID` (`10000..`), `test_OOD` (`20000..`), and `stress` (`30000..`), logging `ACCESS`/`RESUME`/`COMPLETE` cleanly in [`TEST_ACCESS_LOG.md`](TEST_ACCESS_LOG.md) with `12/12` SHA-256 sealed hashes verified intact. Archived **`99,206` episodes** (`88,075` Part A + `11,131` Part B; `75` files, `94.74 MB`, largest `32.73 MB < 45 MB`, `0` `.pt`) into [`E042_p11_confirmatory`](../../codes/v3/experiments/E042_p11_confirmatory/manifest.json) with SHA-256 external JSONL cache backups and detailed [`V3_PHASE_11_REPORT.md`](../../codes/v3/docs/agent_reports/V3_PHASE_11_REPORT.md).
+- **Verdict — `Branch B (with NI caveat)` (`D-32`, `C-24` Upgraded):** `A10_ccr_v3` achieved **`0/300` (`UB95 = 0.99% <= 1.0%`) LoC in BOTH `test_ID` & `test_OOD`**, **`6,876/6,876` (`100.00%`, `0` violations) `H4` bounded-influence pass**, `0/16` 8-seed worst-case replay LoC ID & OOD (`test_OOD / test_ID GMR = 1.0846×`), `H3.1–H3.5` `GMR = 0.8461–0.8946` (`p_Holm = 0`, `< 0.05°` margin -> `Branch B`), `H2a`/`H6c`/`H6d` NI pass (vs `A8_aftc` OOD `5/300` ctrl & `47/129 = 36.43%` CMA-ES LoC, `A9` `12/16 = 75%` replay, `A4` `4/16 = 25%` replay), **`0.17%` (`1/600`, `UB95 = 0.79%`)** `M3` FA, and **`98.44%` (`315/320`)** infeasible detection, while honestly disclosing `H2b` `test_ID` `RMST` NI miss (`+4.489 s > +2.0 s`), `H5b` p95 latency fail (`66.78 s > 20 s`, `Q-16`), `H5c` (`p_Holm = 0.1266`), `H7.2/3/4` sub-margin effects (`H7.4` `+1.01 pp` / `+0.193°` peak), and `H7.5` degeneracy. Upgraded `C-24` (`SUPPORTED conditional on A1–A6`) and added `C-25..C-27` (`C-12`/`C-15` remain `FORBIDDEN`).
+
+---
+
 ## 2026-12-02 — `AMEND-10` / `D-31` Pre-Tag Conditions Completed (`P11_PREDICTIONS.md`, Physical `H7.4`, Crash/Resume Lock & Backups)
 
 - **Non-Circular `H7.4` & Crash/Resume Lock Semantics**: Added `evaluate_h7_4_physical_supervisor_contrast` (`confirmatory.py`, physical `LoC` McNemar + `peak_deg` / `rw_sat_time_s` / `excess_rms_vs_A7Z` over pooled `test_ID + test_OOD` infeasible+boundary, non-circular test in `test_confirmatory_stats.py`) and crash/resume `unlock_id`/`session_id` tracking (`ACCESS`/`RESUME`/`COMPLETE` in `space.py`, `unlock_test.py` `--sealed-manifest`, `TEST_ACCESS_LOG.md` 11-column header, test in `test_test_lock.py`).

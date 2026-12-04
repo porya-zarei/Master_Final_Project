@@ -1,0 +1,10 @@
+controller_arm,n_worst_replayed,n_loc_replayed,estimator_failure,gate_trust_misjudgement,actuator_saturation,supervisor_false_positive,supervisor_false_negative,policy_action_harmful,backbone_limitation,oracle_mislabel_candidate,numerical_or_crash,none
+A10-no_G,6,0,4,0,0,0,0,0,0,0,0,2
+A10-no_alpha,6,0,0,0,0,0,0,0,0,0,0,6
+A10-no_supervisor,6,0,0,0,0,0,0,0,0,0,0,6
+A10_ccr_v3,6,0,2,0,0,0,0,0,0,0,0,4
+A3_strong_classical,6,0,0,0,0,0,0,0,0,0,0,6
+A4_unstructured_rl,6,0,2,0,0,0,0,0,0,0,0,4
+A7Z_zero_residual,6,0,0,0,0,0,0,0,0,0,0,6
+A8_aftc,18,18,18,0,0,0,0,0,0,0,0,0
+A9_rl_rta,8,2,8,0,0,0,0,0,0,0,0,0

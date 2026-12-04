@@ -1,0 +1,8 @@
+{
+  "region": "stress",
+  "wall_time_s": 4328.21,
+  "total_rows": 2410,
+  "replay_rows": 96,
+  "cache_hits": 0,
+  "cache_misses": 2628
+}

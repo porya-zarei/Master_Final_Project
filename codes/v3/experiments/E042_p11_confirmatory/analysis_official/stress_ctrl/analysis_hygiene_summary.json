@@ -1,0 +1,16 @@
+{
+  "input_rows": 8100,
+  "deduplicated_rows": 8100,
+  "n_unique_arms": 6,
+  "n_unique_fault_samples": 300,
+  "selected_a10_variant": null,
+  "a7r_gmr_noise_band": {
+    "n_val": 300,
+    "modes": {},
+    "gmr_min": NaN,
+    "gmr_max": NaN
+  },
+  "total_unique_ccr_loc": 76,
+  "n_pairwise_comparisons": 5,
+  "h7_4_physical_supervisor_contrast": null
+}

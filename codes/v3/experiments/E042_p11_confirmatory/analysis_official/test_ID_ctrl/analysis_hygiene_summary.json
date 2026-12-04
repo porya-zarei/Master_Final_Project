@@ -1,0 +1,38 @@
+{
+  "input_rows": 39900,
+  "deduplicated_rows": 39900,
+  "n_unique_arms": 21,
+  "n_unique_fault_samples": 300,
+  "selected_a10_variant": null,
+  "a7r_gmr_noise_band": {
+    "n_val": 300,
+    "modes": {
+      "A7R_random_residual": 1.0000031671770988,
+      "A7R_random_residual_sample_seed": 1.0009699906697636
+    },
+    "gmr_min": 1.0000031671770988,
+    "gmr_max": 1.0009699906697636,
+    "band_width": 0.0009668234926647479,
+    "half_width": 0.00048341174633237394
+  },
+  "total_unique_ccr_loc": 0,
+  "n_pairwise_comparisons": 9,
+  "h7_4_physical_supervisor_contrast": {
+    "hypothesis": "H7.4",
+    "comparison": "A10-no_supervisor vs A10_ccr_v3",
+    "ref_arm": "A7Z_zero_residual",
+    "uses_m3_or_correct_response": false,
+    "primary_cohort": "pooled_infeasible_boundary",
+    "cohorts": {
+      "pooled_infeasible_boundary": {
+        "n_clusters": 0
+      },
+      "infeasible": {
+        "n_clusters": 0
+      },
+      "boundary": {
+        "n_clusters": 0
+      }
+    }
+  }
+}

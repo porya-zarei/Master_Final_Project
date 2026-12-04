@@ -1,0 +1,8 @@
+{
+  "region": "test_ID",
+  "wall_time_s": 845.567,
+  "total_rows": 4369,
+  "replay_rows": 96,
+  "cache_hits": 0,
+  "cache_misses": 0
+}

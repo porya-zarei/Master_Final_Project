@@ -1,0 +1,18 @@
+{
+  "hypothesis": "H7.4",
+  "comparison": "A10-no_supervisor vs A10_ccr_v3",
+  "ref_arm": "A7Z_zero_residual",
+  "uses_m3_or_correct_response": false,
+  "primary_cohort": "pooled_infeasible_boundary",
+  "cohorts": {
+    "pooled_infeasible_boundary": {
+      "n_clusters": 0
+    },
+    "infeasible": {
+      "n_clusters": 0
+    },
+    "boundary": {
+      "n_clusters": 0
+    }
+  }
+}
