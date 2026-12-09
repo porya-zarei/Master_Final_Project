@@ -1,0 +1,6 @@
+*.o
+*.su
+test_golden
+test_golden_san
+ccr_sil_server
+golden_vectors.bin
