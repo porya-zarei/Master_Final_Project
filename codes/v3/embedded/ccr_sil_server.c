@@ -30,9 +30,13 @@ static ccr_controller_t g_ctrl;
 
 int main(int argc, char **argv) {
     int port = 19001;
+    int bind_any = 0;
     if (argc > 1) {
         port = atoi(argv[1]);
         if (port <= 0) port = 19001;
+    }
+    if (argc > 2 && strcmp(argv[2], "any") == 0) {
+        bind_any = 1;
     }
 
 #ifdef _WIN32
@@ -52,7 +56,7 @@ int main(int argc, char **argv) {
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_addr.s_addr = htonl(bind_any ? INADDR_ANY : INADDR_LOOPBACK);
     addr.sin_port = htons((uint16_t)port);
     if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
         fprintf(stderr, "Failed to bind 127.0.0.1:%d\n", port);
