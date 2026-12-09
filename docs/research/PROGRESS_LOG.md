@@ -4,6 +4,12 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-09 — `V3-P12 (Part A)` Final Report Errata & Attribution Cleanup (`FINAL_RESEARCH_REPORT_V3.md`)
+
+- **Confirmatory Narrative & Verdict Consistency (`E-42`, zero new test runs):** Added a one-paragraph **Executive Summary**, standardized the hypothesis scorecard verdict legend (`SUPPORTED`, `Significant; practical margin NOT met`, `INCONCLUSIVE`, `DEGENERATE`) and relabeled `H3.1–H3.5` as `Significant; practical margin NOT met → Branch A rejected` (matching `H7.6`/`H7.7`), attributed `0/300` OOD / `9/300` stress LoC survivability vs. `A8_aftc` strictly to the shared `CARE-LQR + ESO + Kulhavý` backbone (`A3 / A7Z`), graded `P11_PREDICTIONS.md` via `{Hit, Partial, Miss, Uncertain→resolved}` with one-line justifications (`12 Hit / 0 Partial / 0 Miss / 4 Uncertain→resolved` + pre-confirmed `H8`), reframed `A6` OOD collapse as a confounded post-hoc hypothesis (`E-38` pre-fix weights, `hp5` vs `hp4`, oracle `α`), stated explicit `ST 1σ = 0.0496°` / `MEKF = 0.0158°` floors alongside all `10` validity limitations, cited `AMEND-10` & `v3-protocol-freeze` on `H7.4`, added `6` future-work directions, and verified zero forbidden-phrase matches (`C-12`/`C-15`).
+
+---
+
 ## 2026-12-04 — `V3-P12` Publication Figures, Final Research Report & Thesis Package Closed (`v3`)
 
 - **12 Publication Figures (`generate_v3_p12_figures.py`, `300 dpi`):** Generated [`fig01..fig12`](../../codes/v3/docs/figures_v3) covering CCR v3 architecture (`A1–A6`), `E-31/E-32` fault-space regions, `E-40` `8`-seed convergence, `E-42` `test_ID` & `H3` strata, `test_OOD` / `stress` generalization, Kaplan–Meier `RMST` NI margins, `H4` `6,876/6,876` gate tightness, `H5a–c` `M3` ROC/latency, `H7` + `AMEND-05` wear Pareto, Part B `9`-arm falsification, `E-41` Basilisk `2.12.2` + `H8` sweeps, and deterministic `fig12` trace replays (`test_OOD_combined_0a04a64ee59f` & `test_ID_hard_infeas_probe_f52be7bb67f0`).
