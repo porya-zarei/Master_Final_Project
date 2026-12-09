@@ -1,0 +1,36 @@
+{
+  "confirmatory_json_hashes": {
+    "pooled_ID_OOD_probe_h7_4": "aa6a0e580b27a202004b0ec80e14a965607377d7615f4dc3833cd92f9570a910",
+    "stress_ctrl": "ecb8428d0969c7e161e5962bad065daeb2d631e025ce516afb51d39acd4a8928",
+    "test_ID_ctrl": "ceeac9d8e1a31754f46fb376c3413bc762243b98c2d1c0ac0357ef285ce9274a",
+    "test_OOD_ctrl": "abdaa2d0d7318b9a196c599149f31cdf54debb5af522de6d0c982b341b1d12a3"
+  },
+  "paper_artifact_hashes": {
+    "docs/paper/FIGURES_INDEX.md": "91b09dc36f1f214ac903e20dfa939c5f1526d6cbf61806078123908f1a2bc6d9",
+    "docs/paper/figures/fig01_architecture.png": "7132c379344a8e45e5a0727a271827b006506e08dfeb0922f9f2c4542f25766c",
+    "docs/paper/figures/fig02_fault_feasibility_map.png": "a12657775b2dfa6eea44198ce7e3dffca313b46cff4dce468475e3bd2b12e94d",
+    "docs/paper/figures/fig03_e42_forest_id_ood_stress.png": "c91aff6ca4e77e53ea6511dae9c94884e4bf91d64e552b3f4b5396aaa36c82ee",
+    "docs/paper/figures/fig04_h4_bound_tightness_hist.png": "bfb45be9ba043f54114d452b3b21be80c6dce22c669c5952a09c1ada4372a60b",
+    "docs/paper/figures/fig05_falsification_summary.png": "1a5befd305fb0c42566e71300529a93e0d51bc9bb521088b50a1a71e8a2a43bf",
+    "docs/paper/figures/fig06_rls_windup_before_after_e39.png": "e07e37a70f09a8eddf63ec7fe5203c26dfd2bf1b547ad2effed93311b4f8fddd",
+    "docs/paper/figures/fig07_effort_chatter_pareto.png": "c30df363855453c3dbb558adbd7224eeaa6942b4054c954656c7da41179c6462",
+    "docs/paper/figures/fig08_h8_basilisk_transfer.png": "af437f4ec15ed0d57aa363b7d5c8e96fcbe52469a6a098a197f8849c32081074",
+    "docs/paper/figures/fig09_delay_sensitivity.png": "72deb0505300b55d01965e3139e1c25d06437cb14a494f6b97beb6de9c708e35",
+    "docs/paper/figures/fig10_h5_m3_supervisor.png": "83d20b3074ff1e7f0421f3ac9d5d4eedf118709945f9fc9aba222cf5edddda08",
+    "docs/paper/tables/tab01_main_6arm_confirmatory.csv": "bb6754e636289be02a940788e26fad95ca2f8a0a94e5968b4c7cc96fdf844fae",
+    "docs/paper/tables/tab01_main_6arm_confirmatory.md": "3949c17244f9f16cc9f4dc2b1eee98dbcfbc988bb001c0d9549eb9e1b4c97581",
+    "docs/paper/tables/tab02_loc_ub95_and_mcnemar.csv": "2749f8f00e95524d8e96d26b4073f6b434b4e6f3cabfafb3095cc9983bdeea20",
+    "docs/paper/tables/tab02_loc_ub95_and_mcnemar.md": "c1ba530dba53f06fde2b6bd6a9b9094a9e87325c9dce46a4cd1ea5668b5190d4",
+    "docs/paper/tables/tab03_hypothesis_scorecard.csv": "3fe8efb1cc18eb44d420e93685f49a462e20c54b75b9cea81c0c9307b4102c6f",
+    "docs/paper/tables/tab03_hypothesis_scorecard.md": "00139479522aec2ac2a008ae4e746d1a8188aa7feb6d09431650cca0185c3d76",
+    "docs/paper/tables/tab04_h4_tightness_summary.csv": "5dac7c3e2f976c056233038babb5dd32ef82e79b410ba5417273b7d1592ee4a8",
+    "docs/paper/tables/tab04_h4_tightness_summary.md": "755c3d40eeb2d0582cba3cb71882f788969b5c1336434316ad48dcb3e1a912c9",
+    "docs/paper/tables/tab05_h7_ablations_and_auxiliary.csv": "f554ace4057535f733c52b12f519407e0ce3779800b226c2dc9d7ee4e81a4573",
+    "docs/paper/tables/tab05_h7_ablations_and_auxiliary.md": "5a6565a34e476ec9f0c03114e6fa5cce600af067ea0ae2abb78419c1dbad71c8"
+  },
+  "schema_version": "1.0.0",
+  "sealed": {
+    "sealed_verified": "12/12",
+    "v1_v2_clean": true
+  }
+}
