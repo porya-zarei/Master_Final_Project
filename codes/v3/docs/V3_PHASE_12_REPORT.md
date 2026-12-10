@@ -1,33 +1,32 @@
-# CCR v3 Phase 12 Closeout Report, Verification Summary & Release Proposal (`HITL #5`)
+# CCR v3 Phase 12 Closeout Report, Verification Summary & Release Execution (`HITL #5`)
 
-**Branch:** `v3` | **Closeout Status:** Scientific & Engineering deliverables complete; **STOPPED at HITL #5** (no new tags created, no pushes, no deletions).
-**Verdicts & Scope:** Scientific verdict [`D-32`](../../../docs/research/DECISIONS.md) / [`D-33`](../../../docs/research/DECISIONS.md) (**Branch B with NI caveat**); PIL-readiness scope [`D-34`](../../../docs/research/DECISIONS.md) (`E-43 VALID (DEV, ENGINEERING)`, `val` seeds `8500..8839` ONLY). Claims `C-12` and `C-15` remain strictly **`FORBIDDEN`**.
+**Branch:** `v3` | **Closeout Status:** `V3-P12 errata` applied, verified, and cleared for `v3-final` release (`D-32..D-36`).
+**Verdicts & Scope:** Scientific verdict [`D-32`](../../../docs/research/DECISIONS.md) / [`D-33`](../../../docs/research/DECISIONS.md) (**Branch B with NI caveat**); PIL-readiness scope [`D-34`](../../../docs/research/DECISIONS.md) (`E-43 VALID (DEV, ENGINEERING)`, `val` seeds `8500..8839` ONLY); Researcher decisions [`D-35`](../../../docs/research/DECISIONS.md) (Elsevier *Aerospace Science and Technology* primary / *Acta Astronautica* fallback) & [`D-36`](../../../docs/research/DECISIONS.md) (V4 `STM32H743` `Nucleo-H743ZI2` `PIL-0..3` on frozen `seed_90001` artifact; `Q-16` separate post-`PIL-1` science track). Claims `C-12` and `C-15` remain strictly **`FORBIDDEN`**.
 
 ---
 
-## 1. Phase 12 Deliverable Inventory (Parts A–D)
+## 1. Phase 12 & `V3-P12 errata` Deliverable Inventory
 
-1. **Part A — Confirmatory Report Errata (`c2a4003`):**
-   - Updated [`FINAL_RESEARCH_REPORT_V3.md`](FINAL_RESEARCH_REPORT_V3.md) with an executive summary, explicit verdict legend (`H3.1–H3.5` relabeled *Significant; practical margin NOT met → Branch A rejected*), strict backbone attribution for `0/300` OOD & `9/300` stress LoC survivability vs `A8_aftc` (`A3 / A7Z` shared `CARE-LQR + ESO + Kulhavý`), graded `P11_PREDICTIONS.md` outcomes (`12 Hit / 0 Partial / 0 Miss / 4 Uncertain→resolved`), post-hoc confounded `A6` OOD note, explicit `ST 1σ = 0.0496°` / `MEKF = 0.0158°` floors, `10` validity limitations, `AMEND-10` / `v3-protocol-freeze` `H7.4` citation, and `6` future-work directions.
-2. **Part B — Claims, Publication, Thesis & Reproducibility (`3483c1e`):**
-   - [`CLAIMS_TABLE.md`](../../../docs/research/CLAIMS_TABLE.md): `C-01..C-27` with final statuses (`C-12`, `C-15` `FORBIDDEN`) and `7` verbatim allowed headline sentences.
-   - [`PAPER_OUTLINE_V3.md`](paper/PAPER_OUTLINE_V3.md), full prose [`PAPER_DRAFT_V3.md`](paper/PAPER_DRAFT_V3.md) (`~8,003` words), `10` script-generated PNG figures (`fig01..fig10`), `5` CSV/MD tables (`tab01..tab05`), [`FIGURES_INDEX.md`](paper/FIGURES_INDEX.md), [`references.bib`](paper/references.bib), [`REFERENCES_VERIFICATION.md`](paper/REFERENCES_VERIFICATION.md) (`22/22` verified `Y`, `0` `TODO-VERIFY`).
-   - [`THESIS_CHAPTER_MAP_V3.md`](thesis/THESIS_CHAPTER_MAP_V3.md) (Ch1–Ch8 source/registry/figure/word-budget map).
-   - [`reproduce_analysis.py`](../scripts/reproduce_analysis.py), [`REPRODUCE.md`](../REPRODUCE.md), [`REPRO_HASHES.json`](../REPRO_HASHES.json), lockfiles (`requirements-lock.txt`, `requirements-bsk-lock.txt`), [`AI_ASSISTANCE_DISCLOSURE.md`](../AI_ASSISTANCE_DISCLOSURE.md).
-3. **Part C — Engineering PIL-Readiness Package (`E-43`, `03e661a`, `2ca750a`, `c6fe5a0`):**
-   - Pre-declared on `val` seeds `8500..8999` (`0` test/reserve/`100..109` seeds, zero retraining/HP edits) before any `E-43` execution.
-   - Deliverables: [`COMPUTE_INVENTORY.md`](pil/COMPUTE_INVENTORY.md), [`src/adcs/deploy/`](../src/adcs/deploy/controller.py) + `a10_seed90001_actor.{npz,onnx}`, [`embedded/`](../embedded/ccr_controller.c) C99 static-memory reference, [`ICD_V3.md`](pil/ICD_V3.md), [`sil/`](../sil/__init__.py) UDP lockstep harness, and [`V4_PIL_HIL_MISSION_DRAFT.md`](pil/V4_PIL_HIL_MISSION_DRAFT.md).
-4. **Part D — Consistency Audit, Living Docs & Quality Gates:**
-   - [`audit_final.py`](../scripts/audit_final.py) -> [`AUDIT_REPORT.md`](AUDIT_REPORT.md) (**PASS, 0 unresolved items**).
-   - Updated [`EXPERIMENT_REGISTRY.md`](../../../docs/research/EXPERIMENT_REGISTRY.md) (`E-43`), [`DECISIONS.md`](../../../docs/research/DECISIONS.md) (`D-33`, `D-34`), and [`PROGRESS_LOG.md`](../../../docs/research/PROGRESS_LOG.md).
+1. **Confirmatory Report Errata ([`FINAL_RESEARCH_REPORT_V3.md`](FINAL_RESEARCH_REPORT_V3.md)):**
+   - Executive summary, uniform verdict rule (`H3.1–H3.5` relabeled *Significant; practical margin NOT met → Branch A rejected*), strict backbone attribution for `0/300` OOD & `9/300` stress LoC survivability vs `A8_aftc` (`A3 / A7Z` shared `CARE-LQR + ESO + Kulhavý`), verbatim-quoted `P11_PREDICTIONS.md` grading (**`11 Hit / 1 Partial [H7.2] / 0 Miss / 4 Uncertain→resolved`** + pre-confirmed `H8`), post-hoc confounded `A6` OOD note, explicit `ST 1σ = 0.0496°` / `MEKF = 0.0158°` floors, `10` validity limitations, `AMEND-10` / `v3-protocol-freeze` `H7.4` citation, `E-39b` dev pre/post-fix `M3` latency attribution framed explicitly as a hypothesis, and `6` future-work directions.
+2. **Claims, Elsevier Manuscript, Thesis Map & Reproducibility:**
+   - [`CLAIMS_TABLE.md`](../../../docs/research/CLAIMS_TABLE.md): Complete `Claim → Hypothesis → E-42/E-41` mapping table, `C-01..C-28` (`16 SUPPORTED / 3 NOT SUPPORTED [C-09, C-19, C-20] / 1 INCONCLUSIVE [C-28] / 5 DOWNGRADED / 1 REFUTED [C-11] / 2 FORBIDDEN [C-12, C-15]`), and `6` verbatim allowed headline sentences (free of `certificate` and `0.05° star-tracker floor`).
+   - [`PAPER_OUTLINE_V3.md`](paper/PAPER_OUTLINE_V3.md), canonical prose [`PAPER_DRAFT_V3.md`](paper/PAPER_DRAFT_V3.md), `20` script-generated PNG figures (`fig01..fig10`) & CSV/MD tables (`tab01..tab05`), verified [`FIGURES_INDEX.md`](paper/FIGURES_INDEX.md), Elsevier-tailored [`references.bib`](paper/references.bib), [`REFERENCES_VERIFICATION.md`](paper/REFERENCES_VERIFICATION.md) (`22/22` verified `Y`, `0` `TODO-VERIFY`), and superseded pre-P12 drafts consolidated under [`docs/paper/archive/`](paper/archive/README.md).
+   - Canonical [`THESIS_CHAPTER_MAP_V3.md`](thesis/THESIS_CHAPTER_MAP_V3.md) (Ch1–Ch8 source/registry/figure/word-budget map).
+   - [`reproduce_analysis.py`](../scripts/reproduce_analysis.py) (superseded and removed `reproduce_v3_p12.py`), [`REPRODUCE.md`](../REPRODUCE.md), [`REPRO_HASHES.json`](../REPRO_HASHES.json) (`20/20` `paper_artifact_hashes` + separate `figures_index_sha256`), lockfiles (`requirements-lock.txt`, `requirements-bsk-lock.txt`), and [`AI_ASSISTANCE_DISCLOSURE.md`](../AI_ASSISTANCE_DISCLOSURE.md).
+   - Governance unlock provenance [`TEST_UNLOCK.json`](../../../docs/research/TEST_UNLOCK.json) committed (`SHA-256: 73f887f1ea451853ec7e5744c7f8b8922194d89f24723cc771befefde4d33cb4`), and `presentation_v3/` added to `.gitignore` (kept untracked).
+3. **Engineering PIL-Readiness Package (`E-43 VALID (DEV, ENGINEERING)`, `val` seeds `8500..8839` ONLY):**
+   - [`COMPUTE_INVENTORY.md`](pil/COMPUTE_INVENTORY.md), pure-NumPy [`src/adcs/deploy/`](../src/adcs/deploy/controller.py) + frozen `a10_seed90001_actor.{npz,onnx}`, portable C99 static-memory reference [`embedded/`](../embedded/ccr_controller.c), [`ICD_V3.md`](pil/ICD_V3.md), external UDP SIL harness [`sil/`](../sil/__init__.py), and updated [`V4_PIL_HIL_MISSION_DRAFT.md`](pil/V4_PIL_HIL_MISSION_DRAFT.md) (`STM32H743` `Nucleo-H743ZI2` approved primary).
+4. **Final Consistency Audit:**
+   - [`audit_final.py`](../scripts/audit_final.py) with expanded `certif(?:ied|icate|y|ication)` forbidden lint -> [`AUDIT_REPORT.md`](AUDIT_REPORT.md) (**PASS, 0 unresolved items**).
 
 ---
 
 ## 2. `E-43` Engineering Verification Summary (`val` Split ONLY)
 
 ### C2 Closed-Loop Equivalence (`val` seeds `8500..8519`, `40` rollouts / `32,000` steps)
-- **Artifacts:** `a10_seed90001_actor.npz` (file SHA-256 `3f532c3d...`, weights SHA-256 `06dbd56f...`) & `a10_seed90001_actor.onnx` (IR v8, opset 17, file SHA-256 `0f54c62c...`, float32 self-check diff `0.0`).
-- **Parity (`float64`):** `max |Δrw| = 2.592e-14 N·m`, `max |Δmtq| = 6.537e-12 A·m²`, `max |Δatt_err| = 4.556e-10°` (`<= 1e-9`), `0` supervisor mode mismatches (**40/40 PASS**).
+- **Frozen Artifacts:** `a10_seed90001_actor.npz` (file `SHA-256: 3f532c3db50615cb321c66cf0f763801fe300bf9ee5285f68835479d9a8f0aa3`, weights tensor `06dbd56fc29690e4b42c0f52fa5601171839e55f320b5e9a3c8ed26d010bb907`), `a10_seed90001_actor.onnx` (IR v8, opset 17, `SHA-256: 0f54c62cae4ac7991cb341c9b861d75dbec7746c6032ef6f6e2c574cd13d2cac`), `manifest.json` (`1d90fe1ab3c28b6196d73f863181885d12e2ed979d8e40a16f2e1b2a62e51072`).
+- **Parity (`float64`):** `max |Δrw| = 2.592e-14 N·m`, `max |Δmtq| = 6.537e-12 A·m²`, `max |Δatt_err| = 4.556e-10°` (`<= 1e-9°`), `0` supervisor mode mismatches (**40/40 PASS**).
 
 ### C3 Numerical Precision (`val` seeds `8520..8759`, `240` eps / `192,000` steps)
 | Pre-Declared Criterion | Threshold | `float32` Measured | Verdict |
@@ -39,42 +38,42 @@
 
 - **Telemetry & Exploratory `int8`:** `float32` MEKF max asymmetry `8.709e-15`, gate activation agreement `99.991%`. Exploratory `int8` actor-only quantization gave `median |ΔRMS| = 0.000189°`, `0/240` LoC flips, `98.75%` M3 (`<= 1` step), and `99.832%` gate agree.
 
-### C4 Portable C99 Reference (WSL2 `gcc 13.3.0 -O2` & ASan/UBSan, `val` seeds `8760..8809`)
-- **Golden Replay (`50` eps / `40,000` steps, open-loop plant-command sync):** `max |Δrw| = 6.590e-06 N·m`, `max |Δmtq| = 1.126e-02 A·m²` (`<0.6%` of `2.0 A·m²` under `1/||B||`), `max |Δrl| = 7.029e-06 N·m`, `0` mode mismatches, `0` compiler warnings (`-Wall -Wextra -Werror`), `0` ASan/UBSan errors.
-- **Footprint & Ops:** `ccr_math.o + ccr_controller.o` `.text = 54,796 B`, `.data = 0 B`, `.bss = 0 B`, peak stack frame (`ccr_step`) = `1,968 B`, `~18,742` ops/step (`9,340` add/sub, `9,370` mul/div, `32` transcendental).
-- **Host-Measured Timing (`100,000` steps, NOT target WCET):** median `8.937 us`, p99 `18.717 us`, max `177.459 us`. Cross-compiler note: `arm-none-eabi-gcc` is not installed on host.
+### C4 Portable C99 Reference (WSL2 `gcc 13.3.0 -O2` & ASan/UBSan, `val` seeds `8760..8809`, `40,000` steps)
+| Parity / Verification Metric | Tolerance | Normal (`-O2`) / ASan Measured | Verdict |
+|---|---:|---:|---|
+| `max \|Δrw_cmd\|` (N·m) | `<= 1.00e-04` | `6.590e-06` | **PASS** |
+| `max \|Δmtq_cmd\|` (A·m²) | `<= 2.00e-02` (`<0.6%` FS under `1/\|\|B\|\|`) | `1.126e-02` | **PASS** |
+| `max \|Δrl_gated\|` (N·m) | `<= 1.00e-04` | `7.029e-06` | **PASS** |
+| `max \|Δstate (rho / alpha / gamma_obs)\|` | `<= 5e-3 / 1e-4 / 1e-4` | `1.679e-03 / 2.086e-07 / 5.960e-08` | **PASS** |
+| Mode mismatches / ASan+UBSan errors | `0` | `0 / 40,000` mismatches, `0` errors | **PASS** |
+| Closed-loop C99 UDP parity (`4` rollouts, Part C6) | `<= 0.002°`, `0` flips | `1.610e-05°`, `100%` agree | **PASS** |
+
+- **Footprint & Ops:** `ccr_math.o + ccr_controller.o` `.text = 54,796 B`, `.data = 0 B`, `.bss = 0 B`, peak stack frame (`ccr_step`) = `1,968 B`, `~18,742` ops/step (`9,340` add/sub, `9,370` mul/div, `32` transcendental). (`arm-none-eabi-gcc` not installed on Windows/WSL2 host.)
+- **Host-Measured Timing (`100,000` steps — NOT target WCET):** archived `-O2` benchmark median `8.937 us`, p99 `18.717 us`, max `177.459 us`. Non-RT OS scheduler jitter outliers up to **`8,043 us`** observed during repeated Windows/WSL2 host gate runs reflect host OS preemption jitter and are **NOT indicative of target MCU WCET** (`C-15 FORBIDDEN`).
 
 ### C6 External UDP SIL Lockstep (`val` seeds `8810..8839` FastRK4, `8810..8815` Basilisk `.venv_bsk`)
-- **Zero-delay Parity (`60` FastRK4 rollouts):** Python `float32` UDP `max |ΔRMS| = 2.221e-04°`, `100%` LoC agree, `0` ΔM3; WSL2 C99 `ccr_sil_server` closed-loop UDP (`4` rollouts) `max |ΔRMS| = 1.610e-05°`, `100%` LoC agree, `~312 us` RTT.
-- **Link Impairments (`FastRK4` `30` eps/arm/cond; `Basilisk 2.12.2` `6` eps/arm/cond):** Across `0–200 ms` delay, `0–25 ms` jitter, and `1%` packet loss (`watchdog_limit_misses = 2`), `A10_ccr_v3` tracks `0.0496–0.0532°` median RMS vs `A7Z` `0.0538–0.0546°` in `FastRK4` (sharing `3/30` infeasible LoC identically across all conditions) and `0.0447–0.0477°` vs `0.0603–0.0611°` (`0/6` LoC) in `Basilisk 2.12.2`.
+- **Zero-delay Parity:** Python `float32` UDP (`60` FastRK4 rollouts) `max |ΔRMS| = 2.221e-04°`, `100%` LoC agree, `0` ΔM3; WSL2 C99 `ccr_sil_server` closed-loop UDP (`4` rollouts) `max |ΔRMS| = 1.610e-05°`, `100%` LoC agree, `~312 us` RTT.
+- **Controllable vs. Infeasible LoC Attribution (`FastRK4` `n = 30` = `26` controllable + `4` infeasible):** Across ALL `14` delay (`0–200 ms`), jitter (`0–25 ms`), and `1%`-loss conditions, **controllable-only LoC is `0 / 26 (0.0%)` for BOTH `A10_ccr_v3` and `A7Z_zero_residual`**, and all `3 / 30` LoC events correspond to the exact same three oracle-infeasible `hard_infeas_probe` seeds on both arms:
+  - `8821` (`rw_effectiveness_loss` `0.282` + `rw_torque_bias` `+0.0453 N·m` on RW1, oracle **`infeasible`**, `m = -0.0675`): `14/14` LoC on both `A10` and `A7Z`.
+  - `8827` (`rw_effectiveness_loss` `0.309` + `rw_torque_bias` `-0.0552 N·m` on RW2, oracle **`infeasible`**, `m = -0.1133`): `14/14` LoC on both `A10` and `A7Z`.
+  - `8833` (`rw_stuck_torque` `+0.0357 N·m` on RW2, oracle **`infeasible`**, `m = -0.9984`): `14/14` LoC on both `A10` and `A7Z`.
+  - *(Note: fourth infeasible seed `8815` [`rw_lock` RW1, `m = -0.2036`] survived `0/14` LoC on both arms.)*
+- **`BasiliskBackend` Link Sweep *(Descriptive Only — `n = 6` seeds `8810..8815`: `5` controllable + `1` infeasible `8815`)*:** `A10_ccr_v3` tracks `0.0447–0.0477°` median RMS vs `A7Z` `0.0603–0.0611°` (`0/5` ctrl LoC, `0/6` all-seed LoC; strictly descriptive cross-simulator check, not an inferential sample).
 
 ---
 
-## 3. Release, Tagging & Off-Machine Backup Proposal *(Awaiting `HITL #5` — NOT EXECUTED)*
+## 3. Release, Tagging, Backup & Zenodo Package Summary (`HITL #5` Approved)
 
-### 3.1 Proposed Tag & Release Note
-- **Proposed Tag:** `v3-final` on the closeout commit on branch `v3`. *(Do NOT create/push without researcher approval.)*
-- **Draft Release Note:**
-  > **`v3-final` — CCR v3 Confirmatory Research & PIL-Readiness Release:** Closes CCR v3 (`D-32`/`D-33`: **Branch B with NI caveat**, `0/300` ID & OOD controllable LoC, `6,876/6,876` `H4` bounded-influence pass, `0/16` OOD falsification replay LoC via shared `CARE-LQR + ESO + Kulhavý` backbone + effort-neutral precision residual). Includes full prose paper draft + `21/21` deterministic artifacts + `22/22` verified references, zero-resimulation reproducibility script (`REPRO_HASHES.json`), and `E-43` PIL-readiness package (`CCRController`, `float32` PASS, C99 reference, `ICD_V3`, UDP SIL harness with Basilisk 2.12.2, and V4 draft mission). `C-12` & `C-15` remain `FORBIDDEN`; `test_reserve` remains untouched.
+### 3.1 Approved Tag & Release Note
+- **Tag:** `v3-final` (annotated tag on the `V3-P12 errata` commit on branch `v3`).
+- **Release Note:**
+  > **`v3-final` — CCR v3 Confirmatory Research & PIL-Readiness Release:** Closes CCR v3 (`D-32`..`D-36`: **Branch B with NI caveat**, `0/300` ID & OOD controllable LoC, `6,876/6,876` `H4` bounded-influence pass, `0/16` OOD falsification replay LoC via shared `CARE-LQR + ESO + Kulhavý` backbone + effort-neutral precision residual). Includes full Elsevier-formatted prose paper draft + `20/20` deterministic artifacts + verified `FIGURES_INDEX.md` + `22/22` verified references, zero-resimulation reproducibility script (`REPRO_HASHES.json`), committed `TEST_UNLOCK.json` provenance, and `E-43` PIL-readiness package targeting `STM32H743` (`Nucleo-H743ZI2`). `C-12` & `C-15` remain `FORBIDDEN`; `test_reserve` remains untouched.
 
-### 3.2 Branch & Tag Inventory
-| Ref | Type | Purpose / State |
-|---|---|---|
-| `master` | Branch | Consolidated repository base through `v2` (`codes/v1`, `codes/v2`) |
-| `residual-rl` | Branch | Historical `v2` development branch |
-| `v3` | Branch (active) | Complete `V3-P0..P12` codebase, confirmatory artifacts & `E-43` package |
-| `v2-final` | Tag (existing) | Frozen `codes/v2` baseline (`git diff v2-final -- codes/v1 codes/v2` empty) |
-| `v3-protocol-freeze` | Tag (existing) | Confirmatory pre-`E-42` freeze (`926cf7c`, `12/12` sealed digests intact) |
-| `v3-final` | Tag (**PROPOSED**) | Closeout commit at `HITL #5` upon researcher approval |
-
-### 3.3 Off-Machine Backup Plan & SHA-256 Checksums
-Copy the following to redundant off-machine storage (institutional Git remote + encrypted external/cloud archive) upon approval:
-1. **Git repository & bundle:** Push branch `v3` + tags (`v2-final`, `v3-protocol-freeze`, `v3-final`), plus archive fresh `git bundle` (baseline pre-freeze bundle at `E:\Education\Master\Final_Project_Backups\Master_Final_Project_pre_freeze_v3.bundle`, `218,821,316 B`, SHA-256 `3137e001a671ea50a3575335ec112fafc46f659be7b7dace3f0c7b9dcbd378ee` -> supersede with post-`v3-final` bundle).
-2. **External `.pt` training checkpoints (`80` files, `77.09 MB`):** Already mirrored at `E:\Education\Master\Final_Project_Backups\v3_e40_pt_checkpoints_backup\E040` with manifest `backup_sha256_manifest.json` (`41,018 B`, SHA-256 `71e8ceb8b10e3f2f5167b936e664218a28ed24eb531743fbe450050bc64eef61`); replicate off-machine.
-3. **Deployed controller exports (`codes/v3/src/adcs/deploy/artifacts/`):**
-   - `a10_seed90001_actor.npz` (`52,436 B`): `3f532c3db50615cb321c66cf0f763801fe300bf9ee5285f68835479d9a8f0aa3` (weights tensor hash `06dbd56fc29690e4b42c0f52fa5601171839e55f320b5e9a3c8ed26d010bb907`)
-   - `a10_seed90001_actor.onnx` (`25,803 B`): `0f54c62cae4ac7991cb341c9b861d75dbec7746c6032ef6f6e2c574cd13d2cac`
-   - `manifest.json` (`1,385 B`): `1d90fe1ab3c28b6196d73f863181885d12e2ed979d8e40a16f2e1b2a62e51072`
-
-### 3.4 Optional Zenodo Reproducibility Archive Plan
-Bundle `codes/v3/REPRODUCE.md`, `REPRO_HASHES.json`, `requirements*-lock.txt`, `scripts/{generate_paper_artifacts,reproduce_analysis,audit_final}.py`, `experiments/{E031,E032,E039,E040,E041,E042}/` CSV/JSON summaries, `src/adcs/`, `embedded/`, `sil/`, and `docs/paper/` into a clean versioned archive (`ccr-v3-reproducibility.tar.gz`) for Zenodo DOI minting alongside manuscript submission.
+### 3.2 Zenodo Reproducibility Package List *(Prepared Only — NO DOI Minted)*
+To prepare a standalone Zenodo deposit alongside manuscript submission (*do not mint DOI until researcher initiates deposit*):
+1. `codes/v3/REPRODUCE.md`, `codes/v3/REPRO_HASHES.json`, `codes/v3/requirements-lock.txt`, `codes/v3/requirements-bsk-lock.txt`
+2. `codes/v3/RESEARCH_PROTOCOL_V3.md`, `codes/v3/PROTOCOL_AMENDMENTS.md`, `codes/v3/spacecraft_config.yaml`, `codes/v3/docs/p10_prep/P10_SEALED_MANIFEST.json`, `docs/research/TEST_UNLOCK.json`
+3. `codes/v3/scripts/{analyze_v3_confirmatory,run_falsification,unlock_test,generate_paper_artifacts,reproduce_analysis,audit_final}.py`
+4. `codes/v3/src/adcs/`, `codes/v3/embedded/`, `codes/v3/sil/`, `codes/v3/tests/`
+5. `codes/v3/experiments/{E031,E032,E039,E039b,E040,E041,E042,E043}` archived CSV/JSON summaries & `policy_weights.npz` actors (plus optional external `.pt` tarball `v3_e40_pt_checkpoints_backup` + `backup_sha256_manifest.json`)
+6. `codes/v3/docs/{FINAL_RESEARCH_REPORT_V3.md,AUDIT_REPORT.md,V3_PHASE_12_REPORT.md}`, `codes/v3/docs/paper/{PAPER_DRAFT_V3.md,PAPER_OUTLINE_V3.md,FIGURES_INDEX.md,REFERENCES_VERIFICATION.md,references.bib,figures/*,tables/*}`, `codes/v3/docs/pil/*`, `codes/v3/docs/thesis/THESIS_CHAPTER_MAP_V3.md`, `docs/research/{CLAIMS_TABLE,DECISIONS,EXPERIMENT_REGISTRY,P11_PREDICTIONS}.md`

@@ -5,12 +5,12 @@
     "test_ID_ctrl": "ceeac9d8e1a31754f46fb376c3413bc762243b98c2d1c0ac0357ef285ce9274a",
     "test_OOD_ctrl": "abdaa2d0d7318b9a196c599149f31cdf54debb5af522de6d0c982b341b1d12a3"
   },
+  "figures_index_sha256": "e93ab69c22c363486fb0ed7554053eedf9605896ca32775a18d31e4d4dcf1423",
   "paper_artifact_hashes": {
-    "docs/paper/FIGURES_INDEX.md": "91b09dc36f1f214ac903e20dfa939c5f1526d6cbf61806078123908f1a2bc6d9",
     "docs/paper/figures/fig01_architecture.png": "7132c379344a8e45e5a0727a271827b006506e08dfeb0922f9f2c4542f25766c",
     "docs/paper/figures/fig02_fault_feasibility_map.png": "a12657775b2dfa6eea44198ce7e3dffca313b46cff4dce468475e3bd2b12e94d",
     "docs/paper/figures/fig03_e42_forest_id_ood_stress.png": "c91aff6ca4e77e53ea6511dae9c94884e4bf91d64e552b3f4b5396aaa36c82ee",
-    "docs/paper/figures/fig04_h4_bound_tightness_hist.png": "bfb45be9ba043f54114d452b3b21be80c6dce22c669c5952a09c1ada4372a60b",
+    "docs/paper/figures/fig04_h4_bound_tightness_hist.png": "52c910c0dc7d8c7ae8c756e9dbe8e19d47e28b8b1dac66812199f9c60aff6dfa",
     "docs/paper/figures/fig05_falsification_summary.png": "1a5befd305fb0c42566e71300529a93e0d51bc9bb521088b50a1a71e8a2a43bf",
     "docs/paper/figures/fig06_rls_windup_before_after_e39.png": "e07e37a70f09a8eddf63ec7fe5203c26dfd2bf1b547ad2effed93311b4f8fddd",
     "docs/paper/figures/fig07_effort_chatter_pareto.png": "c30df363855453c3dbb558adbd7224eeaa6942b4054c954656c7da41179c6462",

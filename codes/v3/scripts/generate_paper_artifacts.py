@@ -582,7 +582,7 @@ def generate_fig04(
         s = np.sort(arr)
         cdf = np.linspace(1.0 / len(s), 1.0, len(s))
         ax2.plot(s, cdf, lw=1.9, color=col, label=f"{lbl} [max={s[-1]:+.4f}]")
-    ax2.axvline(1.0, color=OI_ORANGE, ls="--", lw=1.5, label="Certificate Limit (eta = 1.0)")
+    ax2.axvline(1.0, color=OI_ORANGE, ls="--", lw=1.5, label="Bound Limit b_ep (eta = 1.0)")
     ax2.axvline(0.0, color=OI_GREY, ls=":", lw=1.0)
     ax2.set_xlabel("Tightness Ratio eta")
     ax2.set_ylabel("Empirical CDF")
@@ -1536,14 +1536,14 @@ def generate_all() -> dict[str, str]:
         )
     idx_path = PAPER_DIR / "FIGURES_INDEX.md"
     idx_path.write_text("\n".join(idx_lines) + "\n", encoding="utf-8", newline="\n")
-    hashes[idx_path.relative_to(V3_ROOT).as_posix()] = _sha256_file(idx_path)
     return hashes
 
 
 def main() -> int:
     hashes = generate_all()
     print(
-        f"Generated {len(hashes)} paper artifacts (figures + tables + index) with zero simulation."
+        f"Generated {len(hashes)} paper artifacts (10 figures + 5 CSV/MD table pairs) "
+        "and updated FIGURES_INDEX.md with zero simulation."
     )
     return 0
 

@@ -32,9 +32,9 @@ python codes/v3/scripts/reproduce_analysis.py
   3. Re-runs the frozen [`analyze_v3_confirmatory.py`](scripts/analyze_v3_confirmatory.py) (`B = 5,000` cluster bootstrap) on archived `E-42` CSV cohorts (`test_ID_ctrl`, `test_OOD_ctrl`, `stress_ctrl`, `pooled_ID_OOD_probe_h7_4`) into a temporary directory and checks exact parity against `E042_p11_confirmatory/analysis_official/`.
   4. Regenerates all **10** PNG figures (`docs/paper/figures/`), **5** CSV+Markdown table pairs (`docs/paper/tables/`), and [`FIGURES_INDEX.md`](docs/paper/FIGURES_INDEX.md) via [`generate_paper_artifacts.py`](scripts/generate_paper_artifacts.py).
   5. Compares every generated SHA-256 digest against [`REPRO_HASHES.json`](REPRO_HASHES.json) and exits non-zero on any mismatch.
-- **Measured runtime (`2026-12-09`, Windows 11, `--write-hashes` + verify):**
-  - `reproduce_analysis.py --write-hashes`: `266.69 s` (~4.4 min)
-  - `reproduce_analysis.py` (verification pass): `247.24 s` (~4.1 min) -> `REPRO_OK: sealed=12/12 | confirmatory=4/4 | paper_artifacts=21/21 exact SHA-256 match.`
+- **Measured runtime (`2026-12-10`, Windows 11, `--write-hashes` + verify):**
+  - `reproduce_analysis.py --write-hashes`: `~4.4 min`
+  - `reproduce_analysis.py` (verification pass): `~4.1 min` -> `REPRO_OK: sealed=12/12 | confirmatory=4/4 | paper_artifacts=20/20 + figures_index exact SHA-256 match.`
 
 ### 2.2 Fast Figure & Table Regeneration Only
 
@@ -42,7 +42,7 @@ python codes/v3/scripts/reproduce_analysis.py
 python codes/v3/scripts/generate_paper_artifacts.py
 ```
 
-- **Measured runtime:** `17.07 s` -> `Generated 21 paper artifacts (figures + tables + index) with zero simulation.`
+- **Measured runtime:** `~17 s` -> `Generated 20 paper artifacts (10 figures + 5 CSV/MD table pairs) and updated FIGURES_INDEX.md with zero simulation.`
 
 ### 2.3 Opt-In Dev Simulation Pipeline Health Check (Strictly Non-Confirmatory)
 
@@ -71,6 +71,8 @@ python codes/v3/scripts/reproduce_analysis.py --resimulate-dev
 | `codes/v3/src/adcs/evaluation/confirmatory.py` | `c2e2e94c079a4b3baa8d3abffc33bc582210bb55191f3cb829cf56eb21f5b6d7` |
 | `codes/v3/src/adcs/estimation/capability.py` | `364ade0efa54a6ea35fc6b65143c301ad8a92e8a0e64f505a0d3f34e3cf2a6dc` |
 | `docs/research/P11_PREDICTIONS.md` | `305f2cd7c86b22ffed141d6050f2fd57f6d5b0ad35fc9a11b174a7db73ab5ea4` |
+
+- **Governance Unlock Provenance (`docs/research/TEST_UNLOCK.json`):** `73f887f1ea451853ec7e5744c7f8b8922194d89f24723cc771befefde4d33cb4` (committed in `V3-P12 errata`).
 
 ---
 

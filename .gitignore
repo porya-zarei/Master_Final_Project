@@ -44,3 +44,6 @@ dist/
 
 # Author's seminar material -- not thesis code, keep out of the repo
 seminar/
+
+# Local presentation deck -- kept untracked
+presentation_v3/

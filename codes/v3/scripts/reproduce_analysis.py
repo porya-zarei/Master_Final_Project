@@ -204,16 +204,20 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         conf_hashes = rerun_frozen_confirmatory(Path(td))
     art_hashes = generate_all()
+    idx_sha = _sha256_file(V3_ROOT / "docs" / "paper" / "FIGURES_INDEX.md")
 
     payload = {
         "schema_version": "1.0.0",
         "sealed": sealed,
         "confirmatory_json_hashes": conf_hashes,
         "paper_artifact_hashes": art_hashes,
+        "figures_index_sha256": idx_sha,
     }
     if args.write_hashes:
         HASH_FILE.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print(f"Wrote {HASH_FILE} with {len(art_hashes)} tracked artifacts.")
+        print(
+            f"Wrote {HASH_FILE} with {len(art_hashes)} tracked artifacts + figures_index_sha256."
+        )
     else:
         if not HASH_FILE.exists():
             print(f"ERROR: Missing {HASH_FILE}. Run once with --write-hashes.", file=sys.stderr)
@@ -224,6 +228,10 @@ def main() -> int:
             act_v = art_hashes.get(k)
             if act_v != exp_v:
                 mismatches.append((k, exp_v, act_v))
+        if expected.get("figures_index_sha256") != idx_sha:
+            mismatches.append(
+                ("docs/paper/FIGURES_INDEX.md", expected.get("figures_index_sha256"), idx_sha)
+            )
         for k, exp_v in expected["confirmatory_json_hashes"].items():
             act_v = conf_hashes.get(k)
             if act_v != exp_v:
@@ -238,7 +246,7 @@ def main() -> int:
         print(
             f"REPRO_OK: sealed={sealed['sealed_verified']} | "
             f"confirmatory={len(conf_hashes)}/4 | paper_artifacts={len(art_hashes)}/{n_paper} "
-            "exact SHA-256 match."
+            "+ figures_index exact SHA-256 match."
         )
 
     if args.resimulate_dev:

@@ -17,7 +17,7 @@ E42_DIR = V3_ROOT / "experiments" / "E042_p11_confirmatory"
 E43_DIR = V3_ROOT / "experiments" / "E043_pil_readiness"
 
 FORBIDDEN_REGEX = re.compile(
-    r"\b(?:guarantee(?:d|s|ing)?|certified|proven|provably|"
+    r"\b(?:guarantee(?:d|s|ing)?|certif(?:ied|icate|y|ication)|proven|provably|"
     r"flight-ready|real-time capable|HIL-validated)\b",
     re.IGNORECASE,
 )
@@ -95,11 +95,14 @@ def check_figures_and_repro_hashes() -> tuple[bool, dict[str, Any]]:
         if repro_sha != actual:
             mismatches.append(f"REPRO_HASHES mismatch: docs/paper/{art_rel}")
     idx_sha_actual = _sha256(PAPER / "FIGURES_INDEX.md")
-    if repro.get("paper_artifact_hashes", {}).get("docs/paper/FIGURES_INDEX.md") != idx_sha_actual:
-        mismatches.append("REPRO_HASHES mismatch: docs/paper/FIGURES_INDEX.md")
-    return (indexed_count == 20 and not mismatches), {
+    if repro.get("figures_index_sha256") != idx_sha_actual:
+        mismatches.append("REPRO_HASHES mismatch: figures_index_sha256")
+    n_repro = len(repro.get("paper_artifact_hashes", {}))
+    if n_repro != indexed_count:
+        mismatches.append(f"REPRO_HASHES artifact count {n_repro} != indexed_count {indexed_count}")
+    return (indexed_count == 20 and n_repro == 20 and not mismatches), {
         "indexed_count": indexed_count,
-        "repro_total": indexed_count + 1,
+        "repro_total": n_repro,
         "mismatches": mismatches,
     }
 
@@ -314,8 +317,9 @@ def main() -> int:
         "## Summary Checks",
         f"- **P10_SEALED_MANIFEST (12 files):** {'PASS' if sealed_ok else 'FAIL'} "
         f"(`failures={len(sealed_fail)}`)",
-        f"- **FIGURES_INDEX & REPRO_HASHES (21 artifacts):** {'PASS' if fig_ok else 'FAIL'} "
-        f"(`indexed={fig_res['indexed_count']}`, `repro_total={fig_res['repro_total']}`, "
+        f"- **FIGURES_INDEX & REPRO_HASHES (20/20 artifacts + index SHA-256):** "
+        f"{'PASS' if fig_ok else 'FAIL'} "
+        f"(`indexed={fig_res['indexed_count']}`, `repro_artifacts={fig_res['repro_total']}`, "
         f"`mismatches={len(fig_res['mismatches'])}`)",
         f"- **References & Citations (`PAPER_DRAFT_V3.md`):** "
         f"{'PASS' if cit_ok else 'FAIL'} "
