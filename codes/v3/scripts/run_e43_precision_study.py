@@ -1,6 +1,6 @@
 """Execute E-43 Part C3: Full float64 -> float32 (and exploratory int8-actor) precision study.
 
-Evaluates 240 fresh `val`-only episodes (seeds 8520..8759: 120 ID-like ctrl5 + 120 OOD-like mixed/probe;
+Evaluates 240 fresh `val`-only episodes (seeds 8520..8759: 120 ID-like ctrl5 + 120 OOD-like;
 zero locked test/reserve seeds, zero 100..109).
 Pre-declared pass criteria:
 1. median |Delta RMS| <= 0.002 deg
@@ -155,9 +155,7 @@ def _rollout_precision(
     peak_deg = float(np.max(att_err_deg))
 
     sustain_steps = max(1, int(round(crit.sustained_duration_s / dt)))
-    in_env = (att_err_deg <= crit.theta_success_deg) & (
-        rate_err_rad_s <= crit.omega_success_rad_s
-    )
+    in_env = (att_err_deg <= crit.theta_success_deg) & (rate_err_rad_s <= crit.omega_success_rad_s)
     start_idx = int(np.searchsorted(times, fault_onset))
     recovered = False
     rec_time = float("nan")
@@ -198,9 +196,15 @@ def _eval_episode(task: tuple[int, str, str]) -> dict[str, Any]:
     fs = decode_unit_vector(u, region="val", stratum=stratum, sample_seed=seed, duration_s=160.0)
     spec = fs.to_scenario_spec()
 
-    r64 = _rollout_precision(sc_cfg=sc_cfg, spec=spec, seed=seed, precision="float64", int8_actor=False)
-    r32 = _rollout_precision(sc_cfg=sc_cfg, spec=spec, seed=seed, precision="float32", int8_actor=False)
-    r_i8 = _rollout_precision(sc_cfg=sc_cfg, spec=spec, seed=seed, precision="float64", int8_actor=True)
+    r64 = _rollout_precision(
+        sc_cfg=sc_cfg, spec=spec, seed=seed, precision="float64", int8_actor=False
+    )
+    r32 = _rollout_precision(
+        sc_cfg=sc_cfg, spec=spec, seed=seed, precision="float32", int8_actor=False
+    )
+    r_i8 = _rollout_precision(
+        sc_cfg=sc_cfg, spec=spec, seed=seed, precision="float64", int8_actor=True
+    )
 
     m3_diff_f32: int
     if r64["m3_step"] < 0 and r32["m3_step"] < 0:
@@ -332,37 +336,65 @@ def main() -> int:
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
 
+    v_str = "PASS" if overall_pass else "FAIL"
+    v1 = "PASS" if c1_pass else "FAIL"
+    v2 = "PASS" if c2_pass else "FAIL"
+    v3 = "PASS" if c3_pass else "FAIL"
+    v4 = "PASS" if c4_pass else "FAIL"
+    f32 = summary["float32"]
+    i8 = summary["int8_actor_exploratory"]
     md = [
         "# E-43 Part C3 — Float64 to Float32 Numerical Precision Study",
         "",
-        f"- **Episodes:** `240` `val` episodes (`seeds 8520..8759`: `120` ID-like ctrl5 + `80` mixed + `40` hard_infeas_probe)",
-        f"- **Overall Pre-Declared Criterion Verdict (`float32`):** **{'PASS' if overall_pass else 'FAIL'}**",
+        "- **Episodes:** `240` `val` episodes (`seeds 8520..8759`: `120` ID-like ctrl5 + "
+        "`80` mixed + `40` hard_infeas_probe)",
+        f"- **Overall Pre-Declared Criterion Verdict (`float32`):** **{v_str}**",
         "",
         "| Pre-Declared Criterion | Threshold | Measured (`float32`) | Verdict |",
         "|---|---|---|---|",
-        f"| Pointing `median |Delta RMS|` | `<= 0.00200 deg` | `{med_drms:.6f} deg` (p95 `{p95_drms:.5f}`, max `{max_drms:.5f}`) | **{'PASS' if c1_pass else 'FAIL'}** |",
-        f"| Loss-of-control flips | `0` / `240` | `{loc_flips}` / `240` | **{'PASS' if c2_pass else 'FAIL'}** |",
-        f"| `M3` trigger timing (`<= 1` step) | `>= 99.0%` | `{m3_agree_pct:.2f}%` | **{'PASS' if c3_pass else 'FAIL'}** |",
-        f"| Covariance PD checks (`MEKF` & `RLS`) | `0` non-PD steps | `{total_non_pd}` (`MEKF={mekf_non_pd}`, `RLS={rls_non_pd}`) | **{'PASS' if c4_pass else 'FAIL'}** |",
+        f"| Pointing `median |Delta RMS|` | `<= 0.00200 deg` | `{med_drms:.6f} deg` "
+        f"(p95 `{p95_drms:.5f}`, max `{max_drms:.5f}`) | **{v1}** |",
+        f"| Loss-of-control flips | `0` / `240` | `{loc_flips}` / `240` | **{v2}** |",
+        f"| `M3` trigger timing (`<= 1` step) | `>= 99.0%` | `{m3_agree_pct:.2f}%` | **{v3}** |",
+        f"| Covariance PD checks (`MEKF` & `RLS`) | `0` non-PD steps | "
+        f"`{total_non_pd}` (`MEKF={mekf_non_pd}`, `RLS={rls_non_pd}`) | **{v4}** |",
         "",
         "## Conditioning Telemetry (`float32` Across 192,000 Steps)",
-        f"- **MEKF `P_6x6`:** `min_eig = {summary['float32']['mekf_min_eig_global']:.3e}`, `max_cond = {summary['float32']['mekf_max_cond_global']:.3e}`, `max_asym = {summary['float32']['mekf_max_asym_global']:.3e}`",
-        f"- **Kulhavy RLS `P_2x2`:** `min_eig = {summary['float32']['rls_min_eig_global']:.3e}`, `max_cond = {summary['float32']['rls_max_cond_global']:.3e}`",
-        f"- **Gate activation agreement:** `{gate_agree_pct:.3f}%`; `median |Delta Peak| = {med_dpeak:.6f} deg` (max `{max_dpeak:.5f} deg`)",
+        f"- **MEKF `P_6x6`:** `min_eig = {f32['mekf_min_eig_global']:.3e}`, "
+        f"`max_cond = {f32['mekf_max_cond_global']:.3e}`, "
+        f"`max_asym = {f32['mekf_max_asym_global']:.3e}`",
+        f"- **Kulhavy RLS `P_2x2`:** `min_eig = {f32['rls_min_eig_global']:.3e}`, "
+        f"`max_cond = {f32['rls_max_cond_global']:.3e}`",
+        f"- **Gate activation agreement:** `{gate_agree_pct:.3f}%`; "
+        f"`median |Delta Peak| = {med_dpeak:.6f} deg` (max `{max_dpeak:.5f} deg`)",
         "",
         "## Exploratory Post-Training Quantization (`int8` Actor Only, Labelled Exploratory)",
-        f"- `median |Delta RMS| = {summary['int8_actor_exploratory']['median_abs_delta_rms_deg']:.6f} deg` (p95 `{summary['int8_actor_exploratory']['p95_abs_delta_rms_deg']:.5f}`, max `{summary['int8_actor_exploratory']['max_abs_delta_rms_deg']:.5f}`), LoC flips = `{summary['int8_actor_exploratory']['loc_flips']}`, `M3 <= 1 step` = `{summary['int8_actor_exploratory']['m3_agree_1step_pct']:.2f}%`, gate agree = `{summary['int8_actor_exploratory']['gate_agree_pct']:.3f}%`.",
+        f"- `median |Delta RMS| = {i8['median_abs_delta_rms_deg']:.6f} deg` "
+        f"(p95 `{i8['p95_abs_delta_rms_deg']:.5f}`, max `{i8['max_abs_delta_rms_deg']:.5f}`), "
+        f"LoC flips = `{i8['loc_flips']}`, `M3 <= 1 step` = `{i8['m3_agree_1step_pct']:.2f}%`, "
+        f"gate agree = `{i8['gate_agree_pct']:.3f}%`.",
     ]
     if not overall_pass:
         md.extend(
             [
                 "",
                 "## V4 Remediation Proposal (Frozen v3 Controller Left Unchanged)",
-                "- Retain `float64` or promote `P_mekf`/`P_rls` via Bierman UD / Thornton square-root factorization (`V4-H3`) and scalar symmetry clamping before inversion in V4.",
+                "- Retain `float64` or promote `P_mekf`/`P_rls` via Bierman UD / Thornton "
+                "square-root factorization (`V4-H3`) and scalar symmetry clamping before V4.",
             ]
         )
     (OUT_DIR / "c3_precision_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    print(json.dumps({"overall_pass": overall_pass, "med_drms": med_drms, "loc_flips": loc_flips, "m3_agree_pct": m3_agree_pct, "non_pd": total_non_pd}))
+    print(
+        json.dumps(
+            {
+                "overall_pass": overall_pass,
+                "med_drms": med_drms,
+                "loc_flips": loc_flips,
+                "m3_agree_pct": m3_agree_pct,
+                "non_pd": total_non_pd,
+            }
+        )
+    )
     return 0
 
 

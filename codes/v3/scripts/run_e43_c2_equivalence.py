@@ -187,7 +187,9 @@ def _eval_one_pair(task: tuple[str, int, str]) -> list[dict[str, Any]]:
             if out_r.mode.value != out_d.mode:
                 mode_mismatches += 1
 
-            tr_r = sim_r.step(out_r.command.rw_torque_cmd_nm, out_r.command.mtq_dipole_cmd_am2, dt).truth
+            tr_r = sim_r.step(
+                out_r.command.rw_torque_cmd_nm, out_r.command.mtq_dipole_cmd_am2, dt
+            ).truth
             tr_d = sim_d.step(out_d.rw_torque_cmd_nm, out_d.mtq_dipole_cmd_am2, dt).truth
             last_cmd_r = out_r.command
 
@@ -267,21 +269,44 @@ def main() -> int:
     md_lines = [
         "# E-43 Part C2 — Pure-NumPy Deploy Controller Equivalence & Export",
         "",
-        f"- **Exported artifacts:** `{export_info['exported_npz']}` (`{export_info['exported_npz_sha256'][:16]}...`), `{export_info['exported_onnx']}` (IR v{export_info['onnx_ir_version']}, opset {export_info['onnx_opset_version']})",
-        f"- **Seeds:** `{summary['seed_range']}` ({summary['n_total_rollouts']} rollouts, {summary['total_steps_evaluated']:,} closed-loop steps across A10_ccr_v3 and A7Z_zero_residual)",
-        f"- **Worst `max |Delta command|`:** `{summary['max_delta_cmd']:.3e}` (threshold `<= 1.0e-9`)",
-        f"- **Worst `max |Delta att_err_deg|`:** `{summary['max_delta_att_err_deg']:.3e} deg` (threshold `<= 1.0e-9 deg`)",
-        f"- **Verdict:** **{'PASS' if summary['all_passed'] else 'FAIL'}** (`{summary['passed_count']}/{summary['n_total_rollouts']}`, `{summary['total_mode_mismatches']}` supervisor mode mismatches)",
+        f"- **Exported artifacts:** `{export_info['exported_npz']}` "
+        f"(`{export_info['exported_npz_sha256'][:16]}...`), "
+        f"`{export_info['exported_onnx']}` "
+        f"(IR v{export_info['onnx_ir_version']}, opset {export_info['onnx_opset_version']})",
+        f"- **Seeds:** `{summary['seed_range']}` ({summary['n_total_rollouts']} rollouts, "
+        f"{summary['total_steps_evaluated']:,} closed-loop steps across "
+        "A10_ccr_v3 and A7Z_zero_residual)",
+        f"- **Worst `max |Delta command|`:** `{summary['max_delta_cmd']:.3e}` "
+        "(threshold `<= 1.0e-9`)",
+        f"- **Worst `max |Delta att_err_deg|`:** `{summary['max_delta_att_err_deg']:.3e} deg` "
+        "(threshold `<= 1.0e-9 deg`)",
+        f"- **Verdict:** **{'PASS' if summary['all_passed'] else 'FAIL'}** "
+        f"(`{summary['passed_count']}/{summary['n_total_rollouts']}`, "
+        f"`{summary['total_mode_mismatches']}` supervisor mode mismatches)",
         "",
-        "| Arm | Episodes | Max `|d_rw_cmd|` (N*m) | Max `|d_mtq_cmd|` (A*m^2) | Max `|d_att|` (deg) | Mode Mismatches | Pass (`<= 1e-9`) |",
+        "| Arm | Episodes | Max `|d_rw_cmd|` (N*m) | Max `|d_mtq_cmd|` (A*m^2) | "
+        "Max `|d_att|` (deg) | Mode Mismatches | Pass (`<= 1e-9`) |",
         "|---|---|---|---|---|---|---|",
     ]
     for arm_name, grp in df.groupby("arm", sort=True):
+        verdict = "PASS" if grp["pass_1e_9"].all() else "FAIL"
         md_lines.append(
-            f"| `{arm_name}` | {len(grp)} | {grp['max_delta_rw_nm'].max():.3e} | {grp['max_delta_mtq_am2'].max():.3e} | {grp['max_delta_att_err_deg'].max():.3e} | {int(grp['mode_mismatches'].sum())} | {'PASS' if grp['pass_1e_9'].all() else 'FAIL'} |"
+            f"| `{arm_name}` | {len(grp)} | {grp['max_delta_rw_nm'].max():.3e} | "
+            f"{grp['max_delta_mtq_am2'].max():.3e} | "
+            f"{grp['max_delta_att_err_deg'].max():.3e} | "
+            f"{int(grp['mode_mismatches'].sum())} | {verdict} |"
         )
     (OUT_DIR / "c2_equivalence.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
-    print(json.dumps({"all_passed": summary["all_passed"], "max_delta_cmd": summary["max_delta_cmd"], "max_delta_att_err_deg": summary["max_delta_att_err_deg"], "mode_mismatches": summary["total_mode_mismatches"]}))
+    print(
+        json.dumps(
+            {
+                "all_passed": summary["all_passed"],
+                "max_delta_cmd": summary["max_delta_cmd"],
+                "max_delta_att_err_deg": summary["max_delta_att_err_deg"],
+                "mode_mismatches": summary["total_mode_mismatches"],
+            }
+        )
+    )
     return 0 if summary["all_passed"] else 1
 
 

@@ -61,9 +61,7 @@ BSK_SEEDS = list(range(8810, 8816))
 DURATION_S = 160.0
 
 DELAY_JITTER_SWEEP = [
-    (float(d), float(j), 0.0, f"d{d}_j{j}_p0")
-    for d in (0, 50, 100, 200)
-    for j in (0, 10, 25)
+    (float(d), float(j), 0.0, f"d{d}_j{j}_p0") for d in (0, 50, 100, 200) for j in (0, 10, 25)
 ] + [
     (0.0, 0.0, 0.01, "d0_j0_p1"),
     (100.0, 10.0, 0.01, "d100_j10_p1"),
@@ -317,9 +315,11 @@ def _test_c99_udp_parity(fast_zero_rows: list[dict[str, Any]]) -> dict[str, Any]
     """Run zero-delay lockstep episodes over UDP against WSL2 C99 `ccr_sil_server`."""
     sc_cfg = load_spacecraft_config(V3_ROOT / "spacecraft_config.yaml")
     port = 19123
-    wsl_ip = subprocess.check_output(
-        ["wsl", "-d", "Ubuntu", "bash", "-lc", "hostname -I"], text=True
-    ).strip().split()[0]
+    wsl_ip = (
+        subprocess.check_output(["wsl", "-d", "Ubuntu", "bash", "-lc", "hostname -I"], text=True)
+        .strip()
+        .split()[0]
+    )
     wsl_cmd = [
         "wsl",
         "-d",

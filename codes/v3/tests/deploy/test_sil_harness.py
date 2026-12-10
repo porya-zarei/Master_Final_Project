@@ -132,9 +132,7 @@ def test_watchdog_hold_last_then_safe_zero_trip() -> None:
 def test_python_udp_sil_smoke_episode() -> None:
     sc_cfg = load_spacecraft_config(V3_ROOT / "spacecraft_config.yaml")
     u = SeedManager(8810).spawn_rng("e43_c6_sil").uniform(0.0, 1.0, size=UNIT_DIM)
-    fs = decode_unit_vector(
-        u, region="val", stratum="nominal", sample_seed=8810, duration_s=120.0
-    )
+    fs = decode_unit_vector(u, region="val", stratum="nominal", sample_seed=8810, duration_s=120.0)
     spec = fs.to_scenario_spec()
     with ExternalControllerServerProcess(
         [sys.executable, "-m", "sil.controller_server", "--port", "0", "--precision", "float32"],

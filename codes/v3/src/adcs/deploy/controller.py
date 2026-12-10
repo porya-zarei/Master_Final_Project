@@ -15,7 +15,6 @@ Zero torch, scipy, or simulator dependencies. Encapsulates the complete deployed
 
 from __future__ import annotations
 
-import json
 import math
 from collections import deque
 from dataclasses import dataclass
@@ -43,9 +42,7 @@ MODE_NAMES: tuple[str, ...] = (
 )
 MODE_TRUST_MAP: dict[int, float] = {0: 1.0, 1: 0.6, 2: 0.85, 3: 0.0, 4: 0.5}
 
-DEFAULT_WEIGHTS_NPZ = (
-    Path(__file__).resolve().parent / "artifacts" / "a10_seed90001_actor.npz"
-)
+DEFAULT_WEIGHTS_NPZ = Path(__file__).resolve().parent / "artifacts" / "a10_seed90001_actor.npz"
 
 
 @dataclass(frozen=True)
@@ -131,16 +128,36 @@ def _dcm_to_quat(r: NDArray[Any], dt: Any) -> NDArray[Any]:
     tr = float(r[0, 0] + r[1, 1] + r[2, 2])
     if tr > 0.0:
         s = 2.0 * math.sqrt(tr + 1.0)
-        q = [0.25 * s, (float(r[2, 1]) - float(r[1, 2])) / s, (float(r[0, 2]) - float(r[2, 0])) / s, (float(r[1, 0]) - float(r[0, 1])) / s]
+        q = [
+            0.25 * s,
+            (float(r[2, 1]) - float(r[1, 2])) / s,
+            (float(r[0, 2]) - float(r[2, 0])) / s,
+            (float(r[1, 0]) - float(r[0, 1])) / s,
+        ]
     elif r[0, 0] > r[1, 1] and r[0, 0] > r[2, 2]:
         s = 2.0 * math.sqrt(1.0 + float(r[0, 0]) - float(r[1, 1]) - float(r[2, 2]))
-        q = [(float(r[2, 1]) - float(r[1, 2])) / s, 0.25 * s, (float(r[0, 1]) + float(r[1, 0])) / s, (float(r[0, 2]) + float(r[2, 0])) / s]
+        q = [
+            (float(r[2, 1]) - float(r[1, 2])) / s,
+            0.25 * s,
+            (float(r[0, 1]) + float(r[1, 0])) / s,
+            (float(r[0, 2]) + float(r[2, 0])) / s,
+        ]
     elif r[1, 1] > r[2, 2]:
         s = 2.0 * math.sqrt(1.0 + float(r[1, 1]) - float(r[0, 0]) - float(r[2, 2]))
-        q = [(float(r[0, 2]) - float(r[2, 0])) / s, (float(r[0, 1]) + float(r[1, 0])) / s, 0.25 * s, (float(r[1, 2]) + float(r[2, 1])) / s]
+        q = [
+            (float(r[0, 2]) - float(r[2, 0])) / s,
+            (float(r[0, 1]) + float(r[1, 0])) / s,
+            0.25 * s,
+            (float(r[1, 2]) + float(r[2, 1])) / s,
+        ]
     else:
         s = 2.0 * math.sqrt(1.0 + float(r[2, 2]) - float(r[0, 0]) - float(r[1, 1]))
-        q = [(float(r[1, 0]) - float(r[0, 1])) / s, (float(r[0, 2]) + float(r[2, 0])) / s, (float(r[1, 2]) + float(r[2, 1])) / s, 0.25 * s]
+        q = [
+            (float(r[1, 0]) - float(r[0, 1])) / s,
+            (float(r[0, 2]) + float(r[2, 0])) / s,
+            (float(r[1, 2]) + float(r[2, 1])) / s,
+            0.25 * s,
+        ]
     return _qcanon(np.array(q, dtype=dt), dt)
 
 
@@ -228,12 +245,13 @@ class CCRController:
         if precision not in ("float64", "float32"):
             raise ValueError(f"Unsupported precision {precision!r}")
         self.precision = precision
-        self._dt = np.float64 if precision == "float64" else np.float32
+        self._dt: Any = np.float64 if precision == "float64" else np.float32
+        self._actor_dt: Any = self._dt
         self.zero_residual = bool(zero_residual)
         self.int8_actor = bool(int8_actor)
         self.params = DeploySpacecraftParams() if params is None else params
 
-        dt = self._dt
+        dt: Any = self._dt
         self._inertia = np.diag(np.array(self.params.inertia_diag_kg_m2, dtype=dt))
         self._inertia_inv = np.diag(dt(1.0) / np.array(self.params.inertia_diag_kg_m2, dtype=dt))
         self._a_rw = np.eye(3, dtype=dt)
@@ -288,7 +306,7 @@ class CCRController:
             self._actor_w = q_dict
             self._actor_dt = np.float32
         else:
-            dt = self._dt
+            dt: Any = self._dt
             self._actor_w = {k: np.ascontiguousarray(v, dtype=dt) for k, v in raw.items()}
             self._actor_dt = dt
 
@@ -299,7 +317,7 @@ class CCRController:
         omega_init: NDArray[Any] | None = None,
         time_s: float = 0.0,
     ) -> None:
-        dt = self._dt
+        dt: Any = self._dt
         t0 = float(time_s)
         # Guidance fallback
         self._lvlh_prev_x: NDArray[Any] | None = None
@@ -310,14 +328,10 @@ class CCRController:
             else _qnorm(np.asarray(q_ib_init, dtype=dt), dt)
         )
         self._omega_est = (
-            np.zeros(3, dtype=dt)
-            if omega_init is None
-            else np.asarray(omega_init, dtype=dt).copy()
+            np.zeros(3, dtype=dt) if omega_init is None else np.asarray(omega_init, dtype=dt).copy()
         )
         self._b_est = np.zeros(3, dtype=dt)
-        p0 = np.diag(
-            np.array([0.02**2] * 3 + [0.002**2] * 3, dtype=dt)
-        )
+        p0 = np.diag(np.array([0.02**2] * 3 + [0.002**2] * 3, dtype=dt))
         self._p_mekf = p0
         self._last_st_update_t = t0
         self._last_gyro_valid_t = t0
@@ -400,7 +414,9 @@ class CCRController:
             "consistent_reacq_count": self._consistent_reacq_count,
             "rls_theta": self._rls_theta.tolist(),
             "rls_p": self._rls_p.tolist(),
-            "rls_prev_speed": None if self._rls_prev_speed is None else self._rls_prev_speed.tolist(),
+            "rls_prev_speed": None
+            if self._rls_prev_speed is None
+            else self._rls_prev_speed.tolist(),
             "rls_prev_time": self._rls_prev_time,
             "rls_pred_tau_lag": self._rls_pred_tau_lag.tolist(),
             "rls_last_valid_t": self._rls_last_valid_t,
@@ -410,7 +426,9 @@ class CCRController:
             "eso_omega_hat": self._eso_omega_hat.tolist(),
             "eso_d_hat": self._eso_d_hat.tolist(),
             "eso_initialized": self._eso_initialized,
-            "sym_prev_speed": None if self._sym_prev_speed is None else self._sym_prev_speed.tolist(),
+            "sym_prev_speed": None
+            if self._sym_prev_speed is None
+            else self._sym_prev_speed.tolist(),
             "sym_resid_ema": self._sym_resid_ema.tolist(),
             "sym_expected_tau_rw": self._sym_expected_tau_rw.tolist(),
             "sym_deficit_ema": self._sym_deficit_ema,
@@ -439,13 +457,15 @@ class CCRController:
             "prev_tau_rl_gated": self._prev_tau_rl_gated.tolist(),
             "ua_count": self._ua_count,
             "ua_clear_count": self._ua_clear_count,
-            "ua_axis_latched": None if self._ua_axis_latched is None else self._ua_axis_latched.tolist(),
+            "ua_axis_latched": None
+            if self._ua_axis_latched is None
+            else self._ua_axis_latched.tolist(),
             "lvlh_prev_x": None if self._lvlh_prev_x is None else self._lvlh_prev_x.tolist(),
         }
 
     def set_state(self, state: dict[str, Any]) -> None:
         """Restore complete stateful controller state from `get_state()` payload."""
-        dt = self._dt
+        dt: Any = self._dt
         self._q_est = np.array(state["q_est"], dtype=dt)
         self._omega_est = np.array(state["omega_est"], dtype=dt)
         self._b_est = np.array(state["b_est"], dtype=dt)
@@ -454,12 +474,18 @@ class CCRController:
         self._last_gyro_valid_t = float(state["last_gyro_valid_t"])
         self._innov_ema = float(state["innov_ema"])
         self._consecutive_rejects = int(state["consecutive_rejects"])
-        self._prev_st_q = None if state["prev_st_q"] is None else np.array(state["prev_st_q"], dtype=dt)
+        self._prev_st_q = (
+            None if state["prev_st_q"] is None else np.array(state["prev_st_q"], dtype=dt)
+        )
         self._consistent_reacq_count = int(state["consistent_reacq_count"])
         self._rls_theta = np.array(state["rls_theta"], dtype=dt)
         self._rls_p = np.array(state["rls_p"], dtype=dt)
-        self._rls_prev_speed = None if state["rls_prev_speed"] is None else np.array(state["rls_prev_speed"], dtype=dt)
-        self._rls_prev_time = None if state["rls_prev_time"] is None else float(state["rls_prev_time"])
+        self._rls_prev_speed = (
+            None if state["rls_prev_speed"] is None else np.array(state["rls_prev_speed"], dtype=dt)
+        )
+        self._rls_prev_time = (
+            None if state["rls_prev_time"] is None else float(state["rls_prev_time"])
+        )
         self._rls_pred_tau_lag = np.array(state["rls_pred_tau_lag"], dtype=dt)
         self._rls_last_valid_t = float(state["rls_last_valid_t"])
         self._rls_residual_ema = np.array(state["rls_residual_ema"], dtype=dt)
@@ -468,7 +494,9 @@ class CCRController:
         self._eso_omega_hat = np.array(state["eso_omega_hat"], dtype=dt)
         self._eso_d_hat = np.array(state["eso_d_hat"], dtype=dt)
         self._eso_initialized = bool(state["eso_initialized"])
-        self._sym_prev_speed = None if state["sym_prev_speed"] is None else np.array(state["sym_prev_speed"], dtype=dt)
+        self._sym_prev_speed = (
+            None if state["sym_prev_speed"] is None else np.array(state["sym_prev_speed"], dtype=dt)
+        )
         self._sym_resid_ema = np.array(state["sym_resid_ema"], dtype=dt)
         self._sym_expected_tau_rw = np.array(state["sym_expected_tau_rw"], dtype=dt)
         self._sym_deficit_ema = float(state["sym_deficit_ema"])
@@ -491,7 +519,9 @@ class CCRController:
         self._sup_wall_infeasible_cnt = int(state["sup_wall_infeasible_cnt"])
         self._sup_infeasible_latched = bool(state["sup_infeasible_latched"])
         self._alpha_filtered = float(state["alpha_filtered"])
-        self._last_rw_cmd = None if state["last_rw_cmd"] is None else np.array(state["last_rw_cmd"], dtype=dt)
+        self._last_rw_cmd = (
+            None if state["last_rw_cmd"] is None else np.array(state["last_rw_cmd"], dtype=dt)
+        )
         self._last_tau_req = np.array(state["last_tau_req"], dtype=dt)
         self._last_tau_alloc = np.array(state["last_tau_alloc"], dtype=dt)
         self._has_last_cmd = bool(state["has_last_cmd"])
@@ -500,15 +530,21 @@ class CCRController:
         self._prev_tau_rl_gated = np.array(state["prev_tau_rl_gated"], dtype=dt)
         self._ua_count = int(state["ua_count"])
         self._ua_clear_count = int(state["ua_clear_count"])
-        self._ua_axis_latched = None if state["ua_axis_latched"] is None else np.array(state["ua_axis_latched"], dtype=dt)
-        self._lvlh_prev_x = None if state["lvlh_prev_x"] is None else np.array(state["lvlh_prev_x"], dtype=dt)
+        self._ua_axis_latched = (
+            None
+            if state["ua_axis_latched"] is None
+            else np.array(state["ua_axis_latched"], dtype=dt)
+        )
+        self._lvlh_prev_x = (
+            None if state["lvlh_prev_x"] is None else np.array(state["lvlh_prev_x"], dtype=dt)
+        )
 
     # ------------------------------------------------------------------
     # Sub-blocks
     # ------------------------------------------------------------------
 
     def _resolve_reference(self, m: DeployMeasurements) -> tuple[NDArray[Any], NDArray[Any]]:
-        dt = self._dt
+        dt: Any = self._dt
         if m.ref_q_ir is not None and m.ref_omega_r is not None:
             return _qnorm(np.asarray(m.ref_q_ir, dtype=dt), dt), np.asarray(m.ref_omega_r, dtype=dt)
         if m.position_eci_m is None or m.velocity_eci_m_s is None:
@@ -541,38 +577,52 @@ class CCRController:
         return q_ir, omega_ref_r
 
     def _step_mekf(self, m: DeployMeasurements, dt_s: float) -> dict[str, Any]:
-        dt = self._dt
+        dt: Any = self._dt
         t = float(m.time_s)
         dt_f = float(dt_s)
         gyro = np.asarray(m.gyro_rad_s, dtype=dt)
         st_q = np.asarray(m.st_q_ib, dtype=dt)
         gyro_ok = bool(m.gyro_valid and np.all(np.isfinite(gyro)))
-        st_ok = bool(m.st_valid and np.all(np.isfinite(st_q)) and float(np.linalg.norm(st_q)) > 1e-6)
+        st_ok = bool(
+            m.st_valid and np.all(np.isfinite(st_q)) and float(np.linalg.norm(st_q)) > 1e-6
+        )
         mag_ok = bool(m.mag_valid and np.all(np.isfinite(np.asarray(m.mag_body_t, dtype=dt))))
 
         if gyro_ok:
             omega_hat = (gyro - self._b_est).astype(dt, copy=False)
             self._omega_est = omega_hat.copy()
             self._last_gyro_valid_t = t
-            self._q_est = _qnorm(_qmul(self._q_est, _qfrom_rotvec(omega_hat * dt(dt_f), dt), dt), dt)
+            self._q_est = _qnorm(
+                _qmul(self._q_est, _qfrom_rotvec(omega_hat * dt(dt_f), dt), dt), dt
+            )
 
             f_mat = np.zeros((6, 6), dtype=dt)
             f_mat[:3, :3] = -_skew(omega_hat, dt)
             f_mat[:3, 3:] = -np.eye(3, dtype=dt)
-            phi = (np.eye(6, dtype=dt) + f_mat * dt(dt_f) + dt(0.5) * (f_mat @ f_mat) * dt(dt_f * dt_f)).astype(dt, copy=False)
+            phi = (
+                np.eye(6, dtype=dt) + f_mat * dt(dt_f) + dt(0.5) * (f_mat @ f_mat) * dt(dt_f * dt_f)
+            ).astype(dt, copy=False)
 
             sig_v2 = 3e-4**2
             sig_u2 = 3e-5**2
             q_d = np.zeros((6, 6), dtype=dt)
-            q_d[:3, :3] = dt(sig_v2 * (dt_f * dt_f) + (1.0 / 3.0) * sig_u2 * (dt_f**3)) * np.eye(3, dtype=dt)
+            q_d[:3, :3] = dt(sig_v2 * (dt_f * dt_f) + (1.0 / 3.0) * sig_u2 * (dt_f**3)) * np.eye(
+                3, dtype=dt
+            )
             q_d[:3, 3:] = dt(-0.5 * sig_u2 * (dt_f**2)) * np.eye(3, dtype=dt)
             q_d[3:, :3] = dt(-0.5 * sig_u2 * (dt_f**2)) * np.eye(3, dtype=dt)
             q_d[3:, 3:] = dt(sig_u2 * dt_f) * np.eye(3, dtype=dt)
             self._p_mekf = (phi @ self._p_mekf @ phi.T + q_d).astype(dt, copy=False)
         else:
-            self._q_est = _qnorm(_qmul(self._q_est, _qfrom_rotvec(self._omega_est * dt(dt_f), dt), dt), dt)
-            self._p_mekf[:3, :3] = (self._p_mekf[:3, :3] + dt((0.05 * dt_f) ** 2) * np.eye(3, dtype=dt)).astype(dt, copy=False)
-            self._p_mekf[3:, 3:] = (self._p_mekf[3:, 3:] + dt((0.01 * dt_f) ** 2) * np.eye(3, dtype=dt)).astype(dt, copy=False)
+            self._q_est = _qnorm(
+                _qmul(self._q_est, _qfrom_rotvec(self._omega_est * dt(dt_f), dt), dt), dt
+            )
+            self._p_mekf[:3, :3] = (
+                self._p_mekf[:3, :3] + dt((0.05 * dt_f) ** 2) * np.eye(3, dtype=dt)
+            ).astype(dt, copy=False)
+            self._p_mekf[3:, 3:] = (
+                self._p_mekf[3:, 3:] + dt((0.01 * dt_f) ** 2) * np.eye(3, dtype=dt)
+            ).astype(dt, copy=False)
 
         innov_norm = 0.0
         rejected = False
@@ -598,8 +648,14 @@ class CCRController:
 
             st_kin_ok = False
             if self._prev_st_q is not None:
-                q_pred_st = _qnorm(_qmul(self._prev_st_q, _qfrom_rotvec(self._omega_est * dt(dt_f), dt), dt), dt)
-                delta_st = float(np.linalg.norm(_qerr_rotvec(_qcanon(_qmul(_qconj(q_pred_st, dt), q_st, dt), dt), dt)))
+                q_pred_st = _qnorm(
+                    _qmul(self._prev_st_q, _qfrom_rotvec(self._omega_est * dt(dt_f), dt), dt), dt
+                )
+                delta_st = float(
+                    np.linalg.norm(
+                        _qerr_rotvec(_qcanon(_qmul(_qconj(q_pred_st, dt), q_st, dt), dt), dt)
+                    )
+                )
                 st_kin_ok = delta_st < 0.04
             self._prev_st_q = q_st.copy()
 
@@ -617,8 +673,12 @@ class CCRController:
             if reacquire:
                 self._p_mekf[:3, 3:] = dt(0.0)
                 self._p_mekf[3:, :3] = dt(0.0)
-                self._p_mekf[:3, :3] = (self._p_mekf[:3, :3] + dt(max(innov_angle_rad, 0.05) ** 2) * np.eye(3, dtype=dt)).astype(dt, copy=False)
-                self._p_mekf[3:, 3:] = (self._p_mekf[3:, 3:] + dt(0.005**2) * np.eye(3, dtype=dt)).astype(dt, copy=False)
+                self._p_mekf[:3, :3] = (
+                    self._p_mekf[:3, :3] + dt(max(innov_angle_rad, 0.05) ** 2) * np.eye(3, dtype=dt)
+                ).astype(dt, copy=False)
+                self._p_mekf[3:, 3:] = (
+                    self._p_mekf[3:, 3:] + dt(0.005**2) * np.eye(3, dtype=dt)
+                ).astype(dt, copy=False)
                 s_mat = (h_mat @ self._p_mekf @ h_mat.T + r_mat).astype(dt, copy=False)
 
             if maha2 <= 25.0 or reacquire or not gyro_ok:
@@ -627,13 +687,17 @@ class CCRController:
                 self._q_est = _qnorm(_qmul(self._q_est, _qfrom_rotvec(dx[:3], dt), dt), dt)
                 self._b_est = (self._b_est + dx[3:]).astype(dt, copy=False)
                 ikh = (np.eye(6, dtype=dt) - k_gain @ h_mat).astype(dt, copy=False)
-                self._p_mekf = (ikh @ self._p_mekf @ ikh.T + k_gain @ r_mat @ k_gain.T).astype(dt, copy=False)
+                self._p_mekf = (ikh @ self._p_mekf @ ikh.T + k_gain @ r_mat @ k_gain.T).astype(
+                    dt, copy=False
+                )
                 self._p_mekf = (dt(0.5) * (self._p_mekf + self._p_mekf.T)).astype(dt, copy=False)
                 self._last_st_update_t = t - max(0.0, float(m.st_age_s))
                 self._consecutive_rejects = 0
                 self._consistent_reacq_count = 0
                 if not gyro_ok:
-                    self._omega_est = (dt(0.8) * self._omega_est + dt(0.2) * (y / dt(max(dt_f, 1e-3)))).astype(dt, copy=False)
+                    self._omega_est = (
+                        dt(0.8) * self._omega_est + dt(0.2) * (y / dt(max(dt_f, 1e-3)))
+                    ).astype(dt, copy=False)
             else:
                 rejected = True
                 self._consecutive_rejects += 1
@@ -690,7 +754,7 @@ class CCRController:
         }
 
     def _step_rls(self, m: DeployMeasurements, dt_s: float) -> dict[str, Any]:
-        dt = self._dt
+        dt: Any = self._dt
         t = float(m.time_s)
         dt_f = max(float(dt_s), 1e-4)
         rw_speeds = np.asarray(m.rw_speed_rad_s, dtype=dt)
@@ -709,12 +773,16 @@ class CCRController:
 
         if self._has_last_cmd and self._rls_prev_speed is not None and any_rw_valid:
             assert self._last_rw_cmd is not None
-            u_cmd = np.clip(self._last_rw_cmd, dt(-self._tau_lim), dt(self._tau_lim)).astype(dt, copy=False)
+            u_cmd = np.clip(self._last_rw_cmd, dt(-self._tau_lim), dt(self._tau_lim)).astype(
+                dt, copy=False
+            )
             if self._tau_c > 1e-6:
                 decay = dt(math.exp(-dt_f / self._tau_c))
                 c = dt(self._tau_c / dt_f) * (dt(1.0) - decay)
                 u_avg = (u_cmd + (self._rls_pred_tau_lag - u_cmd) * c).astype(dt, copy=False)
-                self._rls_pred_tau_lag = (u_cmd + (self._rls_pred_tau_lag - u_cmd) * decay).astype(dt, copy=False)
+                self._rls_pred_tau_lag = (u_cmd + (self._rls_pred_tau_lag - u_cmd) * decay).astype(
+                    dt, copy=False
+                )
             else:
                 u_avg = u_cmd
                 self._rls_pred_tau_lag = u_cmd.copy()
@@ -736,7 +804,9 @@ class CCRController:
 
                 pred_val = u_eff_i * self._rls_theta[i, 0] + self._rls_theta[i, 1]
                 resid = tau_meas - pred_val
-                self._rls_residual_ema[i] = dt(0.8) * self._rls_residual_ema[i] + dt(0.2) * dt(abs(float(resid)))
+                self._rls_residual_ema[i] = dt(0.8) * self._rls_residual_ema[i] + dt(0.2) * dt(
+                    abs(float(resid))
+                )
 
                 dead_sig = (
                     excited
@@ -757,7 +827,9 @@ class CCRController:
                 p_phi = (p_cur @ phi).astype(dt, copy=False)
                 denom = float(np.dot(phi, p_phi))
                 if denom > 1e-18 and lam < 1.0:
-                    p_pred = (p_cur + dt((1.0 - lam) / lam) * np.outer(p_phi, p_phi) / dt(denom)).astype(dt, copy=False)
+                    p_pred = (
+                        p_cur + dt((1.0 - lam) / lam) * np.outer(p_phi, p_phi) / dt(denom)
+                    ).astype(dt, copy=False)
                 else:
                     p_pred = p_cur
                 if excited:
@@ -778,9 +850,13 @@ class CCRController:
                 k_vec = ((p_pred @ phi) / dt(s_val)).astype(dt, copy=False)
                 self._rls_theta[i] = (self._rls_theta[i] + k_vec * resid).astype(dt, copy=False)
                 self._rls_theta[i, 0] = dt(np.clip(float(self._rls_theta[i, 0]), 0.0, 1.25))
-                self._rls_theta[i, 1] = dt(np.clip(float(self._rls_theta[i, 1]), -self._tau_lim, self._tau_lim))
+                self._rls_theta[i, 1] = dt(
+                    np.clip(float(self._rls_theta[i, 1]), -self._tau_lim, self._tau_lim)
+                )
                 ikh = (np.eye(2, dtype=dt) - np.outer(k_vec, phi)).astype(dt, copy=False)
-                p_upd = (ikh @ p_pred @ ikh.T + np.outer(k_vec, k_vec) * r_var).astype(dt, copy=False)
+                p_upd = (ikh @ p_pred @ ikh.T + np.outer(k_vec, k_vec) * r_var).astype(
+                    dt, copy=False
+                )
                 self._rls_p[i] = (dt(0.5) * (p_upd + p_upd.T)).astype(dt, copy=False)
 
         if any_rw_valid:
@@ -899,7 +975,7 @@ class CCRController:
         tau_base: NDArray[Any],
         dead_axis: NDArray[Any],
     ) -> NDArray[Any]:
-        dt = self._dt
+        dt: Any = self._dt
         d_hat = dead_axis
         j_d = max(float(d_hat @ self._inertia @ d_hat), 1e-6)
         tau_mtq_typ = max(self._m_lim * 3.5e-5, 1e-7)
@@ -922,10 +998,18 @@ class CCRController:
         k_d_mag = tau_mtq_typ / max(0.00018, 0.25 * omega_lin_edge)
         h_tot = (self._inertia @ omega_est + self._a_rw @ wheel_h_est).astype(dt, copy=False)
         gyro_ff_d = float(np.dot(np.cross(omega_est, h_tot), d_hat))
-        tau_d_mag = float(np.clip(-k_d_mag * (omega_d - omega_des_d) + gyro_ff_d, -4.0 * tau_mtq_typ, 4.0 * tau_mtq_typ))
+        tau_d_mag = float(
+            np.clip(
+                -k_d_mag * (omega_d - omega_des_d) + gyro_ff_d,
+                -4.0 * tau_mtq_typ,
+                4.0 * tau_mtq_typ,
+            )
+        )
 
         tau_out = tau_base.copy()
-        tau_out = (tau_out - dt(np.dot(tau_out, d_hat)) * d_hat + dt(tau_d_mag) * d_hat).astype(dt, copy=False)
+        tau_out = (tau_out - dt(np.dot(tau_out, d_hat)) * d_hat + dt(tau_d_mag) * d_hat).astype(
+            dt, copy=False
+        )
         return tau_out
 
     def _forward_actor(self, obs: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -941,7 +1025,7 @@ class CCRController:
 
     def step(self, measurements: DeployMeasurements, dt_s: float = 0.2) -> DeployCommands:
         """Execute one closed-loop control step from measurements -> actuator commands."""
-        dt = self._dt
+        dt: Any = self._dt
         dt_f = max(float(dt_s), 1e-4)
 
         # 1. Guidance & Estimation
@@ -968,8 +1052,14 @@ class CCRController:
         if self._tau_c > 1e-6:
             dec = dt(math.exp(-dt_f / self._tau_c))
             c = dt(self._tau_c / dt_f) * (dt(1.0) - dec)
-            tau_avg = (self._last_allocated_tau + (self._eso_expected_tau_lag - self._last_allocated_tau) * c).astype(dt, copy=False)
-            self._eso_expected_tau_lag = (self._last_allocated_tau + (self._eso_expected_tau_lag - self._last_allocated_tau) * dec).astype(dt, copy=False)
+            tau_avg = (
+                self._last_allocated_tau
+                + (self._eso_expected_tau_lag - self._last_allocated_tau) * c
+            ).astype(dt, copy=False)
+            self._eso_expected_tau_lag = (
+                self._last_allocated_tau
+                + (self._eso_expected_tau_lag - self._last_allocated_tau) * dec
+            ).astype(dt, copy=False)
         else:
             tau_avg = self._last_allocated_tau
             self._eso_expected_tau_lag = self._last_allocated_tau.copy()
@@ -988,12 +1078,20 @@ class CCRController:
             beta1 = dt(2.0 * wo)
             beta2 = dt(wo * wo)
             err_eso = (omega_est - self._eso_omega_hat).astype(dt, copy=False)
-            h_tot = (self._inertia @ self._eso_omega_hat + self._a_rw @ wheel_h_est).astype(dt, copy=False)
+            h_tot = (self._inertia @ self._eso_omega_hat + self._a_rw @ wheel_h_est).astype(
+                dt, copy=False
+            )
             gyro_e = np.cross(self._eso_omega_hat, h_tot).astype(dt, copy=False)
-            domega_h = (self._inertia_inv @ (tau_avg - gyro_e + self._eso_d_hat) + beta1 * err_eso).astype(dt, copy=False)
-            dd_h = (beta2 * (self._inertia @ err_eso) - dt(0.02) * self._eso_d_hat).astype(dt, copy=False)
+            domega_h = (
+                self._inertia_inv @ (tau_avg - gyro_e + self._eso_d_hat) + beta1 * err_eso
+            ).astype(dt, copy=False)
+            dd_h = (beta2 * (self._inertia @ err_eso) - dt(0.02) * self._eso_d_hat).astype(
+                dt, copy=False
+            )
             self._eso_omega_hat = (self._eso_omega_hat + domega_h * dt(dt_f)).astype(dt, copy=False)
-            self._eso_d_hat = np.clip(self._eso_d_hat + dd_h * dt(dt_f), dt(-self._eso_dist_lim), dt(self._eso_dist_lim)).astype(dt, copy=False)
+            self._eso_d_hat = np.clip(
+                self._eso_d_hat + dd_h * dt(dt_f), dt(-self._eso_dist_lim), dt(self._eso_dist_lim)
+            ).astype(dt, copy=False)
         d_hat = self._eso_d_hat.copy()
 
         kp_scale = float(np.clip(0.45 + 0.55 * gamma_obs, 0.45, 1.0))
@@ -1017,7 +1115,13 @@ class CCRController:
         # Underactuated dead-wheel axis detection + latch
         detected_axis: NDArray[Any] | None = None
         if cap["cap_valid"]:
-            eff_v = np.array([float(np.clip(cap["g_hat"][i], 0.0, 1.0)) if cap["w_valid"][i] else 0.0 for i in range(3)], dtype=dt)
+            eff_v = np.array(
+                [
+                    float(np.clip(cap["g_hat"][i], 0.0, 1.0)) if cap["w_valid"][i] else 0.0
+                    for i in range(3)
+                ],
+                dtype=dt,
+            )
             b_eff_d = (self._a_rw * eff_v[np.newaxis, :]).astype(dt, copy=False)
             u_m, s_v, _ = np.linalg.svd(b_eff_d, full_matrices=True)
             if s_v.size < 3 or float(s_v[2]) < 0.08:
@@ -1025,7 +1129,9 @@ class CCRController:
                 idx = int(np.argmax(np.abs(d_h)))
                 if d_h[idx] < 0.0:
                     d_h = (-d_h).astype(dt, copy=False)
-                detected_axis = (d_h / dt(max(float(np.linalg.norm(d_h)), 1e-12))).astype(dt, copy=False)
+                detected_axis = (d_h / dt(max(float(np.linalg.norm(d_h)), 1e-12))).astype(
+                    dt, copy=False
+                )
 
         if detected_axis is not None:
             self._ua_count += 1
@@ -1043,7 +1149,14 @@ class CCRController:
         dead_axis = self._ua_axis_latched
         if dead_axis is not None:
             d_hat_eff = (d_hat - dt(np.dot(d_hat, dead_axis)) * dead_axis).astype(dt, copy=False)
-            tau_base = self._apply_ua_mag_law(rotvec_err, omega_err, omega_est, wheel_h_est, (tau_lqr - d_hat_eff).astype(dt, copy=False), dead_axis)
+            tau_base = self._apply_ua_mag_law(
+                rotvec_err,
+                omega_err,
+                omega_est,
+                wheel_h_est,
+                (tau_lqr - d_hat_eff).astype(dt, copy=False),
+                dead_axis,
+            )
         else:
             tau_base = (tau_lqr - d_hat).astype(dt, copy=False)
         tb_norm = float(np.linalg.norm(tau_base))
@@ -1055,7 +1168,9 @@ class CCRController:
         rw_all_valid = bool(all(rw_v) and np.all(np.isfinite(rw_speeds)))
         if self._has_last_cmd and self._sym_prev_speed is not None and rw_all_valid:
             assert self._last_rw_cmd is not None
-            u_c = np.clip(self._last_rw_cmd, dt(-self._tau_lim), dt(self._tau_lim)).astype(dt, copy=False)
+            u_c = np.clip(self._last_rw_cmd, dt(-self._tau_lim), dt(self._tau_lim)).astype(
+                dt, copy=False
+            )
             if cap["cap_valid"]:
                 u_exp_t = np.array(
                     [dt(cap["g_hat"][i]) * u_c[i] + dt(cap["b_hat"][i]) for i in range(3)],
@@ -1066,15 +1181,23 @@ class CCRController:
             if self._tau_c > 1e-6:
                 dec = dt(math.exp(-dt_f / self._tau_c))
                 c = dt(self._tau_c / dt_f) * (dt(1.0) - dec)
-                u_exp_avg = (u_exp_t + (self._sym_expected_tau_rw - u_exp_t) * c).astype(dt, copy=False)
-                self._sym_expected_tau_rw = (u_exp_t + (self._sym_expected_tau_rw - u_exp_t) * dec).astype(dt, copy=False)
+                u_exp_avg = (u_exp_t + (self._sym_expected_tau_rw - u_exp_t) * c).astype(
+                    dt, copy=False
+                )
+                self._sym_expected_tau_rw = (
+                    u_exp_t + (self._sym_expected_tau_rw - u_exp_t) * dec
+                ).astype(dt, copy=False)
             else:
                 u_exp_avg = u_exp_t
                 self._sym_expected_tau_rw = u_exp_t.copy()
             tau_exp_b = (self._a_rw @ u_exp_avg).astype(dt, copy=False)
-            tau_meas_b = (self._a_rw @ (dt(-self._rotor_j) * (rw_speeds - self._sym_prev_speed) / dt(dt_f))).astype(dt, copy=False)
+            tau_meas_b = (
+                self._a_rw @ (dt(-self._rotor_j) * (rw_speeds - self._sym_prev_speed) / dt(dt_f))
+            ).astype(dt, copy=False)
             res_n = (np.abs(tau_exp_b - tau_meas_b) / dt(self._tau_lim)).astype(dt, copy=False)
-            self._sym_resid_ema = (dt(0.75) * self._sym_resid_ema + dt(0.25) * np.clip(res_n, dt(0.0), dt(2.0))).astype(dt, copy=False)
+            self._sym_resid_ema = (
+                dt(0.75) * self._sym_resid_ema + dt(0.25) * np.clip(res_n, dt(0.0), dt(2.0))
+            ).astype(dt, copy=False)
         if rw_all_valid:
             self._sym_prev_speed = rw_speeds.copy()
 
@@ -1082,18 +1205,24 @@ class CCRController:
             def_i = float(np.linalg.norm(self._last_tau_req - self._last_tau_alloc)) / self._tau_lim
             if math.isfinite(def_i):
                 self._sym_deficit_ema = 0.75 * self._sym_deficit_ema + 0.25 * min(def_i, 3.0)
-
-        h_util = np.clip(np.abs(self._a_rw @ wheel_h_est) / dt(self._h_lim), dt(0.0), dt(1.0)).astype(dt, copy=False)
         max_res = float(np.max(self._sym_resid_ema))
         min_margin = float(np.min(cap["m_dir"])) if cap["cap_valid"] else 0.0
         dir_def = float(np.clip(1.0 - min_margin, 0.0, 1.0))
         deg_ind = max(dir_def, max_res)
 
         if est_valid and gamma_obs >= 0.5 and np.all(np.isfinite(d_hat)):
-            self._sym_dist_ema = (dt(0.94) * self._sym_dist_ema + dt(0.06) * d_hat).astype(dt, copy=False)
+            self._sym_dist_ema = (dt(0.94) * self._sym_dist_ema + dt(0.06) * d_hat).astype(
+                dt, copy=False
+            )
 
         if cap["cap_valid"]:
-            eff_n = np.array([float(np.clip(cap["g_hat"][i], 0.0, 1.0)) if cap["w_valid"][i] else 0.0 for i in range(3)], dtype=np.float64)
+            eff_n = np.array(
+                [
+                    float(np.clip(cap["g_hat"][i], 0.0, 1.0)) if cap["w_valid"][i] else 0.0
+                    for i in range(3)
+                ],
+                dtype=np.float64,
+            )
             sv_nom = np.linalg.svd(np.diag(eff_n), compute_uv=False)
             min_nom_sv = float(sv_nom[-1])
         else:
@@ -1116,7 +1245,13 @@ class CCRController:
         else:
             min_tm = -1.0
 
-        est_ok_mom = bool(rw_all_valid and est_valid and gamma_obs >= 0.70 and np.all(np.isfinite(q_est)) and np.all(np.isfinite(omega_est)))
+        est_ok_mom = bool(
+            rw_all_valid
+            and est_valid
+            and gamma_obs >= 0.70
+            and np.all(np.isfinite(q_est))
+            and np.all(np.isfinite(omega_est))
+        )
         if est_ok_mom:
             h_tot_b = (self._inertia @ omega_est + self._a_rw @ wheel_h_est).astype(dt, copy=False)
             h_tot_i = (_qdcm(q_est, dt) @ h_tot_b).astype(dt, copy=False)
@@ -1130,9 +1265,13 @@ class CCRController:
             if span_s >= 8.0 and ang_err < 0.35 and rate_err_norm < 0.04:
                 tau_ext_i = (h_tot_i - self._sym_h_tot_hist[0][1]) / dt(span_s)
                 tau_ext_b = (_qdcm(q_est, dt).T @ tau_ext_i).astype(dt, copy=False)
-                self._sym_h_dot_ext_ema = (dt(0.85) * self._sym_h_dot_ext_ema + dt(0.15) * tau_ext_b).astype(dt, copy=False)
+                self._sym_h_dot_ext_ema = (
+                    dt(0.85) * self._sym_h_dot_ext_ema + dt(0.15) * tau_ext_b
+                ).astype(dt, copy=False)
             else:
-                self._sym_h_dot_ext_ema = (dt(0.95) * self._sym_h_dot_ext_ema).astype(dt, copy=False)
+                self._sym_h_dot_ext_ema = (dt(0.95) * self._sym_h_dot_ext_ema).astype(
+                    dt, copy=False
+                )
         else:
             self._sym_h_tot_hist.clear()
             self._sym_h_dot_ext_ema = (dt(0.95) * self._sym_h_dot_ext_ema).astype(dt, copy=False)
@@ -1160,23 +1299,33 @@ class CCRController:
                     elif h_i < 0.0 and ri > 0.004:
                         wall_def = max(wall_def, max(0.0, ri - ai) / self._tau_lim)
         if math.isfinite(wall_def):
-            self._sym_wall_deficit_ema = 0.75 * self._sym_wall_deficit_ema + 0.25 * min(wall_def, 3.0)
+            self._sym_wall_deficit_ema = 0.75 * self._sym_wall_deficit_ema + 0.25 * min(
+                wall_def, 3.0
+            )
 
         s_comb = float(np.clip((0.20 - min(min_tm, min_mm)) / 0.35, 0.0, 1.0))
         s_sv = float(np.clip((0.12 - min_nom_sv) / 0.08, 0.0, 1.0))
         s_wall = float(np.clip(self._sym_wall_deficit_ema / 0.25, 0.0, 1.0))
-        self._sym_infeas_score_ema = 0.96 * self._sym_infeas_score_ema + 0.04 * float(np.clip(max(s_comb, s_sv, 0.65 * s_wall), 0.0, 1.0))
+        self._sym_infeas_score_ema = 0.96 * self._sym_infeas_score_ema + 0.04 * float(
+            np.clip(max(s_comb, s_sv, 0.65 * s_wall), 0.0, 1.0)
+        )
         infeas_score = float(np.clip(self._sym_infeas_score_ema, 0.0, 1.0))
 
         # 4. 30-dim Observation & Actor MLP
-        b_meas = np.asarray(measurements.mag_body_t, dtype=np.float64) if measurements.mag_valid else np.zeros(3, dtype=np.float64)
+        b_meas = (
+            np.asarray(measurements.mag_body_t, dtype=np.float64)
+            if measurements.mag_valid
+            else np.zeros(3, dtype=np.float64)
+        )
         att_std_rms = float(np.sqrt(np.mean(np.square(est["att_std"].astype(np.float64)))))
         obs = np.concatenate(
             [
                 np.clip(rotvec_err.astype(np.float64) / 0.5, -3.0, 3.0),
                 np.clip(omega_err.astype(np.float64) / 0.05, -3.0, 3.0),
                 np.clip(tau_base.astype(np.float64) / self._tau_lim, -3.0, 3.0),
-                np.clip(self._prev_tau_rl_gated.astype(np.float64) / self._action_scale_nm, -2.0, 2.0),
+                np.clip(
+                    self._prev_tau_rl_gated.astype(np.float64) / self._action_scale_nm, -2.0, 2.0
+                ),
                 np.clip(wheel_h_est.astype(np.float64) / self._h_lim, -1.2, 1.2),
                 np.clip(b_meas / 5.0e-5, -2.0, 2.0),
                 np.clip(cap["m_dir"], 0.0, 1.0) if cap["cap_valid"] else np.zeros(3),
@@ -1210,15 +1359,41 @@ class CCRController:
             fast_c = (min_nom_sv < 0.08) or (min_tm < -0.005)
             mom_c = min_mm < -0.01
             wall_c = self._sym_wall_deficit_ema > 0.08
-            self._sup_infeasible_cnt = (self._sup_infeasible_cnt + 1) if fast_c else max(0, self._sup_infeasible_cnt - 1)
-            self._sup_mom_infeasible_cnt = (self._sup_mom_infeasible_cnt + 1) if mom_c else max(0, self._sup_mom_infeasible_cnt - 1)
-            self._sup_wall_infeasible_cnt = (self._sup_wall_infeasible_cnt + 1) if wall_c else max(0, self._sup_wall_infeasible_cnt - 1)
-            if self._sup_infeasible_cnt >= 15 or self._sup_mom_infeasible_cnt >= 25 or self._sup_wall_infeasible_cnt >= 130:
+            self._sup_infeasible_cnt = (
+                (self._sup_infeasible_cnt + 1) if fast_c else max(0, self._sup_infeasible_cnt - 1)
+            )
+            self._sup_mom_infeasible_cnt = (
+                (self._sup_mom_infeasible_cnt + 1)
+                if mom_c
+                else max(0, self._sup_mom_infeasible_cnt - 1)
+            )
+            self._sup_wall_infeasible_cnt = (
+                (self._sup_wall_infeasible_cnt + 1)
+                if wall_c
+                else max(0, self._sup_wall_infeasible_cnt - 1)
+            )
+            if (
+                self._sup_infeasible_cnt >= 15
+                or self._sup_mom_infeasible_cnt >= 25
+                or self._sup_wall_infeasible_cnt >= 130
+            ):
                 self._sup_infeasible_latched = True
-            elif self._sup_infeasible_cnt == 0 and self._sup_mom_infeasible_cnt == 0 and self._sup_wall_infeasible_cnt == 0:
+            elif (
+                self._sup_infeasible_cnt == 0
+                and self._sup_mom_infeasible_cnt == 0
+                and self._sup_wall_infeasible_cnt == 0
+            ):
                 self._sup_infeasible_latched = False
-            prog = max(self._sup_infeasible_cnt / 15.0, self._sup_mom_infeasible_cnt / 25.0, self._sup_wall_infeasible_cnt / 130.0)
-            score_out = 1.0 if self._sup_infeasible_latched else float(np.clip(max(infeas_score, prog), 0.0, 1.0))
+            prog = max(
+                self._sup_infeasible_cnt / 15.0,
+                self._sup_mom_infeasible_cnt / 25.0,
+                self._sup_wall_infeasible_cnt / 130.0,
+            )
+            score_out = (
+                1.0
+                if self._sup_infeasible_latched
+                else float(np.clip(max(infeas_score, prog), 0.0, 1.0))
+            )
 
             if self._sup_infeasible_latched:
                 self._sup_mode = 3
@@ -1228,7 +1403,9 @@ class CCRController:
                 mode_trust = 0.0
             else:
                 contr = max_res > 0.45 and cap["cap_conf"] < 0.25
-                self._sup_contradict = (self._sup_contradict + 1) if contr else max(0, self._sup_contradict - 1)
+                self._sup_contradict = (
+                    (self._sup_contradict + 1) if contr else max(0, self._sup_contradict - 1)
+                )
                 if self._sup_contradict >= 10:
                     self._sup_mode = 3
                     self._sup_healthy = 0
@@ -1371,7 +1548,11 @@ class CCRController:
         if dead_axis is not None and b_norm2 > 1e-12 and np.all(np.isfinite(b_body)):
             g_d = np.cross(b_body, dead_axis).astype(dt, copy=False)
             g_n2 = float(np.dot(g_d, g_d))
-            m_des = (dt(np.dot(tau_req, dead_axis) / g_n2) * g_d).astype(dt, copy=False) if g_n2 > 1e-14 else np.zeros(3, dtype=dt)
+            m_des = (
+                (dt(np.dot(tau_req, dead_axis) / g_n2) * g_d).astype(dt, copy=False)
+                if g_n2 > 1e-14
+                else np.zeros(3, dtype=dt)
+            )
             h_b = (self._a_rw @ wheel_h_est).astype(dt, copy=False)
             h_hl = (h_b - dt(np.dot(h_b, dead_axis)) * dead_axis).astype(dt, copy=False)
             m_unl = (dt(2.0 * 0.004) * np.cross(h_hl, b_body) / dt(b_norm2)).astype(dt, copy=False)
@@ -1380,12 +1561,32 @@ class CCRController:
                 m_unl = (m_unl - dt(np.dot(m_unl, gh)) * gh).astype(dt, copy=False)
             m_des = (m_des + m_unl).astype(dt, copy=False)
             a_mtq_eff = np.eye(3, dtype=dt) if cap["b_valid"] else np.zeros((3, 3), dtype=dt)
-            m_cmd = np.clip((np.linalg.pinv(a_mtq_eff) @ m_des).astype(dt, copy=False), dt(-self._m_lim), dt(self._m_lim)).astype(dt, copy=False)
+            m_cmd = np.clip(
+                (np.linalg.pinv(a_mtq_eff) @ m_des).astype(dt, copy=False),
+                dt(-self._m_lim),
+                dt(self._m_lim),
+            ).astype(dt, copy=False)
             tau_mtq = np.cross(self._a_mtq @ m_cmd, b_body).astype(dt, copy=False)
-            u_rw = _solve_box_lsq(b_eff_a, (tau_req - bias_b - tau_mtq).astype(dt, copy=False), u_min, u_max, reg=1e-6, max_iters=30, dt=dt)
+            u_rw = _solve_box_lsq(
+                b_eff_a,
+                (tau_req - bias_b - tau_mtq).astype(dt, copy=False),
+                u_min,
+                u_max,
+                reg=1e-6,
+                max_iters=30,
+                dt=dt,
+            )
             tau_rw = (b_eff_a @ u_rw + bias_b).astype(dt, copy=False)
         else:
-            u_rw = _solve_box_lsq(b_eff_a, (tau_req - bias_b).astype(dt, copy=False), u_min, u_max, reg=1e-6, max_iters=30, dt=dt)
+            u_rw = _solve_box_lsq(
+                b_eff_a,
+                (tau_req - bias_b).astype(dt, copy=False),
+                u_min,
+                u_max,
+                reg=1e-6,
+                max_iters=30,
+                dt=dt,
+            )
             tau_rw = (b_eff_a @ u_rw + bias_b).astype(dt, copy=False)
             m_cmd = np.zeros(3, dtype=dt)
             if b_norm2 > 1e-12 and np.all(np.isfinite(b_body)):
@@ -1393,7 +1594,9 @@ class CCRController:
                 tau_def = (tau_req - tau_rw).astype(dt, copy=False)
                 if float(np.linalg.norm(tau_def)) > 1e-7:
                     m_des = (m_des + np.cross(b_body, tau_def) / dt(b_norm2)).astype(dt, copy=False)
-                m_des = (m_des + dt(0.004) * np.cross(self._a_rw @ wheel_h_est, b_body) / dt(b_norm2)).astype(dt, copy=False)
+                m_des = (
+                    m_des + dt(0.004) * np.cross(self._a_rw @ wheel_h_est, b_body) / dt(b_norm2)
+                ).astype(dt, copy=False)
                 a_mtq_eff = np.eye(3, dtype=dt) if cap["b_valid"] else np.zeros((3, 3), dtype=dt)
                 m_cmd = _solve_box_lsq(
                     a_mtq_eff,

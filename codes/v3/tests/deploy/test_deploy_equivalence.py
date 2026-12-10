@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -33,17 +32,17 @@ from adcs.estimation import (  # noqa: E402
     MultiplicativeEKF,
     OnlineCapabilityEstimator,
 )
-from adcs.faults import FaultInjector, UNIT_DIM, decode_unit_vector  # noqa: E402
+from adcs.faults import UNIT_DIM, FaultInjector, decode_unit_vector  # noqa: E402
 from adcs.sensors import SensorSuite  # noqa: E402
 from adcs.simulation.fast import FastSimulatorBackend  # noqa: E402
 from adcs.utils import SeedManager, load_spacecraft_config  # noqa: E402
-from adcs.utils.seeding import EpisodeSeedBundle  # noqa: E402
 from adcs.utils.quaternion import (  # noqa: E402
     quat_error,
     quat_from_axis_angle,
     quat_geodesic_angle,
     quat_multiply,
 )
+from adcs.utils.seeding import EpisodeSeedBundle  # noqa: E402
 
 
 def _sample_deploy_episode(seed: int, stratum: str) -> tuple[bool, object, object]:
@@ -145,7 +144,10 @@ def test_closed_loop_equivalence_a10_and_a7z() -> None:
             sen_d = SensorSuite(None, n_rw=sc_cfg.reaction_wheels.count)
             mekf_r = MultiplicativeEKF()
             cap_r = OnlineCapabilityEstimator(
-                sc_cfg, CapabilityEstimatorConfig.from_spacecraft(sc_cfg, use_kulhavy_directional_forgetting=True)
+                sc_cfg,
+                CapabilityEstimatorConfig.from_spacecraft(
+                    sc_cfg, use_kulhavy_directional_forgetting=True
+                ),
             )
             inj_r = FaultInjector(sc_cfg, spec.events)
             inj_d = FaultInjector(sc_cfg, spec.events)
@@ -157,14 +159,26 @@ def test_closed_loop_equivalence_a10_and_a7z() -> None:
             ref0 = refgen_r.compute(st0.time_s, st0.position_eci_m, st0.velocity_eci_m_s)
             axis = init_rng.normal(size=3)
             axis = axis / max(float(np.linalg.norm(axis)), 1e-9)
-            q_init = quat_multiply(ref0.q_ir, quat_from_axis_angle(axis, np.deg2rad(spec.initial_attitude_err_deg)))
+            q_init = quat_multiply(
+                ref0.q_ir, quat_from_axis_angle(axis, np.deg2rad(spec.initial_attitude_err_deg))
+            )
             w_dir = init_rng.normal(size=3)
             w_dir = w_dir / max(float(np.linalg.norm(w_dir)), 1e-9)
             w_init = ref0.omega_ref_inertial_in_ref_rad_s + w_dir * spec.initial_rate_err_rad_s
             h_init = np.asarray(spec.initial_wheel_momentum_nms, dtype=np.float64)
 
-            tr_r = sim_r.reset(q_ib_init=q_init, omega_body_init=w_init, wheel_momentum_init=h_init, true_anomaly_deg_init=nu0)
-            tr_d = sim_d.reset(q_ib_init=q_init, omega_body_init=w_init, wheel_momentum_init=h_init, true_anomaly_deg_init=nu0)
+            tr_r = sim_r.reset(
+                q_ib_init=q_init,
+                omega_body_init=w_init,
+                wheel_momentum_init=h_init,
+                true_anomaly_deg_init=nu0,
+            )
+            tr_d = sim_d.reset(
+                q_ib_init=q_init,
+                omega_body_init=w_init,
+                wheel_momentum_init=h_init,
+                true_anomaly_deg_init=nu0,
+            )
             refgen_r.reset()
             refgen_d.reset()
             sen_r.reset(seed=seeds.sensor_noise_seed, q_ib_init=q_init)
@@ -192,8 +206,16 @@ def test_closed_loop_equivalence_a10_and_a7z() -> None:
                 rf_d = refgen_d.compute(tr_d.time_s, tr_d.position_eci_m, tr_d.velocity_eci_m_s)
 
                 est_r = mekf_r.update(m_r, dt_s=dt)
-                cest_r = cap_r.estimate(time_s=tr_r.time_s, measurement=m_r, last_command=last_cmd_r, b_field_body_t=m_r.mag_body_t, dt_s=dt)
-                out_r = ref_ctrl.compute(estimator_out=est_r, reference=rf_r, capability=cest_r, measurement=m_r, dt_s=dt)
+                cest_r = cap_r.estimate(
+                    time_s=tr_r.time_s,
+                    measurement=m_r,
+                    last_command=last_cmd_r,
+                    b_field_body_t=m_r.mag_body_t,
+                    dt_s=dt,
+                )
+                out_r = ref_ctrl.compute(
+                    estimator_out=est_r, reference=rf_r, capability=cest_r, measurement=m_r, dt_s=dt
+                )
 
                 dm = DeployMeasurements(
                     time_s=m_d.time_s,
@@ -214,13 +236,17 @@ def test_closed_loop_equivalence_a10_and_a7z() -> None:
                 max_du = max(
                     max_du,
                     float(np.max(np.abs(out_r.command.rw_torque_cmd_nm - out_d.rw_torque_cmd_nm))),
-                    float(np.max(np.abs(out_r.command.mtq_dipole_cmd_am2 - out_d.mtq_dipole_cmd_am2))),
+                    float(
+                        np.max(np.abs(out_r.command.mtq_dipole_cmd_am2 - out_d.mtq_dipole_cmd_am2))
+                    ),
                 )
                 err_r = float(np.rad2deg(quat_geodesic_angle(quat_error(rf_r.q_ir, tr_r.q_ib))))
                 err_d = float(np.rad2deg(quat_geodesic_angle(quat_error(rf_d.q_ir, tr_d.q_ib))))
                 max_derr = max(max_derr, abs(err_r - err_d))
 
-                tr_r = sim_r.step(out_r.command.rw_torque_cmd_nm, out_r.command.mtq_dipole_cmd_am2, dt).truth
+                tr_r = sim_r.step(
+                    out_r.command.rw_torque_cmd_nm, out_r.command.mtq_dipole_cmd_am2, dt
+                ).truth
                 tr_d = sim_d.step(out_d.rw_torque_cmd_nm, out_d.mtq_dipole_cmd_am2, dt).truth
                 last_cmd_r = out_r.command
 

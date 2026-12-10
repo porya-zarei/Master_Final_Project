@@ -1,13 +1,17 @@
 """One-command zero-resimulation confirmatory & figure reproducibility harness (`V3-P12`).
 
 Verifies:
-1. All 12 sealed SHA-256 digests in `P10_SEALED_MANIFEST.json` and empty `codes/v2` diff vs `v2-final`.
-2. Re-execution of frozen `scripts/analyze_v3_confirmatory.py` on archived `E-42` CSVs against `analysis_official/`.
-3. Regeneration of all paper figures, tables, and `FIGURES_INDEX.md` via `scripts/generate_paper_artifacts.py`.
-4. Exact SHA-256 hash comparison against committed `REPRO_HASHES.json` (exits non-zero on any mismatch).
+1. All 12 sealed SHA-256 digests in `P10_SEALED_MANIFEST.json` and empty `codes/v2` diff vs
+   `v2-final`.
+2. Re-execution of frozen `scripts/analyze_v3_confirmatory.py` on archived `E-42` CSVs against
+   `analysis_official/`.
+3. Regeneration of all paper figures, tables, and `FIGURES_INDEX.md` via
+   `scripts/generate_paper_artifacts.py`.
+4. Exact SHA-256 hash comparison against committed `REPRO_HASHES.json` (exits non-zero on
+   mismatch).
 
-Optional opt-in flag `--resimulate-dev` executes a 5-episode `dev/val` smoke run (`val` seeds 8490..8494)
-confirming simulator pipeline health without touching any locked test region or E-43 seeds (8500..8999).
+Optional opt-in flag `--resimulate-dev` executes a 5-episode `dev/val` smoke run (`val` seeds
+8490..8494) confirming pipeline health without touching test regions or E-43 seeds (8500..8999).
 """
 
 from __future__ import annotations
@@ -21,7 +25,6 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -141,7 +144,7 @@ def rerun_frozen_confirmatory(tmp_root: Path) -> dict[str, str]:
 
 
 def run_dev_resimulate_smoke() -> list[dict[str, Any]]:
-    """Opt-in 5-episode `val` dev smoke simulation confirming pipeline execution (seeds 8490..8494)."""
+    """Opt-in 5-episode `val` dev smoke run confirming pipeline health (`val` seeds 8490..8494)."""
     from adcs.control import V3_DEFAULT_EPS_G_NM, build_v3_arm
     from adcs.control.residual_rl import TorchMLPResidualPolicy
     from adcs.evaluation import EpisodeRunner, PhysicalFeasibilityOracle
@@ -184,8 +187,12 @@ def run_dev_resimulate_smoke() -> list[dict[str, Any]]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Reproduce CCR v3 confirmatory tables & figures.")
-    parser.add_argument("--skip-git-check", action="store_true", help="Skip git diff v2-final check.")
-    parser.add_argument("--write-hashes", action="store_true", help="Write REPRO_HASHES.json instead of checking.")
+    parser.add_argument(
+        "--skip-git-check", action="store_true", help="Skip git diff v2-final check."
+    )
+    parser.add_argument(
+        "--write-hashes", action="store_true", help="Write REPRO_HASHES.json instead of checking."
+    )
     parser.add_argument(
         "--resimulate-dev",
         action="store_true",
@@ -223,11 +230,15 @@ def main() -> int:
                 mismatches.append((f"confirmatory:{k}", exp_v, act_v))
         if mismatches:
             for item in mismatches:
-                print(f"HASH MISMATCH: {item[0]} expected={item[1]} actual={item[2]}", file=sys.stderr)
+                print(
+                    f"HASH MISMATCH: {item[0]} expected={item[1]} actual={item[2]}", file=sys.stderr
+                )
             return 1
+        n_paper = len(expected["paper_artifact_hashes"])
         print(
             f"REPRO_OK: sealed={sealed['sealed_verified']} | "
-            f"confirmatory={len(conf_hashes)}/4 | paper_artifacts={len(art_hashes)}/{len(expected['paper_artifact_hashes'])} exact SHA-256 match."
+            f"confirmatory={len(conf_hashes)}/4 | paper_artifacts={len(art_hashes)}/{n_paper} "
+            "exact SHA-256 match."
         )
 
     if args.resimulate_dev:

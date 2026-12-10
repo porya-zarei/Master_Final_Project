@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -35,7 +34,6 @@ from adcs.control.safety import (  # noqa: E402
     evaluate_h4_per_episode_bound,
 )
 from adcs.evaluation.confirmatory import (  # noqa: E402
-    compute_gmr_vs_ref,
     exact_mcnemar_paired,
 )
 from adcs.utils import load_spacecraft_config  # noqa: E402
@@ -437,7 +435,9 @@ def generate_fig02() -> tuple[Path, list[Path]]:
     l2, lb2 = ax2_t.get_legend_handles_labels()
     ax2.legend(l1 + l2, lb1 + lb2, loc="center left", frameon=True)
 
-    fig.suptitle("Parameterized Fault-Space Regions & Physical Feasibility Oracle Calibration", y=1.02)
+    fig.suptitle(
+        "Parameterized Fault-Space Regions & Physical Feasibility Oracle Calibration", y=1.02
+    )
     return _save_fig(fig, "fig02_fault_feasibility_map.png"), [p_reg, p_thr]
 
 
@@ -542,9 +542,30 @@ def generate_fig04(
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.5))
     fig.subplots_adjust(wspace=0.26)
     bins = np.linspace(-0.04, 0.08, 40)
-    ax1.hist(eta_id_in, bins=bins, density=True, alpha=0.55, color=OI_BLUE, label="ID A10 In-Domain (1,933)")
-    ax1.hist(eta_oo_in, bins=bins, density=True, alpha=0.45, color=OI_GREEN, label="OOD A10 In-Domain (1,499)")
-    ax1.hist(eta_7r_in, bins=bins, density=True, alpha=0.35, color=OI_AMBER, label="ID+OOD A7R In-Domain (3,444)")
+    ax1.hist(
+        eta_id_in,
+        bins=bins,
+        density=True,
+        alpha=0.55,
+        color=OI_BLUE,
+        label="ID A10 In-Domain (1,933)",
+    )
+    ax1.hist(
+        eta_oo_in,
+        bins=bins,
+        density=True,
+        alpha=0.45,
+        color=OI_GREEN,
+        label="OOD A10 In-Domain (1,499)",
+    )
+    ax1.hist(
+        eta_7r_in,
+        bins=bins,
+        density=True,
+        alpha=0.35,
+        color=OI_AMBER,
+        label="ID+OOD A7R In-Domain (3,444)",
+    )
     ax1.axvline(0.0, color=OI_GREY, ls=":", lw=1.2, label="Net Benefit (eta <= 0)")
     ax1.axvline(0.0315, color=OI_ORANGE, ls="--", lw=1.4, label="Max In-Domain Consumed (+3.15%)")
     ax1.set_xlabel("Tightness Ratio eta = (RMS_gated - RMS_A7Z) / b_ep")
@@ -609,8 +630,12 @@ def generate_fig05(master: dict[str, Any]) -> tuple[Path, list[Path]]:
         if r["cohort"] == "cma_es"
     }
     y = np.arange(len(pb_arms))
-    ax1.barh(y - 0.18, [ood_cma[a] for a in pb_arms], 0.36, color=OI_BLUE, label="test_OOD CMA-ES LoC%")
-    ax1.barh(y + 0.18, [str_cma[a] for a in pb_arms], 0.36, color=OI_ORANGE, label="stress CMA-ES LoC%")
+    ax1.barh(
+        y - 0.18, [ood_cma[a] for a in pb_arms], 0.36, color=OI_BLUE, label="test_OOD CMA-ES LoC%"
+    )
+    ax1.barh(
+        y + 0.18, [str_cma[a] for a in pb_arms], 0.36, color=OI_ORANGE, label="stress CMA-ES LoC%"
+    )
     ax1.set_yticks(y)
     ax1.set_yticklabels(pb_arms)
     ax1.invert_yaxis()
@@ -645,12 +670,25 @@ def generate_fig05(master: dict[str, Any]) -> tuple[Path, list[Path]]:
         "A9_rl_rta",
     ]
     x2 = np.arange(len(rep_arms))
-    ax2.bar(x2 - 0.18, [rep_ood[a] for a in rep_arms], 0.36, color=OI_ORANGE, label="8-Seed Worst Replay LoC% (OOD)")
-    ax2.bar(x2 + 0.18, [se_ood[a] for a in rep_arms], 0.36, color=OI_SKY, label="SubsetSim P(LoC|ctrl) UB95% (OOD)")
+    ax2.bar(
+        x2 - 0.18,
+        [rep_ood[a] for a in rep_arms],
+        0.36,
+        color=OI_ORANGE,
+        label="8-Seed Worst Replay LoC% (OOD)",
+    )
+    ax2.bar(
+        x2 + 0.18,
+        [se_ood[a] for a in rep_arms],
+        0.36,
+        color=OI_SKY,
+        label="SubsetSim P(LoC|ctrl) UB95% (OOD)",
+    )
     ax2.text(
         0.04,
         0.92,
-        f"A8_aftc OOD SubsetSim UB95 = {se_ood['A8_aftc']:.3f}%\n(18/18 estimator_failure in Part B taxonomy)",
+        f"A8_aftc OOD SubsetSim UB95 = {se_ood['A8_aftc']:.3f}%\n"
+        "(18/18 estimator_failure in Part B taxonomy)",
         transform=ax2.transAxes,
         va="top",
         fontsize=7.5,
@@ -668,26 +706,41 @@ def generate_fig05(master: dict[str, Any]) -> tuple[Path, list[Path]]:
     ax2.legend(loc="center left", frameon=True, fontsize=7.5)
 
     fig.suptitle("Part B 9-Arm Adversarial Falsification Summary Across Locked Regions", y=1.02)
-    return _save_fig(fig, "fig05_falsification_summary.png"), [
-        E42_DIR / "p11_master_summary.json"
-    ]
+    return _save_fig(fig, "fig05_falsification_summary.png"), [E42_DIR / "p11_master_summary.json"]
 
 
 def generate_fig06(master: dict[str, Any]) -> tuple[Path, list[Path]]:
-    p_trace = (
-        E39_DIR / "traces_loc_11" / "A10b_asym_critic_s90007_val_combined_be132966b587.csv"
-    )
-    p_a7z_trace = E39_DIR / "traces_loc_11" / "A7Z_matched_val_combined_0c3ee0d58c37.csv"
+    p_trace = E39_DIR / "traces_loc_11" / "A10b_asym_critic_s90007_val_combined_be132966b587.csv"
     p_e39_raw = E39_DIR / "analysis" / "part_e_fixed_on_e38_120_raw.csv"
     tr = pd.read_csv(p_trace)
     raw = pd.read_csv(p_e39_raw)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 4.5))
     fig.subplots_adjust(wspace=0.28)
-    ax1.plot(tr["time_s"], tr["rls_g_1"], color=OI_ORANGE, lw=2.0, label="Pre-Fix Isotropic RLS g_1 (Collapses -> 0.0)")
-    ax1.plot(tr["time_s"], tr["true_g_1"], color=OI_BLACK, ls="--", lw=1.4, label="True Healthy Wheel g_1")
+    ax1.plot(
+        tr["time_s"],
+        tr["rls_g_1"],
+        color=OI_ORANGE,
+        lw=2.0,
+        label="Pre-Fix Isotropic RLS g_1 (Collapses -> 0.0)",
+    )
+    ax1.plot(
+        tr["time_s"],
+        tr["true_g_1"],
+        color=OI_BLACK,
+        ls="--",
+        lw=1.4,
+        label="True Healthy Wheel g_1",
+    )
     ax1_r = ax1.twinx()
-    ax1_r.plot(tr["time_s"], tr["att_err_deg"], color=OI_BLUE, alpha=0.65, lw=1.4, label="Attitude Error (deg)")
+    ax1_r.plot(
+        tr["time_s"],
+        tr["att_err_deg"],
+        color=OI_BLUE,
+        alpha=0.65,
+        lw=1.4,
+        label="Attitude Error (deg)",
+    )
     post_g = float(
         raw[
             (raw["fault_sample_id"] == "val_combined_be132966b587")
@@ -696,7 +749,9 @@ def generate_fig06(master: dict[str, Any]) -> tuple[Path, list[Path]]:
         ]["min_rls_g_healthy_post"].iloc[0]
     )
     ax1_r.axhline(0.0, alpha=0.0)
-    ax1.axhline(post_g, color=OI_GREEN, ls="-.", lw=1.6, label=f"Post-Kulhavy Min g_healthy = {post_g:.3f}")
+    ax1.axhline(
+        post_g, color=OI_GREEN, ls="-.", lw=1.6, label=f"Post-Kulhavy Min g_healthy = {post_g:.3f}"
+    )
     ax1.set_xlabel("Episode Time (s)")
     ax1.set_ylabel("Estimated Wheel Effectiveness g_hat")
     ax1_r.set_ylabel("Attitude Error (deg)", color=OI_BLUE)
@@ -715,9 +770,27 @@ def generate_fig06(master: dict[str, Any]) -> tuple[Path, list[Path]]:
     ]
     x = np.arange(len(comp_arms))
     w = 0.25
-    ax2.bar(x - w, [id_s[a]["gmr_reg_vs_a7z"] for a, _, _ in comp_arms], w, color=OI_SKY, label="test_ID GMR_reg")
-    ax2.bar(x, [oo_s[a]["gmr_reg_vs_a7z"] for a, _, _ in comp_arms], w, color=OI_BLUE, label="test_OOD GMR_reg")
-    ax2.bar(x + w, [oo_s[a]["rms_cvar10_deg"] for a, _, _ in comp_arms], w, color=OI_ORANGE, label="test_OOD CVaR10 (deg)")
+    ax2.bar(
+        x - w,
+        [id_s[a]["gmr_reg_vs_a7z"] for a, _, _ in comp_arms],
+        w,
+        color=OI_SKY,
+        label="test_ID GMR_reg",
+    )
+    ax2.bar(
+        x,
+        [oo_s[a]["gmr_reg_vs_a7z"] for a, _, _ in comp_arms],
+        w,
+        color=OI_BLUE,
+        label="test_OOD GMR_reg",
+    )
+    ax2.bar(
+        x + w,
+        [oo_s[a]["rms_cvar10_deg"] for a, _, _ in comp_arms],
+        w,
+        color=OI_ORANGE,
+        label="test_OOD CVaR10 (deg)",
+    )
     ax2.axhline(1.0, color=OI_BLACK, ls=":", lw=1.1)
     ax2.set_xticks(x)
     ax2.set_xticklabels([lbl for _, lbl, _ in comp_arms])
@@ -726,10 +799,24 @@ def generate_fig06(master: dict[str, Any]) -> tuple[Path, list[Path]]:
     ax2.set_title("(b) E-42 Confirmatory: Pre-Fix vs Kulhavy RLS")
     ax2.legend(loc="upper right", frameon=True, fontsize=7.5)
     for idx, (a, _, _) in enumerate(comp_arms):
-        ax2.text(idx, oo_s[a]["gmr_reg_vs_a7z"] + 0.03, f"{oo_s[a]['gmr_reg_vs_a7z']:.2f}x", ha="center", fontsize=7.5)
-        ax2.text(idx + w, oo_s[a]["rms_cvar10_deg"] + 0.03, f"{oo_s[a]['rms_cvar10_deg']:.2f}°", ha="center", fontsize=7.5)
+        ax2.text(
+            idx,
+            oo_s[a]["gmr_reg_vs_a7z"] + 0.03,
+            f"{oo_s[a]['gmr_reg_vs_a7z']:.2f}x",
+            ha="center",
+            fontsize=7.5,
+        )
+        ax2.text(
+            idx + w,
+            oo_s[a]["rms_cvar10_deg"] + 0.03,
+            f"{oo_s[a]['rms_cvar10_deg']:.2f}°",
+            ha="center",
+            fontsize=7.5,
+        )
 
-    fig.suptitle("RLS Covariance Windup Before vs. After Kulhavy (1987) Directional Forgetting", y=1.02)
+    fig.suptitle(
+        "RLS Covariance Windup Before vs. After Kulhavy (1987) Directional Forgetting", y=1.02
+    )
     return _save_fig(fig, "fig06_rls_windup_before_after_e39.png"), [
         p_trace,
         p_e39_raw,
@@ -794,15 +881,13 @@ def generate_fig07(master: dict[str, Any]) -> tuple[Path, list[Path]]:
         label="test_OOD Rate RMS (N*m/s)",
     )
     ax2.set_xticks(x)
-    ax2.set_xticklabels([l for _, l, _ in bar_arms])
+    ax2.set_xticklabels([lbl for _, lbl, _ in bar_arms])
     ax2.set_ylabel("RW Torque Rate RMS (N*m/s)")
     ax2.set_title("(b) AMEND-05 Torque-Rate Chatter Comparison")
     ax2.legend(loc="upper left", frameon=True)
 
     fig.suptitle("Effort & Actuator Chatter Comparison Across E-42 Confirmatory Regions", y=1.02)
-    return _save_fig(fig, "fig07_effort_chatter_pareto.png"), [
-        E42_DIR / "p11_master_summary.json"
-    ]
+    return _save_fig(fig, "fig07_effort_chatter_pareto.png"), [E42_DIR / "p11_master_summary.json"]
 
 
 def generate_fig08() -> tuple[Path, list[Path]]:
@@ -825,7 +910,7 @@ def generate_fig08() -> tuple[Path, list[Path]]:
     ax1.barh(y, gmrs, color=[c for _, _, c in order], alpha=0.88)
     ax1.axvline(1.0, color=OI_BLACK, ls="--", lw=1.2)
     ax1.set_yticks(y)
-    ax1.set_yticklabels([l for _, l, _ in order])
+    ax1.set_yticklabels([lbl for _, lbl, _ in order])
     ax1.invert_yaxis()
     ax1.set_xlim(0.97, 1.032)
     ax1.set_xlabel("GMR_reg (Basilisk 2.12.2 / FastRK4)")
@@ -858,7 +943,9 @@ def generate_fig08() -> tuple[Path, list[Path]]:
     ax2.set_title("(b) A10 Episode-Level Parity (100% LoC Concordance)")
     ax2.legend(loc="upper left", frameon=True)
 
-    fig.suptitle("H8 Cross-Simulator Transfer Verification Against Live Basilisk 2.12.2 (E-41)", y=1.02)
+    fig.suptitle(
+        "H8 Cross-Simulator Transfer Verification Against Live Basilisk 2.12.2 (E-41)", y=1.02
+    )
     return _save_fig(fig, "fig08_h8_basilisk_transfer.png"), [p_s2s, p_raw]
 
 
@@ -871,11 +958,19 @@ def generate_fig09() -> tuple[Path, list[Path]]:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.5))
     fig.subplots_adjust(wspace=0.28)
-    delays = [("delay_0", "0 ms", 0), ("delay_1step_200ms", "200 ms", 200), ("delay_2step_400ms", "400 ms", 400)]
+    delays = [
+        ("delay_0", "0 ms", 0),
+        ("delay_1step_200ms", "200 ms", 200),
+        ("delay_2step_400ms", "400 ms", 400),
+    ]
     x = np.arange(3)
     w = 0.25
     for idx, (df_arm, lbl, col) in enumerate(
-        ((a10, "A10_ccr_v3", OI_BLUE), (a3, "A3 / A7Z Backbone", OI_GREY), (a8, "A8_aftc", OI_GREEN))
+        (
+            (a10, "A10_ccr_v3", OI_BLUE),
+            (a3, "A3 / A7Z Backbone", OI_GREY),
+            (a8, "A8_aftc", OI_GREEN),
+        )
     ):
         vals = [
             1.0 if k == "delay_0" else float(df_arm.loc[k, "gmr_reg_vs_nom"]) for k, _, _ in delays
@@ -925,7 +1020,9 @@ def generate_fig09() -> tuple[Path, list[Path]]:
         ax2.text(val + 0.06, i, f"{val:.3f}x", va="center", fontsize=7.5)
     ax2.legend(loc="lower right", frameon=True)
 
-    fig.suptitle("H8 Control-Delay & Software Perturbation Sensitivity Sweeps (6,120 Eps, E-41)", y=1.02)
+    fig.suptitle(
+        "H8 Control-Delay & Software Perturbation Sensitivity Sweeps (6,120 Eps, E-41)", y=1.02
+    )
     return _save_fig(fig, "fig09_delay_sensitivity.png"), [p_h8]
 
 
@@ -954,11 +1051,23 @@ def generate_fig10(
     h5c = master["F3"][2]
     y_ic = np.concatenate([np.ones(len(i_scores), bool), np.zeros(len(c_scores), bool)])
     fpr_ic, tpr_ic = _roc_curve_pts(y_ic, np.concatenate([i_scores, c_scores]))
-    ax1.plot(fpr_ic, tpr_ic, color=OI_BLUE, lw=2.2, label=f"Inf vs Ctrl (AUC={h5c['auc_inf_vs_ctrl']:.4f})")
+    ax1.plot(
+        fpr_ic,
+        tpr_ic,
+        color=OI_BLUE,
+        lw=2.2,
+        label=f"Inf vs Ctrl (AUC={h5c['auc_inf_vs_ctrl']:.4f})",
+    )
     fpr_bs, tpr_bs = _roc_curve_pts(
         b_grp["margin"].to_numpy(float) < 0.0, b_grp["score"].to_numpy(float)
     )
-    ax1.plot(fpr_bs, tpr_bs, color=OI_ORANGE, lw=2.0, label=f"Boundary Sign m<0 (AUC={h5c['auc_boundary_sign']:.4f}, p_Holm=0.127)")
+    ax1.plot(
+        fpr_bs,
+        tpr_bs,
+        color=OI_ORANGE,
+        lw=2.0,
+        label=f"Boundary Sign m<0 (AUC={h5c['auc_boundary_sign']:.4f}, p_Holm=0.127)",
+    )
     ax1.plot([0, 1], [0, 1], color=OI_GREY, ls=":", lw=1.1)
     ax1.set_xlabel("False Positive Rate")
     ax1.set_ylabel("True Positive Rate")
@@ -997,14 +1106,10 @@ def generate_fig10(
 
 def _paired_loc_mcnemar(df: pd.DataFrame, arm_a: str, arm_b: str) -> dict[str, Any]:
     loc_a = (
-        df[df["arm_group"] == arm_a]
-        .groupby("fault_sample_id", sort=True)["loss_of_control"]
-        .any()
+        df[df["arm_group"] == arm_a].groupby("fault_sample_id", sort=True)["loss_of_control"].any()
     )
     loc_b = (
-        df[df["arm_group"] == arm_b]
-        .groupby("fault_sample_id", sort=True)["loss_of_control"]
-        .any()
+        df[df["arm_group"] == arm_b].groupby("fault_sample_id", sort=True)["loss_of_control"].any()
     )
     common = sorted(set(loc_a.index.astype(str)) & set(loc_b.index.astype(str)))
     va = loc_a.loc[common].to_numpy(dtype=bool)
@@ -1032,7 +1137,11 @@ def generate_tables(
     records: list[dict[str, Any]] = []
     # Table 1: Main 6-arm confirmatory
     t1_rows = []
-    for rk, reg_lbl in (("test_ID_ctrl", "test_ID"), ("test_OOD_ctrl", "test_OOD"), ("stress_ctrl", "stress")):
+    for rk, reg_lbl in (
+        ("test_ID_ctrl", "test_ID"),
+        ("test_OOD_ctrl", "test_OOD"),
+        ("stress_ctrl", "stress"),
+    ):
         sums = master["arm_summaries"][rk]
         for disp, key in MAIN_6_ROWS:
             if key not in sums:
@@ -1055,10 +1164,16 @@ def generate_tables(
                 }
             )
     c1, m1 = _write_table_pair(
-        pd.DataFrame(t1_rows), "tab01_main_6arm_confirmatory", "Table 1. Main 6-Arm Confirmatory Results (E-42)"
+        pd.DataFrame(t1_rows),
+        "tab01_main_6arm_confirmatory",
+        "Table 1. Main 6-Arm Confirmatory Results (E-42)",
     )
-    records.append({"path": c1, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42"})
-    records.append({"path": m1, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42"})
+    records.append(
+        {"path": c1, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42"}
+    )
+    records.append(
+        {"path": m1, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42"}
+    )
 
     # Table 2: Paired exact McNemar & UB95 contrasts
     t2_rows = []
@@ -1084,13 +1199,23 @@ def generate_tables(
                 }
             )
     c2, m2 = _write_table_pair(
-        pd.DataFrame(t2_rows), "tab02_loc_ub95_and_mcnemar", "Table 2. Paired Exact McNemar LoC Contrasts (E-42)"
+        pd.DataFrame(t2_rows),
+        "tab02_loc_ub95_and_mcnemar",
+        "Table 2. Paired Exact McNemar LoC Contrasts (E-42)",
     )
     records.append(
-        {"path": c2, "inputs": [E42_DIR / "partA_test_OOD_ctrl.csv", E42_DIR / "partA_stress_ctrl.csv"], "registry": "E-42"}
+        {
+            "path": c2,
+            "inputs": [E42_DIR / "partA_test_OOD_ctrl.csv", E42_DIR / "partA_stress_ctrl.csv"],
+            "registry": "E-42",
+        }
     )
     records.append(
-        {"path": m2, "inputs": [E42_DIR / "partA_test_OOD_ctrl.csv", E42_DIR / "partA_stress_ctrl.csv"], "registry": "E-42"}
+        {
+            "path": m2,
+            "inputs": [E42_DIR / "partA_test_OOD_ctrl.csv", E42_DIR / "partA_stress_ctrl.csv"],
+            "registry": "E-42",
+        }
     )
 
     # Table 3: Complete Hypothesis Scorecard
@@ -1104,8 +1229,15 @@ def generate_tables(
             eff = f"RD={100.0 * float(t['mcnemar_any']['risk_diff']):+.2f} pp"
         else:
             verd = "SUPPORTED" if bool(t["passes_ni_bounds"]) else "NOT SUPPORTED"
-            p_str = f"{float(t['p_holm']):.4g}" if float(t["p_holm"]) > 0 else _fmt_bound(float(t["raw_p"]), m_f1, two_sided=False)
-            eff = f"GMR={float(t['gmr_reg']):.4f} (UB {float(t['gmr_upper_95']):.4f}); dRMST={float(t['delta_rmst_s']):+.3f} s"
+            p_str = (
+                f"{float(t['p_holm']):.4g}"
+                if float(t["p_holm"]) > 0
+                else _fmt_bound(float(t["raw_p"]), m_f1, two_sided=False)
+            )
+            eff = (
+                f"GMR={float(t['gmr_reg']):.4f} (UB {float(t['gmr_upper_95']):.4f}); "
+                f"dRMST={float(t['delta_rmst_s']):+.3f} s"
+            )
         t3_rows.append({"id": tid, "family": "F1", "effect": eff, "p_holm": p_str, "verdict": verd})
     m_f2 = len(master["F2"])
     for t in master["F2"]:
@@ -1120,14 +1252,32 @@ def generate_tables(
             eff = f"RD={100.0 * float(t['mcnemar_any']['risk_diff']):+.2f} pp"
         else:
             verd = "SUPPORTED" if bool(t["passes_ni_bounds"]) else "NOT SUPPORTED"
-            p_str = _fmt_bound(float(t["raw_p"]), m_f2, two_sided=False) if float(t["p_holm"]) == 0 else f"{float(t['p_holm']):.4g}"
+            p_str = (
+                _fmt_bound(float(t["raw_p"]), m_f2, two_sided=False)
+                if float(t["p_holm"]) == 0
+                else f"{float(t['p_holm']):.4g}"
+            )
             eff = f"GMR={float(t['gmr_reg']):.4f}; dRMST={float(t['delta_rmst_s']):+.3f} s"
         t3_rows.append({"id": tid, "family": "F2", "effect": eff, "p_holm": p_str, "verdict": verd})
     # H4
-    n_in = sum(int(master["H4"][reg][arm]["n_in_domain"]) for reg in ("test_ID", "test_OOD") for arm in ("A10_ccr_v3", "A7R_random_residual"))
-    n_pass = sum(int(master["H4"][reg][arm]["in_domain_passes"]) for reg in ("test_ID", "test_OOD") for arm in ("A10_ccr_v3", "A7R_random_residual"))
+    n_in = sum(
+        int(master["H4"][reg][arm]["n_in_domain"])
+        for reg in ("test_ID", "test_OOD")
+        for arm in ("A10_ccr_v3", "A7R_random_residual")
+    )
+    n_pass = sum(
+        int(master["H4"][reg][arm]["in_domain_passes"])
+        for reg in ("test_ID", "test_OOD")
+        for arm in ("A10_ccr_v3", "A7R_random_residual")
+    )
     t3_rows.append(
-        {"id": "H4", "family": "Det.", "effect": f"{n_pass}/{n_in} (100.00%, 0 viol.)", "p_holm": "N/A", "verdict": "SUPPORTED (A1-A6)"}
+        {
+            "id": "H4",
+            "family": "Det.",
+            "effect": f"{n_pass}/{n_in} (100.00%, 0 viol.)",
+            "p_holm": "N/A",
+            "verdict": "SUPPORTED (A1-A6)",
+        }
     )
     # F3
     h5a, h5b, h5c = master["F3"][0], master["F3"][1], master["F3"][2]
@@ -1135,7 +1285,11 @@ def generate_tables(
         {
             "id": str(h5a["test_id"]),
             "family": "F3",
-            "effect": f"FA={int(h5a['any_seed_fa_k'])}/{int(h5a['n_clusters'])} ({float(h5a['any_seed_fa_pct']):.2f}%, UB95 {float(h5a['any_seed_cp_ub95_pct']):.2f}%)",
+            "effect": (
+                f"FA={int(h5a['any_seed_fa_k'])}/{int(h5a['n_clusters'])} "
+                f"({float(h5a['any_seed_fa_pct']):.2f}%, "
+                f"UB95 {float(h5a['any_seed_cp_ub95_pct']):.2f}%)"
+            ),
             "p_holm": "1.40e-11 (script 7.02e-12)",
             "verdict": "SUPPORTED",
         }
@@ -1144,7 +1298,11 @@ def generate_tables(
         {
             "id": str(h5b["test_id"]),
             "family": "F3",
-            "effect": f"Det={int(h5b['maj_det_k'])}/{int(h5b['n_clusters'])} ({float(h5b['maj_det_pct']):.2f}%), lat p95={float(h5b['latency_p95_s']):.2f}s",
+            "effect": (
+                f"Det={int(h5b['maj_det_k'])}/{int(h5b['n_clusters'])} "
+                f"({float(h5b['maj_det_pct']):.2f}%), "
+                f"lat p95={float(h5b['latency_p95_s']):.2f}s"
+            ),
             "p_holm": "1.09e-8 (script 4.85e-9)",
             "verdict": "NOT SUPPORTED (p95 > 20s)",
         }
@@ -1158,7 +1316,9 @@ def generate_tables(
             "verdict": "NOT SUPPORTED",
         }
     )
-    h74_mc = master["h7_4_physical_supervisor_contrast"]["cohorts"]["pooled_infeasible_boundary"]["primary_mcnemar_loc"]
+    h74_mc = master["h7_4_physical_supervisor_contrast"]["cohorts"]["pooled_infeasible_boundary"][
+        "primary_mcnemar_loc"
+    ]
     for t in master["F3"][3:]:
         tid = str(t["test_id"])
         if "H7.1" in tid:
@@ -1167,7 +1327,11 @@ def generate_tables(
             p_str = "< 3.2e-3"
         elif "H7.4" in tid:
             verd = "NOT SUPPORTED (AMEND-10 < +2.0pp)"
-            eff = f"RD={float(h74_mc['risk_diff_pp']):+.2f} pp (n10={int(h74_mc['n10_no_sup_worse'])}, n01={int(h74_mc['n01_a10_worse'])})"
+            eff = (
+                f"RD={float(h74_mc['risk_diff_pp']):+.2f} pp "
+                f"(n10={int(h74_mc['n10_no_sup_worse'])}, "
+                f"n01={int(h74_mc['n01_a10_worse'])})"
+            )
             p_str = f"{float(t['p_holm']):.4f}"
         elif "H7.5" in tid:
             verd = "DEGENERATE"
@@ -1183,13 +1347,25 @@ def generate_tables(
             p_str = "< 3.2e-3"
         t3_rows.append({"id": tid, "family": "F3", "effect": eff, "p_holm": p_str, "verdict": verd})
     t3_rows.append(
-        {"id": "H8", "family": "Secondary", "effect": "0/612 Bsk LoC (GMR 0.9948x); 12.5% LoC @ 400ms", "p_holm": "N/A", "verdict": "SUPPORTED (E-41)"}
+        {
+            "id": "H8",
+            "family": "Secondary",
+            "effect": "0/612 Bsk LoC (GMR 0.9948x); 12.5% LoC @ 400ms",
+            "p_holm": "N/A",
+            "verdict": "SUPPORTED (E-41)",
+        }
     )
     c3, m3 = _write_table_pair(
-        pd.DataFrame(t3_rows), "tab03_hypothesis_scorecard", "Table 3. Pre-Registered Hypothesis Scorecard (H1-H8)"
+        pd.DataFrame(t3_rows),
+        "tab03_hypothesis_scorecard",
+        "Table 3. Pre-Registered Hypothesis Scorecard (H1-H8)",
     )
-    records.append({"path": c3, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42 / E-41"})
-    records.append({"path": m3, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42 / E-41"})
+    records.append(
+        {"path": c3, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42 / E-41"}
+    )
+    records.append(
+        {"path": m3, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42 / E-41"}
+    )
 
     # Table 4: H4 tightness distribution
     sc_cfg = load_spacecraft_config(V3_ROOT / "spacecraft_config.yaml")
@@ -1219,13 +1395,23 @@ def generate_tables(
                     }
                 )
     c4, m4 = _write_table_pair(
-        pd.DataFrame(t4_rows), "tab04_h4_tightness_summary", "Table 4. H4 Tightness Ratio Summary (E-42)"
+        pd.DataFrame(t4_rows),
+        "tab04_h4_tightness_summary",
+        "Table 4. H4 Tightness Ratio Summary (E-42)",
     )
     records.append(
-        {"path": c4, "inputs": [E42_DIR / "partA_test_ID_ctrl.csv", E42_DIR / "partA_test_OOD_ctrl.csv"], "registry": "E-42"}
+        {
+            "path": c4,
+            "inputs": [E42_DIR / "partA_test_ID_ctrl.csv", E42_DIR / "partA_test_OOD_ctrl.csv"],
+            "registry": "E-42",
+        }
     )
     records.append(
-        {"path": m4, "inputs": [E42_DIR / "partA_test_ID_ctrl.csv", E42_DIR / "partA_test_OOD_ctrl.csv"], "registry": "E-42"}
+        {
+            "path": m4,
+            "inputs": [E42_DIR / "partA_test_ID_ctrl.csv", E42_DIR / "partA_test_OOD_ctrl.csv"],
+            "registry": "E-42",
+        }
     )
 
     # Table 5: H7 ablations & auxiliary test_ID arms
@@ -1261,10 +1447,16 @@ def generate_tables(
             }
         )
     c5, m5 = _write_table_pair(
-        pd.DataFrame(t5_rows), "tab05_h7_ablations_and_auxiliary", "Table 5. Auxiliary & H7 Ablation Arms (test_ID_ctrl, E-42)"
+        pd.DataFrame(t5_rows),
+        "tab05_h7_ablations_and_auxiliary",
+        "Table 5. Auxiliary & H7 Ablation Arms (test_ID_ctrl, E-42)",
     )
-    records.append({"path": c5, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42"})
-    records.append({"path": m5, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42"})
+    records.append(
+        {"path": c5, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42"}
+    )
+    records.append(
+        {"path": m5, "inputs": [E42_DIR / "p11_master_summary.json"], "registry": "E-42"}
+    )
     return records
 
 
@@ -1319,7 +1511,11 @@ def generate_all() -> dict[str, str]:
     idx_lines = [
         "# Paper Figures & Tables Provenance Index (`CCR v3`)",
         "",
-        "Every artifact below is deterministically generated from archived experiment outputs by [`generate_paper_artifacts.py`](../../../scripts/generate_paper_artifacts.py) with **zero re-simulation**.",
+        (
+            "Every artifact below is deterministically generated from archived experiment outputs "
+            "by [`generate_paper_artifacts.py`](../../../scripts/generate_paper_artifacts.py) "
+            "with **zero re-simulation**."
+        ),
         "",
         "| Artifact | Script | Input CSV/JSON SHA-256 (short) | Output SHA-256 | Registry Row |",
         "|---|---|---|---|---|",
@@ -1335,7 +1531,8 @@ def generate_all() -> dict[str, str]:
             for ip in rec["inputs"]
         )
         idx_lines.append(
-            f"| `{rel_paper}` | `scripts/generate_paper_artifacts.py` | {in_desc} | `{out_sha}` | {rec['registry']} |"
+            f"| `{rel_paper}` | `scripts/generate_paper_artifacts.py` | "
+            f"{in_desc} | `{out_sha}` | {rec['registry']} |"
         )
     idx_path = PAPER_DIR / "FIGURES_INDEX.md"
     idx_path.write_text("\n".join(idx_lines) + "\n", encoding="utf-8", newline="\n")
@@ -1345,7 +1542,9 @@ def generate_all() -> dict[str, str]:
 
 def main() -> int:
     hashes = generate_all()
-    print(f"Generated {len(hashes)} paper artifacts (figures + tables + index) with zero simulation.")
+    print(
+        f"Generated {len(hashes)} paper artifacts (figures + tables + index) with zero simulation."
+    )
     return 0
 
 

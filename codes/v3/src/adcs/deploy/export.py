@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import struct
 from pathlib import Path
 from typing import Any
 
@@ -319,9 +318,15 @@ def export_deploy_artifacts(
     # Immediate structural + float32 parity self-check
     probe_obs = np.linspace(-0.5, 0.5, weights["w1"].shape[1], dtype=np.float64)
     decoded = parse_onnx_and_eval(onnx_bytes, probe_obs)
-    h1 = np.maximum(0.0, probe_obs.astype(np.float32) @ weights["w1"].astype(np.float32).T + weights["b1"].astype(np.float32))
+    h1 = np.maximum(
+        0.0,
+        probe_obs.astype(np.float32) @ weights["w1"].astype(np.float32).T
+        + weights["b1"].astype(np.float32),
+    )
     h2 = np.maximum(0.0, h1 @ weights["w2"].astype(np.float32).T + weights["b2"].astype(np.float32))
-    ref_y = np.tanh(h2 @ weights["w_mean"].astype(np.float32).T + weights["b_mean"].astype(np.float32))
+    ref_y = np.tanh(
+        h2 @ weights["w_mean"].astype(np.float32).T + weights["b_mean"].astype(np.float32)
+    )
     parity_max_diff = float(np.max(np.abs(decoded["action_norm"] - ref_y)))
     if parity_max_diff > 1e-6:
         raise RuntimeError(f"ONNX export parity check failed: max diff {parity_max_diff}")

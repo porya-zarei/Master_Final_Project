@@ -1,8 +1,8 @@
-"""Execute E-43 Part C4: Generate C weights header & 50 dev golden episodes, build & test C99 in WSL2.
+"""Execute E-43 Part C4: Generate C weights header & 50 dev golden eps; test C99 in WSL2.
 
-Uses fresh `val` seeds `8760..8809` ONLY (40,000 steps across all 5 controllable strata + hard_infeas_probe).
-Runs WSL2 Ubuntu `gcc -std=c99 -O2 -Wall -Wextra -Werror -fstack-usage` and `-fsanitize=address,undefined`,
-capturing `.text/.data/.bss` sizes, stack usage, op count, and 100k-step host CPU timing.
+Uses fresh `val` seeds `8760..8809` ONLY (40,000 steps across 5 controllable strata + probe).
+Runs WSL2 Ubuntu `gcc -std=c99 -O2 -Wall -Wextra -Werror -fstack-usage` and
+`-fsanitize=address,undefined`, capturing `.text/.data/.bss`, stack, op count, and 100k timing.
 """
 
 from __future__ import annotations
@@ -54,10 +54,14 @@ def generate_weights_header() -> Path:
 
     def _fmt_2d(name: str, arr: np.ndarray) -> str:
         rows = ["    {" + ", ".join(f"{float(v):.9g}f" for v in row) + "}" for row in arr]
-        return f"static const float {name}[{arr.shape[0]}][{arr.shape[1]}] = {{\n" + ",\n".join(rows) + "\n};"
+        return (
+            f"static const float {name}[{arr.shape[0]}][{arr.shape[1]}] = {{\n"
+            + ",\n".join(rows)
+            + "\n};"
+        )
 
     lines = [
-        "/* Auto-generated float32 actor weights for A10_ccr_v3 (seed_90001). Do not edit manually. */",
+        "/* Auto-generated float32 actor weights for A10_ccr_v3 (seed_90001). Do not edit. */",
         "#ifndef CCR_WEIGHTS_SEED90001_H",
         "#define CCR_WEIGHTS_SEED90001_H",
         "",
@@ -132,12 +136,18 @@ def _pack_cmd(cmd: Any) -> bytes:
 def generate_golden_vectors() -> Path:
     """Generate 50 binary golden episodes (40,000 steps) from Python float32 CCRController."""
     sc_cfg = load_spacecraft_config(V3_ROOT / "spacecraft_config.yaml")
-    ctrl = CCRController(NPZ_PATH, precision="float32", zero_residual=False)
     sim = FastSimulatorBackend(sc_cfg)
     refgen = NadirReferenceGenerator()
     sen = SensorSuite(None, n_rw=sc_cfg.reaction_wheels.count)
 
-    strata = ("nominal", "bias_stiction", "partial_eff", "combined", "mismatch", "hard_infeas_probe")
+    strata = (
+        "nominal",
+        "bias_stiction",
+        "partial_eff",
+        "combined",
+        "mismatch",
+        "hard_infeas_probe",
+    )
     bin_path = EMBEDDED_DIR / "golden_vectors.bin"
     with bin_path.open("wb") as f:
         n_eps = 50
@@ -145,9 +155,11 @@ def generate_golden_vectors() -> Path:
         for idx in range(n_eps):
             seed = 8760 + idx
             strat = strata[idx % len(strata)]
-            zero_res = (idx >= 45)
+            zero_res = idx >= 45
             u = SeedManager(seed).spawn_rng("e43_c4_golden").uniform(0.0, 1.0, size=UNIT_DIM)
-            fs = decode_unit_vector(u, region="val", stratum=strat, sample_seed=seed, duration_s=160.0)
+            fs = decode_unit_vector(
+                u, region="val", stratum=strat, sample_seed=seed, duration_s=160.0
+            )
             spec = fs.to_scenario_spec()
             inj = FaultInjector(sc_cfg, spec.events)
 
@@ -226,7 +238,9 @@ def run_wsl_c99() -> dict[str, Any]:
         check=False,
     )
     if proc_norm.returncode != 0:
-        raise RuntimeError(f"WSL normal C99 build/test failed:\n{proc_norm.stdout}\n{proc_norm.stderr}")
+        raise RuntimeError(
+            f"WSL normal C99 build/test failed:\n{proc_norm.stdout}\n{proc_norm.stderr}"
+        )
 
     norm_json = json.loads(proc_norm.stdout.strip().splitlines()[-1])
 
@@ -286,7 +300,9 @@ def run_wsl_c99() -> dict[str, Any]:
         "max_function_stack_bytes": max_stack_bytes,
         "stack_per_function_bytes": stack_funcs,
         "arm_none_eabi_available": False,
-        "arm_none_eabi_note": "arm-none-eabi-gcc not installed on host; size/stack reported from host x86_64 gcc 13.3.0 -O2.",
+        "arm_none_eabi_note": (
+            "arm-none-eabi-gcc not installed on host; size/stack from host x86_64 gcc 13.3.0 -O2."
+        ),
         "metrics_raw": proc_met.stdout,
     }
 
@@ -308,7 +324,11 @@ def main() -> int:
     md = [
         "# E-43 Part C4 — Portable C99 Reference & Host Timing",
         "",
-        "- **Compiler:** WSL2 Ubuntu `gcc 13.3.0` (`-std=c99 -O2 -Wall -Wextra -Werror -fstack-usage` and `-O1 -g -fsanitize=address,undefined`)",
+        (
+            "- **Compiler:** WSL2 Ubuntu `gcc 13.3.0` "
+            "(`-std=c99 -O2 -Wall -Wextra -Werror -fstack-usage` and "
+            "`-O1 -g -fsanitize=address,undefined`)"
+        ),
         (
             f"- **Golden vector replay (`seeds 8760..8809`, `{nb['n_episodes']}` eps / "
             f"`{nb['total_steps']:,}` steps):** `max |d_rw| = {nb['max_d_rw_nm']:.3e} N*m`, "
@@ -317,25 +337,43 @@ def main() -> int:
             f"`mode mismatches = {nb['mode_mismatches']}` (**PASS** normal & ASan/UBSan; "
             "open-loop harness syncs plant-executed command, closed-loop UDP parity in Part C6)"
         ),
-        f"- **Static size (`ccr_math.o + ccr_controller.o`):** `.text = {res['total_controller_text_bytes']} B`, `.data = {res['total_controller_data_bytes']} B`, `.bss = {res['total_controller_bss_bytes']} B`, peak function stack frame = `{res['max_function_stack_bytes']} B`",
-        f"- **Op count / step:** `{nb['flops_add_sub']} add/sub`, `{nb['flops_mul_div']} mul/div`, `{nb['flops_transcendental']} transcendental` (~`{nb['flops_add_sub'] + nb['flops_mul_div'] + nb['flops_transcendental']}` ops)",
-        f"- **Host-measured timing ({nb['host_bench_steps']:,} steps, NOT target WCET):** median `{nb['host_median_us']:.2f} us`, p99 `{nb['host_p99_us']:.2f} us`, max `{nb['host_max_us']:.2f} us`",
+        (
+            "- **Static size (`ccr_math.o + ccr_controller.o`):** "
+            f"`.text = {res['total_controller_text_bytes']} B`, "
+            f"`.data = {res['total_controller_data_bytes']} B`, "
+            f"`.bss = {res['total_controller_bss_bytes']} B`, "
+            f"peak function stack frame = `{res['max_function_stack_bytes']} B`"
+        ),
+        (
+            f"- **Op count / step:** `{nb['flops_add_sub']} add/sub`, "
+            f"`{nb['flops_mul_div']} mul/div`, `{nb['flops_transcendental']} transcendental` "
+            f"(~`{nb['flops_add_sub'] + nb['flops_mul_div'] + nb['flops_transcendental']}` ops)"
+        ),
+        (
+            f"- **Host-measured timing ({nb['host_bench_steps']:,} steps, NOT target WCET):** "
+            f"median `{nb['host_median_us']:.2f} us`, p99 `{nb['host_p99_us']:.2f} us`, "
+            f"max `{nb['host_max_us']:.2f} us`"
+        ),
         f"- **Sanitizer build check:** `{sb['total_steps']:,}` steps, `0` ASan/UBSan errors.",
         f"- **Cross-compiler note:** {res['arm_none_eabi_note']}",
     ]
     (OUT_DIR / "c4_embedded_report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    print(json.dumps({
-        "golden_steps": nb["total_steps"],
-        "max_d_rw_nm": nb["max_d_rw_nm"],
-        "max_d_mtq_am2": nb["max_d_mtq_am2"],
-        "mode_mismatches": nb["mode_mismatches"],
-        "text_bytes": res["total_controller_text_bytes"],
-        "bss_bytes": res["total_controller_bss_bytes"],
-        "max_stack_bytes": res["max_function_stack_bytes"],
-        "host_median_us": nb["host_median_us"],
-        "host_p99_us": nb["host_p99_us"],
-        "host_max_us": nb["host_max_us"],
-    }))
+    print(
+        json.dumps(
+            {
+                "golden_steps": nb["total_steps"],
+                "max_d_rw_nm": nb["max_d_rw_nm"],
+                "max_d_mtq_am2": nb["max_d_mtq_am2"],
+                "mode_mismatches": nb["mode_mismatches"],
+                "text_bytes": res["total_controller_text_bytes"],
+                "bss_bytes": res["total_controller_bss_bytes"],
+                "max_stack_bytes": res["max_function_stack_bytes"],
+                "host_median_us": nb["host_median_us"],
+                "host_p99_us": nb["host_p99_us"],
+                "host_max_us": nb["host_max_us"],
+            }
+        )
+    )
     return 0
 
 
