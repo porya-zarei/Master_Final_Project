@@ -1,0 +1,40 @@
+{
+  "experiment_id": "E-44",
+  "phase": "V4-P1",
+  "wall_time_s": 3498.53,
+  "hello_weights_sha256": "9488a11252532cfa2e84c282c48512f1ccfa0a3dc60c68ee253235e69c689651",
+  "c6_reproduction": {
+    "total_episodes": 72,
+    "udp_episodes": 60,
+    "cobs_episodes": 12,
+    "median_delta_rms_deg": 8.442999676894214e-06,
+    "max_delta_rms_deg": 0.00020154909060465798,
+    "all_loc_agree": true,
+    "max_delta_m3_step": 0,
+    "pass_p_h1": true
+  },
+  "v4_fresh_mode_l": {
+    "seeds": "70000..70059",
+    "total_episodes": 120,
+    "median_delta_rms_deg": 5.063801354319303e-06,
+    "max_delta_rms_deg": 0.0005824597776301899,
+    "all_loc_agree": true,
+    "loc_a10": 0,
+    "loc_a7z": 0,
+    "max_target_step_us": 342.583,
+    "pass_p_h1": true
+  },
+  "v4_mode_rt": {
+    "episodes": 6,
+    "all_loc_agree": true,
+    "max_delta_rms_deg": 0.0,
+    "max_rtt_us": 1754.7999741509557,
+    "max_peh_jitter_ms": 4.262199974618852,
+    "jitter_flagged_episodes": 0
+  },
+  "p_h5_fault_injection": {
+    "scenarios": 4,
+    "all_recovered_finite": true,
+    "watchdog_trips_total": 3
+  }
+}

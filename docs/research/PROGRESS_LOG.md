@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-13 — `V4-P1` (`E-44` VALID) No-Hardware PEH Harness, `ICD_V4` Codecs, Fuzzing & SIL Regression
+
+- **C99 `ICD_V4` Core & Host SIL Server (`codes/v4/icd/`):** Built `ccr_icd_v4.h`, `ccr_cobs.{h,c}`, `ccr_crc_v4.{h,c}`, and `ccr_v4_sil_server.c` (`UDP+CRC32` & `TCP-COBS+CRC16`, runtime binary + `float32` weights SHA-256 `HELLO`, `N_miss=2` safe fallback, stale `seq` rejection) linking [`codes/v3/embedded/`](../../codes/v3/embedded/) read-only; clean under `-Wall -Wextra -Werror` and ASan/UBSan (`1,000` COBS fuzz tests).
+- **Python PEH & `E-44` SIL Verification (`codes/v4/peh/`, [`V4_PHASE_1_REPORT.md`](../../codes/v4/docs/V4_PHASE_1_REPORT.md)):** Verified `600` Python codec/frame fuzz tests and `E-44` (`3,498.53 s`): `72/72` `E-43` C6 reproduction (`med 8.443e-06°`, `max 2.015e-04°`, `max dM3 = 0`), `120/120` fresh `70000..70059` Mode L (`med 5.064e-06°`, `max 5.825e-04°`, `100%` LoC agree), `6/6` Mode RT wall-clock runs (`0.0°` vs Mode L, `max RTT 1,754.8 us`, `max PEH jitter 4.262 ms`), and `4/4` `P-H5` fault recoveries. All gates (`ruff`, `mypy`, `pytest`, C99 normal/san, `audit_final.py`, empty v1–v3 diff) passed; advancing to `V4-P2` (`T1 NUCLEO-H563ZI` bring-up).
+
+---
+
 ## 2026-12-13 — `V4-P0` Dual-Target PIL Initialization (`D-37`, `ICD_V4`, Draft `P-H1..P-H6`, `70000–79999` Seeds; **STOPPED at `V4 HITL #0`**)
 
 - **Branch `v4` Branched Cleanly from `V3-P12.1 errata` (`1349c99`):** Recorded [`D-37`](DECISIONS.md) superseding `D-36` (`STM32H743`) with dual PIL-only targets (**T1 `NUCLEO-H563ZI`** USB STLINK-V3EC VCP + **T2 `Raspberry Pi 5`** Ethernet UDP; HIL deferred), reserved disjoint seed range **`70000–79999`** + pre-declared [`E-44`](EXPERIMENT_REGISTRY.md) stub (`V4-P1`), and kept `codes/v1..v3` bitwise frozen (`git diff --stat v3 -- codes/v1 codes/v2 codes/v3` empty).

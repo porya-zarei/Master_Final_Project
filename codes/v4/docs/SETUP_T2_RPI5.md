@@ -11,9 +11,10 @@
 
 ## 2. Verified Network Topology & Windows Host Setup
 
-- **Current Verified Network Paths (`2026-12-13` Session):**
-  - SSH provisioning link: **`ssh spaceomid@192.168.9.208`** (laptop Wi-Fi `192.168.9.38`).
-  - Direct Ethernet link: configured (`192.168.100.1` on laptop Ethernet NIC ↔ static `192.168.100.x` on RPi 5 `eth0`).
+- **Current Verified Network Paths (`2026-12-13` Session, Confirmed at `HITL #0`):**
+  - SSH provisioning link: **`ssh spaceomid@192.168.9.208`** (`wlan0`, laptop Wi-Fi `192.168.9.38`).
+  - Direct Ethernet link: **`192.168.137.100/24`** on RPi 5 `eth0` (MAC `2c:cf:67:18:6e:85`, MTU `1500`; Windows PEH Ethernet subnet `192.168.137.1/24` / direct Cat6 link).
+  - **Hardware Thermal & Power Confirmation (`HITL #0`):** Researcher confirmed heatsink + PWM fan cooler and sufficient USB-C PSU installed; runtime `vcgencmd get_throttled == 0` guard still enforces validity on every `PREEMPT_RT` test run.
 - **Confirmatory Run Policy:**
   - All `V4-P3..P7` confirmatory UDP runs use the **direct Ethernet link (`eth0`, Wi-Fi/BT disabled via `rfkill` / `dtoverlay=disable-wifi,disable-bt`)** with **native Windows Python UDP** on the PEH laptop (`C:\Python314\python.exe`), eliminating WSL2 virtual switch routing variance.
   - Disable NIC Energy-Efficient Ethernet (`EEE`) / power-saving on the Windows Ethernet adapter and add explicit inbound/outbound Windows Firewall rule for Python UDP port `55400`.

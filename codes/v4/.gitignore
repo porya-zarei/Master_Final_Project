@@ -1,0 +1,12 @@
+icd/ccr_v4_sil_server
+icd/test_icd_v4
+icd/test_icd_v4_san
+__pycache__/
+*.pyc
+*.o
+*.su
+*.elf
+*.bin
+*.hex
+*.map
+.pytest_cache/

@@ -28,7 +28,7 @@
 | **Hard Compiler Flags & `.map` Audit** | Exact flag control + zero-effort custom `add_custom_command` failing build if `arm-none-eabi-nm` sees any `__aeabi_d*` soft-double helper | Requires `extra_scripts.py` hooks to strip defaults and inject post-link symbol gates |
 | **Thesis Reproducibility** | Explicit SHA-256 pinned toolchain, CubeH5 tag, `.ioc`, `.map`, and `flash_and_verify.py` calling `STM32_Programmer_CLI v2.23.0` | Couples build to PlatformIO package manager state |
 
-**Recommendation for `V4 HITL #0`:** Use **headless CMake + Ninja + pinned `STM32CubeH5`**, invoking the **already-installed `xPack arm-none-eabi-gcc 12.3.1`** (`C:\Users\ASUS\.platformio\packages\toolchain-gccarmnoneeabi\bin`) and **`STM32_Programmer_CLI v2.23.0`** — giving deterministic CubeMX `.ioc`/HAL provenance without redundant compiler downloads.
+**Approved at `V4 HITL #0` (`2026-12-13`):** Researcher approved **headless CMake + Ninja + pinned `STM32CubeH5`**, invoking the **already-installed `xPack arm-none-eabi-gcc 12.3.1`** (`C:\Users\ASUS\.platformio\packages\toolchain-gccarmnoneeabi\bin`) and **`STM32_Programmer_CLI v2.23.0`** — giving deterministic CubeMX `.ioc`/HAL provenance without redundant compiler downloads.
 
 ---
 
