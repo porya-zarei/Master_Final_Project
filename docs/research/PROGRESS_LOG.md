@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-13 — `V4-P0` Dual-Target PIL Initialization (`D-37`, `ICD_V4`, Draft `P-H1..P-H6`, `70000–79999` Seeds; **STOPPED at `V4 HITL #0`**)
+
+- **Branch `v4` Branched Cleanly from `V3-P12.1 errata` (`1349c99`):** Recorded [`D-37`](DECISIONS.md) superseding `D-36` (`STM32H743`) with dual PIL-only targets (**T1 `NUCLEO-H563ZI`** USB STLINK-V3EC VCP + **T2 `Raspberry Pi 5`** Ethernet UDP; HIL deferred), reserved disjoint seed range **`70000–79999`** + pre-declared [`E-44`](EXPERIMENT_REGISTRY.md) stub (`V4-P1`), and kept `codes/v1..v3` bitwise frozen (`git diff --stat v3 -- codes/v1 codes/v2 codes/v3` empty).
+- **`V4-P0` Governance & Technical Package (`codes/v4/`):** Created [`AGENT_MISSION.md`](../../codes/v4/AGENT_MISSION.md), [`RESEARCH_PROTOCOL_V4.md`](../../codes/v4/RESEARCH_PROTOCOL_V4.md) (`P-H1..P-H6`), [`PROTOCOL_AMENDMENTS_V4.md`](../../codes/v4/PROTOCOL_AMENDMENTS_V4.md), [`ICD_V4.md`](../../codes/v4/docs/ICD_V4.md) (`104 B` `SENSOR_FRAME` + `80 B` `ACTUATOR_FRAME` + `96 B` `TELEMETRY`, explicit link budgets for `921600`/`2M` baud COBS+CRC16 vs `1472 B` UDP MTU, strict `HELLO` hash gate), [`PIL_TOLERANCES.md`](../../codes/v4/docs/PIL_TOLERANCES.md), [`HARDWARE_BOM.md`](../../codes/v4/docs/HARDWARE_BOM.md), [`RISK_REGISTER_V4.md`](../../codes/v4/docs/RISK_REGISTER_V4.md), [`SETUP_T1_STM32H563.md`](../../codes/v4/docs/SETUP_T1_STM32H563.md), [`SETUP_T2_RPI5.md`](../../codes/v4/docs/SETUP_T2_RPI5.md), [`THESIS_INTEGRATION_V4.md`](../../codes/v4/docs/THESIS_INTEGRATION_V4.md), and [`V4_PHASE_0_REPORT.md`](../../codes/v4/docs/V4_PHASE_0_REPORT.md). **STOPPED at `V4 HITL #0`** awaiting researcher rulings.
+
+---
+
 ## 2026-12-13 — `V3-P12.1 errata` (Part 0 Q1 Paper Polish, C4 MTQ Diagnosis, `52` Verified Refs & `PIL_TOLERANCES.md`; Proposes `v3-final.1`)
 
 - **Paper Draft & Mirrored Research Errata (`PAPER_DRAFT_V3.md`, `FINAL_RESEARCH_REPORT_V3.md`, `CLAIMS_TABLE.md`, `PAPER_OUTLINE_V3.md`, `THESIS_CHAPTER_MAP_V3.md`, `V3_PHASE_12_REPORT.md`):**
