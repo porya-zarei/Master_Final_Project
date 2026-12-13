@@ -1,0 +1,33 @@
+{
+  "cubeh5_release": "v1.7.0",
+  "packages": {
+    "cmsis_core": {
+      "url": "https://github.com/STMicroelectronics/cmsis_core.git",
+      "tag": "v5.9.0_20250520",
+      "commit_sha": "b7487de1303e2eb77c402432e368691e9dcfb5f0",
+      "verified_files": [
+        "Include/core_cm33.h",
+        "Include/cmsis_gcc.h"
+      ]
+    },
+    "cmsis-device-h5": {
+      "url": "https://github.com/STMicroelectronics/cmsis-device-h5.git",
+      "tag": "v1.7.0",
+      "commit_sha": "884b8dc78e41cbfca008363342b17f4a9e8641f7",
+      "verified_files": [
+        "Include/stm32h563xx.h",
+        "Source/Templates/gcc/startup_stm32h563xx.s",
+        "Source/Templates/system_stm32h5xx.c"
+      ]
+    },
+    "stm32h5xx-hal-driver": {
+      "url": "https://github.com/STMicroelectronics/stm32h5xx-hal-driver.git",
+      "tag": "v1.7.0",
+      "commit_sha": "4b27033297df34437bfef6b3451d9b102d4ed9e5",
+      "verified_files": [
+        "Inc/stm32h5xx_hal.h",
+        "Src/stm32h5xx_hal.c"
+      ]
+    }
+  }
+}

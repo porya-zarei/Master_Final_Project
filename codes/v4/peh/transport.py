@@ -195,9 +195,10 @@ class SerialCobsTransport(PILTransport):
         self.baudrate = int(baudrate)
         self.timeout_s = float(timeout_s)
         self._ser: object | None = None
+        self._rx_buf = bytearray()
 
     def connect(self) -> None:
-        import serial  # type: ignore[import-untyped]
+        import serial
 
         ser = serial.Serial(
             port=self.port_name,
@@ -207,7 +208,25 @@ class SerialCobsTransport(PILTransport):
         )
         ser.reset_input_buffer()
         ser.reset_output_buffer()
+        self._rx_buf.clear()
         self._ser = ser
+
+    def _read_one_frame(self, deadline: float) -> bytes:
+        assert self._ser is not None
+        ser = self._ser
+        while True:
+            nul_idx = self._rx_buf.find(b"\x00")
+            if nul_idx >= 0:
+                frame = bytes(self._rx_buf[: nul_idx + 1])
+                del self._rx_buf[: nul_idx + 1]
+                return frame
+            if time.perf_counter() >= deadline:
+                raise TransportTimeoutError(f"Serial timeout on {self.port_name}")
+            waiting = int(ser.in_waiting)  # type: ignore[attr-defined]
+            chunk: bytes = ser.read(max(1, waiting))  # type: ignore[attr-defined]
+            if not chunk:
+                raise TransportTimeoutError(f"Serial EOF/timeout on {self.port_name}")
+            self._rx_buf.extend(chunk)
 
     def exchange(
         self, msg_type: int, seq: int, payload: bytes, flags: int = 0
@@ -219,11 +238,7 @@ class SerialCobsTransport(PILTransport):
         ser.write(pkt)  # type: ignore[attr-defined]
         deadline = t0 + self.timeout_s
         while True:
-            if time.perf_counter() >= deadline:
-                raise TransportTimeoutError(f"Serial timeout on {self.port_name} seq={seq}")
-            raw_cobs: bytes = ser.read_until(b"\x00")  # type: ignore[attr-defined]
-            if not raw_cobs.endswith(b"\x00"):
-                raise TransportTimeoutError(f"Serial EOF/timeout waiting for seq={seq}")
+            raw_cobs = self._read_one_frame(deadline)
             try:
                 fr = unpack_cobs_frame(raw_cobs)
             except FrameDecodeError:
@@ -232,6 +247,7 @@ class SerialCobsTransport(PILTransport):
                 return fr, (time.perf_counter() - t0) * 1e6
 
     def close(self) -> None:
+        self._rx_buf.clear()
         if self._ser is not None:
             self._ser.close()  # type: ignore[attr-defined]
             self._ser = None

@@ -2,7 +2,10 @@
 #include "ccr_icd_v4.h"
 #include "ccr_cobs.h"
 #include "ccr_crc_v4.h"
+#include "ccr_controller.h"
+#include "ccr_controller_v4.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
@@ -74,6 +77,51 @@ int main(void) {
     size_t e2 = ccr_cobs_encode(in_buf, 2u, enc_buf, sizeof(enc_buf));
     if (ccr_cobs_decode(enc_buf, e2, dec_buf, 1u) != 0u) return 8;
 
-    printf("{\"icd_v4_c_tests\": \"PASS\", \"crc_ok\": true, \"sha256_ok\": true, \"cobs_fuzz\": 1000}\n");
+    /* 4. Multi-step parity between v3 ccr_step (double time) and v4 ccr_v4_step (pure float32) */
+    ccr_controller_t c3;
+    ccr_controller_v4_t c4;
+    ccr_init(&c3, 0u, 0u);
+    ccr_v4_init(&c4, 0u, 0u);
+    float q_init[4] = {0.98f, 0.12f, -0.08f, 0.13f};
+    float w_init[3] = {0.01f, -0.02f, 0.005f};
+    ccr_reset(&c3, q_init, w_init, 0.0);
+    ccr_v4_reset(&c4, q_init, w_init, 0.0f);
+    for (int k = 0; k < 40; ++k) {
+        ccr_meas_t m3;
+        ccr_meas_v4_t m4;
+        memset(&m3, 0, sizeof(m3));
+        m3.time_s = (double)k * 0.2;
+        m3.dt_s = 0.2f;
+        m3.valid_mask = 0x7Fu;
+        m3.gyro_rad_s[0] = 0.01f; m3.gyro_rad_s[1] = -0.015f; m3.gyro_rad_s[2] = 0.005f;
+        m3.st_q_ib[0] = 0.99f; m3.st_q_ib[1] = 0.1f; m3.st_q_ib[2] = -0.05f; m3.st_q_ib[3] = 0.08f;
+        m3.mag_body_t[0] = 2.0e-5f; m3.mag_body_t[1] = -1.0e-5f; m3.mag_body_t[2] = 3.0e-5f;
+        m3.rw_speed_rad_s[0] = (float)k * 1.2f;
+        m3.rw_speed_rad_s[1] = -(float)k * 0.8f;
+        m3.rw_speed_rad_s[2] = (float)k * 0.5f;
+        m3.ref_q_ir[0] = 1.0f;
+
+        memset(&m4, 0, sizeof(m4));
+        m4.time_s = (float)k * 0.2f;
+        m4.dt_s = m3.dt_s;
+        m4.valid_mask = m3.valid_mask;
+        memcpy(m4.gyro_rad_s, m3.gyro_rad_s, sizeof(m4.gyro_rad_s));
+        memcpy(m4.st_q_ib, m3.st_q_ib, sizeof(m4.st_q_ib));
+        memcpy(m4.mag_body_t, m3.mag_body_t, sizeof(m4.mag_body_t));
+        memcpy(m4.rw_speed_rad_s, m3.rw_speed_rad_s, sizeof(m4.rw_speed_rad_s));
+        memcpy(m4.ref_q_ir, m3.ref_q_ir, sizeof(m4.ref_q_ir));
+
+        ccr_cmd_t o3;
+        ccr_v4_step_out_t o4;
+        ccr_step(&c3, &m3, &o3);
+        ccr_v4_step(&c4, &m4, &o4);
+        for (int a = 0; a < 3; ++a) {
+            if (fabsf(o3.rw_torque_cmd_nm[a] - o4.cmd.rw_torque_cmd_nm[a]) > 1e-6f) return 9;
+            if (fabsf(o3.mtq_dipole_cmd_am2[a] - o4.cmd.mtq_dipole_cmd_am2[a]) > 1e-5f) return 10;
+        }
+        if (o3.mode != o4.cmd.mode) return 11;
+    }
+
+    printf("{\"icd_v4_c_tests\": \"PASS\", \"crc_ok\": true, \"sha256_ok\": true, \"cobs_fuzz\": 1000, \"ctrl_v4_parity_steps\": 40}\n");
     return 0;
 }

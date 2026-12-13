@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-13 — `V4-P2` (`E-45` VALID) Target 1 `NUCLEO-H563ZI` Bare-Metal Firmware, ELF Gates & `56,000`-Step Golden Replay
+
+- **Bare-Metal STM32H563 Firmware & Hard Gates (`codes/v4/targets/stm32h563/`, `codes/v4/icd/ccr_controller_v4.{h,c}`):** Pinned `STM32CubeH5 v1.7.0` (`fetch_cubeh5.py`), eliminated all `double` fields in `ccr_v4_step`, generated `ccr_weights_f32.h` (`SHA-256: 9488a112...`), configured `8 MHz` STLINK-V3EC MCO (`HSE_BYPASS`, `UM3115 SB49 ON`) -> `250 MHz PLL1` + `TIM2/TIM6/IWDG`, and implemented direct main-loop polling of `GPDMA1_Channel0` circular RX (`1,024 B`) plus chunked `SerialCobsTransport` RX ([`transport.py`](../../codes/v4/peh/transport.py)). Built `ccr_v4_t1.bin = 75,632 B == __flash_image_end__` (`bin_sha256: 4a2c4491...`) with **`0` soft-double (`__aeabi_d*`)**, **`0` heap** symbols, `TZEN = 0xC3`, and live `COM18` `HELLO`/heartbeat (`1,197.1 µs`).
+- **`E-45` Hardware Verification ([`V4_PHASE_2_REPORT.md`](../../codes/v4/docs/V4_PHASE_2_REPORT.md)):** `70/70` (`56,000` steps) open-loop golden episodes (`8760..8809` + `70200..70209` vs Host `C99 f32`) passed (`max |Δrw| = 4.673e-06 N·m`, `max |Δmtq| = 3.747e-04 A·m²`, `max |Δtau_rl| = 3.312e-08 N·m`, `0` mode mismatches, `0` outliers). Measured `DWT->CYCCNT` step timing (`P-H2`, measured target cycle maxima — not formal WCET): med `96,298` cyc (`385.192 µs`), p99 `96,678` cyc (`386.712 µs`), **max `96,959` cyc (`387.836 µs` = `0.1939%` of `200 ms`, `515.68×` margin)**; stack HWM (`P-H3`): **`2,840 / 16,384 B` (`17.33%`)**. Closed-loop `Mode L` smoke (`10` eps `70200..70204`): **`10/10` PASS** (`P-H1`, med `|ΔRMS| = 6.100e-06°`, max `1.576e-05°`, `100%` LoC agree). Advancing to `V4-P3` (`T2 Raspberry Pi 5` bring-up).
+
+---
+
 ## 2026-12-13 — `V4-P1` (`E-44` VALID) No-Hardware PEH Harness, `ICD_V4` Codecs, Fuzzing & SIL Regression
 
 - **C99 `ICD_V4` Core & Host SIL Server (`codes/v4/icd/`):** Built `ccr_icd_v4.h`, `ccr_cobs.{h,c}`, `ccr_crc_v4.{h,c}`, and `ccr_v4_sil_server.c` (`UDP+CRC32` & `TCP-COBS+CRC16`, runtime binary + `float32` weights SHA-256 `HELLO`, `N_miss=2` safe fallback, stale `seq` rejection) linking [`codes/v3/embedded/`](../../codes/v3/embedded/) read-only; clean under `-Wall -Wextra -Werror` and ASan/UBSan (`1,000` COBS fuzz tests).

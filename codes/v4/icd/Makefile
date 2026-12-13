@@ -14,11 +14,11 @@ all: ccr_v4_sil_server test_icd_v4
 ccr_v4_sil_server: $(CORE_SRCS) ccr_v4_sil_server.c ccr_icd_v4.h
 	$(CC) $(CFLAGS_OPT) $(CORE_SRCS) ccr_v4_sil_server.c -lm -o ccr_v4_sil_server
 
-test_icd_v4: ccr_cobs.c ccr_crc_v4.c test_icd_v4.c ccr_icd_v4.h
-	$(CC) $(CFLAGS_OPT) ccr_cobs.c ccr_crc_v4.c test_icd_v4.c -o test_icd_v4
+test_icd_v4: $(V3_EMB)/ccr_math.c $(V3_EMB)/ccr_controller.c ccr_controller_v4.c ccr_cobs.c ccr_crc_v4.c test_icd_v4.c ccr_icd_v4.h ccr_controller_v4.h
+	$(CC) $(CFLAGS_OPT) $(V3_EMB)/ccr_math.c $(V3_EMB)/ccr_controller.c ccr_controller_v4.c ccr_cobs.c ccr_crc_v4.c test_icd_v4.c -lm -o test_icd_v4
 
-test_icd_v4_san: ccr_cobs.c ccr_crc_v4.c test_icd_v4.c ccr_icd_v4.h
-	$(CC) $(CFLAGS_SAN) ccr_cobs.c ccr_crc_v4.c test_icd_v4.c -o test_icd_v4_san
+test_icd_v4_san: $(V3_EMB)/ccr_math.c $(V3_EMB)/ccr_controller.c ccr_controller_v4.c ccr_cobs.c ccr_crc_v4.c test_icd_v4.c ccr_icd_v4.h ccr_controller_v4.h
+	$(CC) $(CFLAGS_SAN) $(V3_EMB)/ccr_math.c $(V3_EMB)/ccr_controller.c ccr_controller_v4.c ccr_cobs.c ccr_crc_v4.c test_icd_v4.c -lm -o test_icd_v4_san
 
 test: all
 	./test_icd_v4

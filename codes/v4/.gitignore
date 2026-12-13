@@ -10,3 +10,6 @@ __pycache__/
 *.hex
 *.map
 .pytest_cache/
+targets/stm32h563/build/
+targets/stm32h563/third_party/cmsis*
+targets/stm32h563/third_party/stm32h5xx*

@@ -1,0 +1,33 @@
+{
+  "programmer_cli": "D:\\Apps\\STMicroelectronics\\STM32Cube\\STM32CubeProgrammer\\bin\\STM32_Programmer_CLI.exe",
+  "programmer_version": "STM32CubeProgrammer version: 2.23.0",
+  "tzen": {
+    "value": "0xC3",
+    "description": "Trust zone disabled"
+  },
+  "elf_sha256": "61667fa6760e214228ed84b6f9498173ebe618e9674f9d36779c8d6173db1107",
+  "bin_sha256": "4a2c44919e1ce0928507ed4e399a742d20159a722a6365b387cac599516981bc",
+  "bin_size_bytes": 75632,
+  "flash_verified": true,
+  "com_port": "COM18",
+  "baudrate": 921600,
+  "hello": {
+    "protocol_version": 4,
+    "target_id": 1,
+    "precision": 0,
+    "arm_mode": 0,
+    "clock_hz": 250000000,
+    "uptime_us": 822795,
+    "git_commit": "v4-p2  ",
+    "compiler_id": "arm-gcc-12.3.1-m33-f32",
+    "binary_sha256": "4a2c44919e1ce0928507ed4e399a742d20159a722a6365b387cac599516981bc",
+    "weights_sha256": "9488a11252532cfa2e84c282c48512f1ccfa0a3dc60c68ee253235e69c689651"
+  },
+  "heartbeat": {
+    "t1_host_tx_us": 352291905808,
+    "t2_tgt_rx_us": 825321,
+    "t3_tgt_tx_us": 825321,
+    "t4_host_rx_us": 352291907059,
+    "rtt_us": 1197.0999767072499
+  }
+}

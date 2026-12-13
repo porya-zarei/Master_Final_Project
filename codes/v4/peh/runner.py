@@ -39,6 +39,7 @@ from .icd_v4 import (
     MSG_SENSOR,
     RUN_MODE_L,
     RUN_MODE_RT,
+    TGT_T1_STM32H5,
     VALID_GYRO,
     VALID_MAG,
     VALID_REF,
@@ -401,7 +402,10 @@ def run_pil_episode(
             fr, rtt_us = transport.exchange(MSG_SENSOR, seq=seq_base + k, payload=pl, flags=base_flags)
             rtts_us.append(rtt_us)
             act, _tel = parse_actuator_and_telemetry(fr.payload)
-            target_step_us.append(float(act.step_cycles_or_ns) * 1e-3)
+            if hello.target_id == TGT_T1_STM32H5 and hello.clock_hz > 0:
+                target_step_us.append(float(act.step_cycles_or_ns) * (1e6 / float(hello.clock_hz)))
+            else:
+                target_step_us.append(float(act.step_cycles_or_ns) * 1e-3)
             if m3_step < 0 and act.sup_mode == 3:
                 m3_step = k
             new_rw = np.asarray(act.rw_torque_cmd, dtype=np.float64)

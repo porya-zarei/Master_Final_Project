@@ -1,0 +1,55 @@
+{
+  "experiment_id": "E-45",
+  "phase": "V4-P2",
+  "target": "T1_NUCLEO_H563ZI",
+  "wall_time_s": 1176.23,
+  "serial_reconnects": 0,
+  "flash_verify": {
+    "bin_sha256": "4a2c44919e1ce0928507ed4e399a742d20159a722a6365b387cac599516981bc",
+    "weights_sha256": "9488a11252532cfa2e84c282c48512f1ccfa0a3dc60c68ee253235e69c689651",
+    "clock_hz": 250000000,
+    "tzen": {
+      "value": "0xC3",
+      "description": "Trust zone disabled"
+    }
+  },
+  "openloop_golden": {
+    "episodes": 70,
+    "total_steps": 56000,
+    "max_drw_nm": 4.6727946028113365e-06,
+    "max_dmtq_am2": 0.0003746822476387024,
+    "max_drl_nm": 3.311652108095586e-08,
+    "max_dtau_body_nm": 5.7489016943541925e-06,
+    "max_drho": 7.897615432739258e-07,
+    "max_dalpha": 6.288290023803711e-06,
+    "max_dgamma": 2.980232238769531e-07,
+    "total_mode_mismatch_steps": 0,
+    "max_consec_mode_mismatch": 0,
+    "outlier_steps_count": 0,
+    "outliers": [],
+    "pass_all_episodes": true
+  },
+  "dwt_timing_and_stack": {
+    "clock_hz": 250000000,
+    "total_median_cycles": 96298.0,
+    "total_p99_cycles": 96678.0,
+    "total_max_cycles": 96959,
+    "total_median_us": 385.192,
+    "total_p99_us": 386.712,
+    "total_max_us": 387.836,
+    "pct_of_200ms_step": 0.1939,
+    "margin_factor_vs_200ms": 515.68,
+    "pass_p_h2_20pct": true,
+    "stack_reserved_bytes": 16384,
+    "stack_hwm_bytes": 2840,
+    "stack_hwm_pct": 17.33,
+    "pass_p_h3_50pct": true
+  },
+  "closedloop_smoke": {
+    "episodes": 10,
+    "median_delta_rms_deg": 6.10029474724591e-06,
+    "max_delta_rms_deg": 1.5755592067581703e-05,
+    "all_loc_agree": true,
+    "pass_p_h1": true
+  }
+}
