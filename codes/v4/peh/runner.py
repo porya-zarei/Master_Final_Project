@@ -37,6 +37,7 @@ from .icd_v4 import (
     FLAG_ZERO_RES,
     MSG_CFG_RESET,
     MSG_SENSOR,
+    PREC_FLOAT64,
     RUN_MODE_L,
     RUN_MODE_RT,
     TGT_T1_STM32H5,
@@ -48,6 +49,7 @@ from .icd_v4 import (
     VALID_RW2,
     VALID_ST,
     expected_f32_weights_sha256,
+    expected_f64_weights_sha256,
     pack_config_reset,
     pack_sensor_frame,
     parse_actuator_and_telemetry,
@@ -133,13 +135,14 @@ def run_inproc_float32_baseline(
     seed: int,
     npz_path: Path,
     zero_residual: bool,
+    precision: Literal["float32", "float64"] = "float32",
 ) -> tuple[float, float, bool]:
-    """Run identical scenario locally via pure-NumPy CCRController(float32)."""
+    """Run identical scenario locally via pure-NumPy CCRController(float32 or float64)."""
     sim = FastSimulatorBackend(sc_cfg)
     refgen = NadirReferenceGenerator()
     sen = SensorSuite(None, n_rw=sc_cfg.reaction_wheels.count)
     inj = FaultInjector(sc_cfg, spec.events)
-    ctrl = CCRController(npz_path, precision="float32", zero_residual=zero_residual)
+    ctrl = CCRController(npz_path, precision=precision, zero_residual=zero_residual)
 
     seeds = EpisodeSeedBundle.from_episode_seed(seed)
     init_rng = SeedManager(seeds.initial_state_seed).spawn_rng("init")
@@ -238,7 +241,11 @@ def run_pil_episode(
 ) -> PILEpisodeResult:
     """Execute one closed-loop PIL/SIL episode over ICD_V4 in Mode L or Mode RT."""
     del backend
-    exp_wgt_sha = expected_f32_weights_sha256(npz_path)
+    exp_wgt_sha = (
+        expected_f64_weights_sha256(npz_path)
+        if expected_precision == PREC_FLOAT64
+        else expected_f32_weights_sha256(npz_path)
+    )
     hello = transport.send_hello(seq=1)
     verify_hello(
         hello,

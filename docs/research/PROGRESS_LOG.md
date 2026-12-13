@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-13 — `V4-P3` (`E-46` VALID) Target 2 `Raspberry Pi 5` Dual-Kernel (`Stock` + `PREEMPT_RT`) & Dual-Precision (`f32`/`f64`) Verification
+
+- **`float64` Controller Port & Native `T2` Server (`codes/v4/icd/ccr_controller_v4_f64.{h,c}`, `codes/v4/targets/rpi5/`):** Added `--precision {f32,f64}` export (`ccr_weights_f64.h`, `SHA-256: 06dbd56f...`) and `expected_f64_weights_sha256` (`icd_v4.py`, `runner.py`); built `ccr_t2_f32`, `ccr_t2_f64`, and `test_t2_f64_parity` on RPi 5 (`gcc 12.2.0 -O2 -mcpu=cortex-a76`, `SCHED_FIFO=80`, `CPU 3` pinned, `mlockall`, `64 KB` prefaulted stack) over direct Gigabit `eth0` (`169.254.63.100/16`). Installed official `linux-image-6.12.87+rpt-rpi-v8-rt` + `rt-tests` + `stress-ng` and booted `PREEMPT_RT` with `isolcpus=3 nohz_full=3 rcu_nocbs=3 irqaffinity=0-2` (`config SHA-256: dbac7d00...`).
+- **`E-46` Dual-Kernel Results ([`V4_PHASE_3_REPORT.md`](../../codes/v4/docs/V4_PHASE_3_REPORT.md)):** `cyclictest` (`100k × 1 ms` CPU 3): `Max 7 µs` (`stock`) / `Max 6 µs` (`PREEMPT_RT`, `Avg 1 µs`). On both kernels (`throttled=0x0`, `49.9–53.4°C`, **`0/0` post-init page faults [`P-H3`]**): **`70/70` (`56,000` steps) open-loop `f32` PASS** (`max |Δrw| = 4.873e-06 N·m`, `0` mode mismatches, `T2` vs `T1` bound `9.332e-06 N·m`), soft real-time `CLOCK_MONOTONIC` max step `22.648 µs` (`stock`) / **`23.037 µs`** (`rt`, `0.0115%` of `200 ms`, `8,681.7×` margin, not formal WCET [`P-H2`]), **`10/10` closed-loop `f32` PASS** (`med 1.079e-05°`), **`10/10` `f64` UDP PASS** (`med 8.858e-08°`), and **`5/5` (`4,000` steps) pure-`f64` on-target parity PASS (`P-H6`)** (`max |Δrw| = 6.835e-13 N·m`, `max |Δmtq| = 2.220e-16 A·m²`). Advancing to `V4-P4` (loaded timing/memory characterization & `HITL #1`).
+
+---
+
 ## 2026-12-13 — `V4-P2` (`E-45` VALID) Target 1 `NUCLEO-H563ZI` Bare-Metal Firmware, ELF Gates & `56,000`-Step Golden Replay
 
 - **Bare-Metal STM32H563 Firmware & Hard Gates (`codes/v4/targets/stm32h563/`, `codes/v4/icd/ccr_controller_v4.{h,c}`):** Pinned `STM32CubeH5 v1.7.0` (`fetch_cubeh5.py`), eliminated all `double` fields in `ccr_v4_step`, generated `ccr_weights_f32.h` (`SHA-256: 9488a112...`), configured `8 MHz` STLINK-V3EC MCO (`HSE_BYPASS`, `UM3115 SB49 ON`) -> `250 MHz PLL1` + `TIM2/TIM6/IWDG`, and implemented direct main-loop polling of `GPDMA1_Channel0` circular RX (`1,024 B`) plus chunked `SerialCobsTransport` RX ([`transport.py`](../../codes/v4/peh/transport.py)). Built `ccr_v4_t1.bin = 75,632 B == __flash_image_end__` (`bin_sha256: 4a2c4491...`) with **`0` soft-double (`__aeabi_d*`)**, **`0` heap** symbols, `TZEN = 0xC3`, and live `COM18` `HELLO`/heartbeat (`1,197.1 µs`).

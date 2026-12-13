@@ -255,6 +255,16 @@ def expected_f32_weights_sha256(npz_path: Path) -> str:
     return h.hexdigest()
 
 
+def expected_f64_weights_sha256(npz_path: Path) -> str:
+    """Hash float64 actor tensors in C layout order (w1, b1, w2, b2, w_mean, b_mean)."""
+    with np.load(npz_path, allow_pickle=False) as d:
+        h = hashlib.sha256()
+        for key in ("w1", "b1", "w2", "b2", "w_mean", "b_mean"):
+            arr = np.ascontiguousarray(d[key], dtype="<f8")
+            h.update(arr.tobytes())
+    return h.hexdigest()
+
+
 def parse_hello_rsp(payload: bytes) -> HelloResponse:
     if len(payload) != HELLO_RSP_STRUCT.size:
         raise FrameDecodeError(f"Bad HELLO_RSP size {len(payload)}")

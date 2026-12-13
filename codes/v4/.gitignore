@@ -13,3 +13,6 @@ __pycache__/
 targets/stm32h563/build/
 targets/stm32h563/third_party/cmsis*
 targets/stm32h563/third_party/stm32h5xx*
+targets/rpi5/ccr_t2_f32
+targets/rpi5/ccr_t2_f64
+targets/rpi5/test_t2_f64_parity

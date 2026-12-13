@@ -1,0 +1,54 @@
+{
+  "kernel_tag": "stock",
+  "t2_ip_eth0": "169.254.63.100",
+  "ssh_host_wlan0": "192.168.9.208",
+  "build_stdout": "make: Entering directory '/home/spaceomid/ccr_v4_t2/codes/v4/targets/rpi5'\nrm -f ccr_t2_f32 ccr_t2_f64 test_t2_f64_parity\ncc -std=c99 -D_GNU_SOURCE -O2 -mcpu=cortex-a76 -Wall -Wextra -Werror -I. -I../../icd -I../../../v3/embedded -I../stm32h563/Core/Inc -DCCR_T2_F64=0 -DCCR_USE_V4_WEIGHTS_HEADER -DCCR_V4_PROF_NOW=t2_mono_ns \\\n      ccr_t2_server.c ../../icd/ccr_controller_v4.c ../../../v3/embedded/ccr_math.c ../../icd/ccr_crc_v4.c \\\n      -lm -o ccr_t2_f32\ncc -std=c99 -D_GNU_SOURCE -O2 -mcpu=cortex-a76 -Wall -Wextra -Werror -I. -I../../icd -I../../../v3/embedded -I../stm32h563/Core/Inc -DCCR_T2_F64=1 -DCCR_V4_PROF_NOW=t2_mono_ns \\\n      ccr_t2_server.c ../../icd/ccr_controller_v4_f64.c ../../icd/ccr_crc_v4.c \\\n      -lm -o ccr_t2_f64\ncc -std=c99 -D_GNU_SOURCE -O2 -mcpu=cortex-a76 -Wall -Wextra -Werror -I. -I../../icd -I../../../v3/embedded -I../stm32h563/Core/Inc test_t2_f64_parity.c ../../icd/ccr_controller_v4_f64.c -lm -o test_t2_f64_parity\nmake: Leaving directory '/home/spaceomid/ccr_v4_t2/codes/v4/targets/rpi5'",
+  "env_lines": [
+    "UNAME=Linux spaceomid 6.12.75+rpt-rpi-2712 #1 SMP PREEMPT Debian 1:6.12.75-1+rpt1~bookworm (2026-03-11) aarch64 GNU/Linux",
+    "ISOLATED=",
+    "GOV=performance",
+    "THROTTLED=throttled=0x0",
+    "TEMP=temp=51.6'C",
+    "CLOCK=frequency(0)=2400027136",
+    "GCC=gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "ETH=eth0 UP 192.168.137.100/24 169.254.63.100/16",
+    "54ff493f12fbd692be067d2cff38aa10d58539df7996b275f409ed185b0558e4  /home/spaceomid/ccr_v4_t2/codes/v4/targets/rpi5/ccr_t2_f32",
+    "754c395e5b4e1c4109f372f45ee80f81a3e79fedfb548e8180ced33ea96b4812  /home/spaceomid/ccr_v4_t2/codes/v4/targets/rpi5/ccr_t2_f64",
+    "9727bc8300a470204ccb3cc879bb9932b9e32c43a78e978148f9fba4c14a8c4c  /home/spaceomid/ccr_v4_t2/codes/v4/targets/rpi5/test_t2_f64_parity"
+  ],
+  "kernel_config_sha256": "2620d37298006bbba534e68dff54e47bb3ff705fd756ca3d08ea53137a7633ba  /boot/config-6.12.75+rpt-rpi-2712",
+  "binary_sha256": {
+    "ccr_t2_f32": "54ff493f12fbd692be067d2cff38aa10d58539df7996b275f409ed185b0558e4",
+    "ccr_t2_f64": "754c395e5b4e1c4109f372f45ee80f81a3e79fedfb548e8180ced33ea96b4812",
+    "test_t2_f64_parity": "9727bc8300a470204ccb3cc879bb9932b9e32c43a78e978148f9fba4c14a8c4c"
+  },
+  "udp_hello_and_heartbeat": {
+    "f32": {
+      "target_id": 2,
+      "precision": 0,
+      "clock_hz": 1000000000,
+      "rt_flags_mask": 7,
+      "binary_sha256": "54ff493f12fbd692be067d2cff38aa10d58539df7996b275f409ed185b0558e4",
+      "weights_sha256": "9488a11252532cfa2e84c282c48512f1ccfa0a3dc60c68ee253235e69c689651",
+      "compiler_id": "gcc-12.2-a76-f32",
+      "hb_mean_rtt_us": 730.0,
+      "hb_max_rtt_us": 1483.5
+    },
+    "f64": {
+      "target_id": 2,
+      "precision": 1,
+      "clock_hz": 1000000000,
+      "rt_flags_mask": 7,
+      "binary_sha256": "754c395e5b4e1c4109f372f45ee80f81a3e79fedfb548e8180ced33ea96b4812",
+      "weights_sha256": "06dbd56fc29690e4b42c0f52fa5601171839e55f320b5e9a3c8ed26d010bb907",
+      "compiler_id": "gcc-12.2-a76-f64",
+      "hb_mean_rtt_us": 780.17,
+      "hb_max_rtt_us": 1300.4
+    }
+  },
+  "server_startup_logs": [
+    "[T2 READY] prec=f32 port=55400 cpu=3 prio=80 rt_mask=0x7 temp=50.7C",
+    "[T2 READY] prec=f64 port=55401 cpu=3 prio=80 rt_mask=0x7 temp=50.7C"
+  ],
+  "makefile_sha256": "77539ae711650c1d023befe2a3589aeca58bc22aadddd8374b708c2e838941ca"
+}
