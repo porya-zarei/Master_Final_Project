@@ -19,6 +19,14 @@ Open-loop replay feeds Python's plant-executed command after computing each step
 | Compiler warnings (`-Wall -Wextra -Werror`) & sanitizer errors | `0` | `0` warnings | `0` ASan/UBSan errors | **PASS** |
 | Closed-loop C99 UDP parity (Part C6, `4` rollouts) | `<= 0.002°`, `0` LoC flips | `1.610e-05°`, `100%` agree | `—` | **PASS** |
 
+### Root-Cause Diagnosis of `max |Δmtq_cmd| = 1.126e-02 A·m²` (`ep = 47`, `seed = 8807`, `k = 456`)
+
+Diagnostic instrumentation across all `40,000` golden-vector steps (`/tmp/diag_mtq.c` linking `ccr_math.o + ccr_controller.o` with open-loop command sync) isolated every `|Δmtq_cmd| > 1e-4 A·m²` event (`21` step-axis hits total) to floating-point order-of-operations rounding amplified by geomagnetic `1 / ||B||²` scaling in the non-underactuated MTQ overflow allocator (`tau_def = tau_req - tau_rw` divided by `||B||²`):
+
+- **Exact Peak Event:** `ep = 47` (`val` `seed = 8807`), control step `k = 456` (`t = 91.200 s`), `axis = 1` (`c_mtq[1] = 1.28952026 A·m²` vs `ref_mtq[1] = 1.30078125 A·m²`, difference `-1.12609863e-02 A·m²` = `0.563%` of the `±2.0 A·m²` full-scale saturation limit).
+- **Physical & Numerical Mechanism:** Reaction-wheel axis `0` is saturated at `-0.15000001 N·m` (`rw_torque_cmd_nm[0]`), forcing the entire axis-`0` torque difference (`d_tau_req[0] = +2.738e-07 N·m`, arising from `float32` C vs NumPy/libm order-of-operations rounding at `Δrho = -1.238e-04`, `|d_tau_rw| = 0` on clamped axis `0` and `<= 3.49e-07 N·m` on axes `1–2`) directly into `tau_def[0] = tau_req[0] - tau_rw[0]`. At `t = 91.200 s`, the geomagnetic field is weak: `B = (5.3826e-06, -1.0321e-05, -1.5992e-05) T`, `||B|| = 1.9780e-05 T`, `||B||² = 3.9124e-10 T²`. Crossing `B × tau_def / ||B||²` scales that `2.738e-07 N·m` torque delta by `B_z / ||B||² = -4.0875 × 10⁴ A·m²/(N·m)`, producing `-1.119 × 10⁻² A·m²` (total observed `-1.126e-02 A·m²`).
+- **Benign Closed-Loop Consequence:** Because `|Δtau_mtq| = |Δm × B| <= 2.2 × 10⁻⁷ N·m` in physical body torque—nearly four orders of magnitude below reaction-wheel authority—closed-loop C99 UDP parity across full `800`-step rollouts remains **`max |ΔRMS| = 1.610e-05°`** (`100%` LoC agreement, `4/4` episodes; see `PIL_TOLERANCES.md`).
+
 ## Static Memory Footprint & Per-Step Operation Count
 
 - **Static object size (`ccr_math.o + ccr_controller.o`):** `.text = 54,796 B` (`4,888 + 49,908`), `.data = 0 B`, `.bss = 0 B`, zero heap (`malloc`), zero recursion.

@@ -144,7 +144,9 @@ def check_forbidden_phrases() -> tuple[bool, dict[str, Any]]:
         DOCS / "thesis" / "THESIS_CHAPTER_MAP_V3.md",
         DOCS / "pil" / "COMPUTE_INVENTORY.md",
         DOCS / "pil" / "ICD_V3.md",
+        DOCS / "pil" / "PIL_TOLERANCES.md",
         DOCS / "pil" / "V4_PIL_HIL_MISSION_DRAFT.md",
+        PAPER / "SUPPLEMENTARY_TRACEABILITY_V3.md",
         V3_ROOT / "REPRODUCE.md",
         V3_ROOT / "AI_ASSISTANCE_DISCLOSURE.md",
         REPO_ROOT / "docs" / "research" / "CLAIMS_TABLE.md",
@@ -277,6 +279,30 @@ def check_registry_linked_numbers() -> tuple[bool, dict[str, Any]]:
     }
 
 
+def check_paper_journal_hygiene() -> tuple[bool, dict[str, Any]]:
+    draft = (PAPER / "PAPER_DRAFT_V3.md").read_text(encoding="utf-8")
+    abs_m = re.search(r"## Abstract\n+(.*?)\n+\*\*Keywords:", draft, re.S)
+    abs_words = len(abs_m.group(1).split()) if abs_m else -1
+    backtick_count = draft.count(chr(96))
+    id_rx = re.compile(
+        r"\b(?:AMEND-\d+|D-\d+|E-\d+|C-\d+|Q-\d+|V3-P\d+|A\d+_[A-Za-z0-9_]+|W14|hp4|hp5|fast_rk4)\b"
+    )
+    leaked_ids = sorted(set(id_rx.findall(draft)))
+    failures: list[str] = []
+    if not (0 < abs_words <= 250):
+        failures.append(f"PAPER_DRAFT_V3 Abstract word count {abs_words} outside (0, 250]")
+    if backtick_count > 0:
+        failures.append(f"PAPER_DRAFT_V3 contains {backtick_count} inline backticks")
+    if leaked_ids:
+        failures.append(f"PAPER_DRAFT_V3 leaks internal IDs: {leaked_ids}")
+    return len(failures) == 0, {
+        "abstract_words": abs_words,
+        "backtick_count": backtick_count,
+        "leaked_ids": leaked_ids,
+        "failures": failures,
+    }
+
+
 def check_isolation() -> tuple[bool, str]:
     proc = subprocess.run(
         [
@@ -304,9 +330,10 @@ def main() -> int:
     cit_ok, cit_res = check_citations()
     forb_ok, forb_res = check_forbidden_phrases()
     num_ok, num_res = check_registry_linked_numbers()
+    hyg_ok, hyg_res = check_paper_journal_hygiene()
     iso_ok, iso_out = check_isolation()
 
-    all_ok = all([sealed_ok, fig_ok, cit_ok, forb_ok, num_ok, iso_ok])
+    all_ok = all([sealed_ok, fig_ok, cit_ok, forb_ok, num_ok, hyg_ok, iso_ok])
 
     num_passed = num_res["total_checks"] - len(num_res["failed"])
     lines = [
@@ -326,6 +353,10 @@ def main() -> int:
         f"(`cited={cit_res['cited_count']}/{cit_res['bib_count']}`, "
         f"`verified_Y={cit_res['verified_table_y']}`, "
         f"`TODO-VERIFY={cit_res['todo_verify_in_draft']}`)",
+        f"- **Journal Manuscript Hygiene (`PAPER_DRAFT_V3.md`):** "
+        f"{'PASS' if hyg_ok else 'FAIL'} "
+        f"(`abstract_words={hyg_res['abstract_words']}`, `backticks={hyg_res['backtick_count']}`, "
+        f"`leaked_ids={len(hyg_res['leaked_ids'])}`)",
         f"- **Forbidden-phrase lint (`{forb_res['files_scanned']}` docs):** "
         f"{'PASS' if forb_ok else 'FAIL'} "
         f"(`affirmative_violations={len(forb_res['violations'])}`, "
@@ -343,6 +374,7 @@ def main() -> int:
             + fig_res["mismatches"]
             + cit_res["missing_from_bib"]
             + cit_res["unverified_in_draft"]
+            + hyg_res["failures"]
             + num_res["failed"]
         )
         for x in unresolved:
@@ -373,6 +405,7 @@ def main() -> int:
                 "cit_ok": cit_ok,
                 "forb_ok": forb_ok,
                 "num_ok": num_ok,
+                "hyg_ok": hyg_ok,
                 "iso_ok": iso_ok,
             }
         )

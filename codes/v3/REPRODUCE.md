@@ -81,8 +81,9 @@ python codes/v3/scripts/reproduce_analysis.py --resimulate-dev
 Full PyTorch actor-critic training checkpoints (`policy_checkpoint.pt`, `77.09 MB` across `80` runs = `10` trained arm configurations × `8` seeds `90001..90008`) are kept outside the Git repository to maintain a lightweight codebase, while every inference actor matrix (`policy_weights.npz`) is tracked inside `codes/v3/experiments/E040_p8_kulhavy_retrain_and_fresh_val/checkpoints/`:
 
 - **Primary external `.pt` root:** `C:\Users\ASUS\.gemini\antigravity-cli\brain\ec1020f2-2d97-4876-8a3e-759715606be8\scratch\v3_p8_pt_checkpoints\E040\<arm_dir>\seed_<seed>\policy_checkpoint.pt` (note: `A6_rl_oracle_gate` reuses bit-identical pre-fix `E-38` `.pt` weights under `D-29 Go-B`).
-- **Second-location local backup:** `E:\Education\Master\Final_Project_Backups\v3_e40_pt_checkpoints_backup\E040` with verified manifest `E:\Education\Master\Final_Project_Backups\v3_e40_pt_checkpoints_backup\backup_sha256_manifest.json`.
-- **Git bundle backup:** `E:\Education\Master\Final_Project_Backups\Master_Final_Project_pre_freeze_v3.bundle`.
+- **Off-site backups:** `C:\Users\ASUS\OneDrive\Master_Final_Project_v3_final_backup` (`84/84` SHA-256 verified files: `80` `.pt` checkpoints, `deploy` artifacts, and post-release git bundle) and GitHub `origin` (`git@github.com:porya-zarei/Master_Final_Project.git`; repository privacy to be confirmed via GitHub web settings since `gh` CLI is unavailable offline).
+- **Same-machine different-volume backups:** `D:\Master_Final_Project_v3_final_backup` (`84/84` SHA-256 verified) and `E:\Education\Master\Final_Project_Backups\v3_e40_pt_checkpoints_backup\E040` + `Master_Final_Project_pre_freeze_v3.bundle` (same physical host; not cold-storage isolated).
+- **External cold-storage TODO:** Researcher action item to mirror `v3_final_backup` onto a physically disconnected external USB/NVMe drive.
 
 | Arm | Seed | External `.pt` SHA-256 | In-Repo `policy_weights.npz` SHA-256 |
 |---|---|---|---|
