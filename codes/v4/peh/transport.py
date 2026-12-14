@@ -245,6 +245,16 @@ class SerialCobsTransport(PILTransport):
             if fr.seq == seq:
                 return fr, (time.perf_counter() - t0) * 1e6
 
+    def send_corrupted(self, msg_type: int, seq: int, payload: bytes, flags: int = 0) -> None:
+        assert self._ser is not None
+        pkt = bytearray(pack_cobs_frame(msg_type, seq, payload, flags=flags))
+        if len(pkt) > 3:
+            mid = len(pkt) // 2
+            pkt[mid] ^= 0x55
+            if pkt[mid] == 0:
+                pkt[mid] = 0x01
+        self._ser.write(bytes(pkt))  # type: ignore[attr-defined]
+
     def close(self) -> None:
         self._rx_buf.clear()
         if self._ser is not None:

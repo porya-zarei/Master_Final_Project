@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-14 — `V4-P6` (`E-49` VALID) Confirmatory `PIL-3` `Mode RT` (`5 Hz`), Fault Injection & `H8` Delay Sweep
+
+- **Transport Fault Hook & Confirmatory Suite ([`transport.py`](../../codes/v4/peh/transport.py), [`run_e49_pil3_mode_rt_faults.py`](../../codes/v4/scripts/run_e49_pil3_mode_rt_faults.py)):** Added `SerialCobsTransport.send_corrupted()` (XORing a COBS payload byte before `0x00` framing) so `T1` exercises live hardware CRC rejection, and executed `100` live hardware episodes (`wall_time_s = 4,053.03 s`, disjoint seeds `73000..73016`) across `T1 NUCLEO-H563ZI` (`COM18`) and `T2-RT Raspberry Pi 5` (`ccr_t2_f32 :55400` under `taskset 0-2 stress-ng --cpu 3 --vm 2 --vm-bytes 512M --io 2 --sock 2`), with `33/33` `P4_SEALED_MANIFEST.json` digests verified intact.
+- **`P-H4`, `P-H5` & `H8` Results ([`V4_PHASE_6_REPORT.md`](../../codes/v4/docs/V4_PHASE_6_REPORT.md)):** `P-H4` **SUPPORTED** (`T1`: `ΔLoC = 0`, `UB95 = 25.887%`, `GMR_reg(RT/L) = 1.000004`, `max RTT = 7.651 ms`, `max DWT = 387.124 µs`, `0` IWDG resets; loaded `T2-RT`: `ΔLoC = 0`, `GMR_reg(RT/L) = 0.999993`, `max RTT = 35.174 ms`, `max step = 124.759 µs`, `0/0` post-init page faults, `throttled=0x0` at `62.0°C`). `P-H5` **SUPPORTED** (`20/20` finite recovery `UB95 = 13.911%`, `16/16` `160 s` inside `SuccessCriteria` including genuine mid-run `T1` SWD & `T2-RT` `SIGKILL` resets, plus `4/4` `40 s` `forced_overrun_rt` watchdog trips). `H8` **CONFIRMED** (`0/32` LoC across `0–200 ms`, shared `400 ms` backbone degradation `A10 1.39864°` / `A7Z 1.55469°` identically on `T1` & `T2-RT`). Advancing to `V4-P7`.
+
+---
+
 ## 2026-12-14 — `V4-P5` (`E-48` VALID) Confirmatory `PIL-2` `Mode L` Parity (`590` Live Episodes, `FastRK4` + `Basilisk 2.12.2`)
 
 - **PEH Upgrades & Confirmatory Suite ([`runner.py`](../../codes/v4/peh/runner.py), [`transport.py`](../../codes/v4/peh/transport.py), [`run_e48_pil2_mode_l.py`](../../codes/v4/scripts/run_e48_pil2_mode_l.py)):** Added native `backend="basilisk"` support in `peh/runner.py` and Python `3.11`/`3.14` stdlib `typing.Self` compatibility in `peh/transport.py` (without modifying any `P4_SEALED_MANIFEST.json` file; `33/33` hashes verified intact), plus `_SerialTcpBridge` driving live `T1` (`COM18`) from `.venv_bsk`. Executed `500` `FastRK4` Mode L episodes (`71000..71049` across `Python f64`, `Host C99 f32`, `T1 f32`, `T2-RT f32`, `T2-RT f64`), `80` `Basilisk 2.12.2` Mode L episodes (`71100..71109`), and `10` pure-`f64` on-target scenarios (`71000..71009`, `8,000` steps).
