@@ -4,6 +4,15 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-13 — `V4-P4` (`E-47` VALID) Timing/Memory Characterization & **`v4-pil-freeze`**
+
+- **`E-47` Dual-Target Worst-Case & Loaded Stress Characterization ([`run_e47_timing_memory_freeze.py`](../../codes/v4/scripts/run_e47_timing_memory_freeze.py), [`V4_PHASE_4_REPORT.md`](../../codes/v4/docs/V4_PHASE_4_REPORT.md)):** Executed `18` `160 s` (`800`-step) closed-loop scenarios (`70220..70237`, `14,400` steps per target build, `M0..M4` + `10` `NaN` injections on `70234` + `A7Z` pairs `70235..70237`) on `T1` and loaded `T2-RT`:
+  - **`T1 NUCLEO-H563ZI` (`DWT->CYCCNT`, measured target cycle maxima — not formal WCET):** `A10` med `96,365` cyc (`385.46 µs`), max **`96,884` cyc (`387.54 µs` = `0.1938%` of `200 ms`, `516.08×` margin)**; `A7Z` med `38,816.5` cyc (`155.27 µs`), max `39,165` cyc (`+57,548.5` cyc RL overhead); stack HWM **`2,840 / 16,384 B` (`17.33%`)**; `0` IWDG resets, `0` heap, `0` soft-double (`P-H2`/`P-H3` PASS).
+  - **`T2-RT Raspberry Pi 5` (`6.12.87+rpt-rpi-v8-rt`, `isolcpus=3`, under `taskset 0-2 stress-ng` CPU/VM/IO/sock):** `1,000,000 × 200 µs` `cyclictest` **`Min 1 / p50 1 / p95 7 / p99 11 / p99.9 16 / Avg 2 / Max 83 µs`** (`0` overflows `> 500 µs`, `0` misses `> 40 ms`); loaded `ccr_t2_f32` (`CLOCK_MONOTONIC` soft-RT) max **`94.222 µs`** (`2,122.6×`, `rx→tx` max `263 µs`); loaded `ccr_t2_f64` max **`105.871 µs`** (`1,889.1×`, `rx→tx` max `305 µs`); **`0/0` post-init page faults**; `throttled=0x0` throughout (`<= 64.4°C`); `100%` finite NaN-guard outputs and `100%` exact `M3`/`LoC` concordance across all `3` target builds (`P-H2`/`P-H3` PASS).
+- **Protocol Sealed (`v4-pil-freeze`):** Froze [`RESEARCH_PROTOCOL_V4.md`](../../codes/v4/RESEARCH_PROTOCOL_V4.md), [`ICD_V4.md`](../../codes/v4/docs/ICD_V4.md), and [`PIL_TOLERANCES.md`](../../codes/v4/docs/PIL_TOLERANCES.md) with zero margin relaxations (`V4-FREEZE`), sealed `33` artifacts into [`P4_SEALED_MANIFEST.json`](../../codes/v4/P4_SEALED_MANIFEST.json) (`SHA-256: 23c47b00...`), and recorded [`D-38`](DECISIONS.md). Advancing autonomously to `V4-P5` (`71000..72999`).
+
+---
+
 ## 2026-12-13 — `V4-P3` (`E-46` VALID) Target 2 `Raspberry Pi 5` Dual-Kernel (`Stock` + `PREEMPT_RT`) & Dual-Precision (`f32`/`f64`) Verification
 
 - **`float64` Controller Port & Native `T2` Server (`codes/v4/icd/ccr_controller_v4_f64.{h,c}`, `codes/v4/targets/rpi5/`):** Added `--precision {f32,f64}` export (`ccr_weights_f64.h`, `SHA-256: 06dbd56f...`) and `expected_f64_weights_sha256` (`icd_v4.py`, `runner.py`); built `ccr_t2_f32`, `ccr_t2_f64`, and `test_t2_f64_parity` on RPi 5 (`gcc 12.2.0 -O2 -mcpu=cortex-a76`, `SCHED_FIFO=80`, `CPU 3` pinned, `mlockall`, `64 KB` prefaulted stack) over direct Gigabit `eth0` (`169.254.63.100/16`). Installed official `linux-image-6.12.87+rpt-rpi-v8-rt` + `rt-tests` + `stress-ng` and booted `PREEMPT_RT` with `isolcpus=3 nohz_full=3 rcu_nocbs=3 irqaffinity=0-2` (`config SHA-256: dbac7d00...`).

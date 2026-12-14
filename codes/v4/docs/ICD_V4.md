@@ -1,6 +1,6 @@
-# Interface Control Document — `ICD_V4` (Dual-Target PIL Transport & Framing)
+# Interface Control Document — `ICD_V4` (Dual-Target PIL Transport & Framing, `FROZEN at v4-pil-freeze`)
 
-**Scope & Provenance:** Extends `codes/v3/docs/pil/ICD_V3.md` for V4 processor-in-the-loop verification across **T1 (`NUCLEO-H563ZI` over ST-LINK USB VCP)** and **T2 (`Raspberry Pi 5` over Ethernet UDP)**. Frozen at `v4-pil-freeze`.
+**Status:** `FROZEN at v4-pil-freeze` (`2026-12-13`). Extends `codes/v3/docs/pil/ICD_V3.md` for V4 processor-in-the-loop verification across **T1 (`NUCLEO-H563ZI` over ST-LINK USB VCP)** and **T2 (`Raspberry Pi 5` over Ethernet UDP)**.
 
 ---
 

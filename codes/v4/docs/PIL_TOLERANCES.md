@@ -1,6 +1,6 @@
-# PIL Numerical & Discontinuity-Crossing Tolerances (`PIL_TOLERANCES.md` — `V4 DRAFT`)
+# PIL Numerical & Discontinuity-Crossing Tolerances (`PIL_TOLERANCES.md` — `FROZEN at v4-pil-freeze`)
 
-Canonical dual-target acceptance thresholds mirrored from validated [`codes/v3/docs/pil/PIL_TOLERANCES.md`](../../v3/docs/pil/PIL_TOLERANCES.md) and extended to `T1` (`NUCLEO-H563ZI` `float32`), `T2` (`Raspberry Pi 5` `float32` + `float64`), and cross-target `P-H1 / P-H6`. **Frozen at `v4-pil-freeze`.**
+**Status:** `FROZEN at v4-pil-freeze` (`2026-12-13`). Canonical dual-target acceptance thresholds mirrored from validated [`codes/v3/docs/pil/PIL_TOLERANCES.md`](../../v3/docs/pil/PIL_TOLERANCES.md) and extended to `T1` (`NUCLEO-H563ZI` `float32`), `T2` (`Raspberry Pi 5` `float32` + `float64`), and cross-target `P-H1 / P-H6`.
 
 | Test Scope | Signal / Metric | Absolute Tolerance | Relative Tolerance | Reference Value / Basis (`E-43`) |
 |---|---|---:|---:|---|

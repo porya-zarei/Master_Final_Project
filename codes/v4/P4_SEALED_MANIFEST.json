@@ -1,0 +1,166 @@
+{
+  "seal_tag": "v4-pil-freeze",
+  "created_date": "2026-12-13",
+  "experiment_basis": [
+    "E-44",
+    "E-45",
+    "E-46",
+    "E-47"
+  ],
+  "weights_sha256": {
+    "a10_seed90001_actor_npz": "3f532c3db50615cb321c66cf0f763801fe300bf9ee5285f68835479d9a8f0aa3",
+    "a10_seed90001_actor_onnx": "0f54c62cae4ac7991cb341c9b861d75dbec7746c6032ef6f6e2c574cd13d2cac",
+    "f32_header_digest": "9488a11252532cfa2e84c282c48512f1ccfa0a3dc60c68ee253235e69c689651",
+    "f64_header_digest": "06dbd56fc29690e4b42c0f52fa5601171839e55f320b5e9a3c8ed26d010bb907"
+  },
+  "target_binaries": {
+    "T1_ccr_v4_t1_bin": "4a2c44919e1ce0928507ed4e399a742d20159a722a6365b387cac599516981bc",
+    "T2_ccr_t2_f32": "54ff493f12fbd692be067d2cff38aa10d58539df7996b275f409ed185b0558e4",
+    "T2_ccr_t2_f64": "754c395e5b4e1c4109f372f45ee80f81a3e79fedfb548e8180ced33ea96b4812",
+    "T2_test_t2_f64_parity": "9727bc8300a470204ccb3cc879bb9932b9e32c43a78e978148f9fba4c14a8c4c",
+    "T2_rt_kernel_config_sha256": "dbac7d0089985c0bca36ab183135d7a188a186dd9ba96242472bcb8e4e9f7488",
+    "T2_rt_uname": "6.12.87+rpt-rpi-v8-rt"
+  },
+  "seed_partitions_frozen": {
+    "v4_p1_sil_regression": "70000..70199",
+    "v4_p2_p3_p4_bringup_and_wcet": "70200..70999",
+    "v4_p5_confirmatory_mode_l": "71000..72999",
+    "v4_p6_confirmatory_mode_rt_and_faults": "73000..74999",
+    "v4_p7_sensor_actuator_realism": "75000..76999",
+    "v4_reserve": "77000..79999"
+  },
+  "sealed_files": {
+    "codes/v3/src/adcs/deploy/artifacts/a10_seed90001_actor.npz": {
+      "sha256": "3f532c3db50615cb321c66cf0f763801fe300bf9ee5285f68835479d9a8f0aa3",
+      "size_bytes": 52436
+    },
+    "codes/v3/src/adcs/deploy/artifacts/a10_seed90001_actor.onnx": {
+      "sha256": "0f54c62cae4ac7991cb341c9b861d75dbec7746c6032ef6f6e2c574cd13d2cac",
+      "size_bytes": 25803
+    },
+    "codes/v3/src/adcs/deploy/artifacts/manifest.json": {
+      "sha256": "1d90fe1ab3c28b6196d73f863181885d12e2ed979d8e40a16f2e1b2a62e51072",
+      "size_bytes": 1385
+    },
+    "codes/v3/embedded/ccr_controller.h": {
+      "sha256": "67d7b7d6507748b40b62882bf39607be952173f752dd19a96d3464146716499a",
+      "size_bytes": 840
+    },
+    "codes/v3/embedded/ccr_controller.c": {
+      "sha256": "281f8f47896799baa3418e7dff9143434b1d2cf7a78fa114ce7b494aff6d4164",
+      "size_bytes": 45513
+    },
+    "codes/v3/embedded/ccr_icd.h": {
+      "sha256": "90d9f15a42c0844930bd3e11c29616e82cbd5213f9cf509ecc87ee82af703296",
+      "size_bytes": 4772
+    },
+    "codes/v3/embedded/ccr_math.h": {
+      "sha256": "98f9bb4cdc133523b92a14ef820037b0a223ba45e49d4e58d425ede35e83ecea",
+      "size_bytes": 1765
+    },
+    "codes/v3/embedded/ccr_math.c": {
+      "sha256": "682770494d12f45a167c37549e4e88db47b535b31ad6b4e5610ee82fdd1bf20c",
+      "size_bytes": 9501
+    },
+    "codes/v3/embedded/ccr_weights_seed90001.h": {
+      "sha256": "9245482c1b859f37baba1af0b36e14c86e623435fe58d51ccc53a07ae727bc42",
+      "size_bytes": 95291
+    },
+    "codes/v3/embedded/test_golden.c": {
+      "sha256": "93e446caf9a1ec55c6f6b02c2c5691487247f7f1759ebe518e67a870ddd6676b",
+      "size_bytes": 6243
+    },
+    "codes/v4/RESEARCH_PROTOCOL_V4.md": {
+      "sha256": "d74af5357cf0cf4598acda9aa1ddb9f0e95f5260f768c6df2cf3696656649f25",
+      "size_bytes": 5880
+    },
+    "codes/v4/PROTOCOL_AMENDMENTS_V4.md": {
+      "sha256": "bb4e72ef91ebaf67e7b512a54ac9c3a44b567af10a8140fd45ef1912daad5f36",
+      "size_bytes": 1222
+    },
+    "codes/v4/docs/ICD_V4.md": {
+      "sha256": "337f9f060e46cd4eb0ded50b034686d40a2afb63337748dfdad46c4608474ea8",
+      "size_bytes": 8119
+    },
+    "codes/v4/docs/PIL_TOLERANCES.md": {
+      "sha256": "cf743f6c32bd35c05fc094a239509c709d3e5b77bccf3e19dc185dd050933644",
+      "size_bytes": 3114
+    },
+    "codes/v4/icd/ccr_icd_v4.h": {
+      "sha256": "bb217d2d6f29a6eedc8971402cfc6237c1ab3a634ded51e1b3364ef9a17180c6",
+      "size_bytes": 4328
+    },
+    "codes/v4/icd/ccr_cobs.h": {
+      "sha256": "2d49a67bd552bff5c8608148a3e70a1c4fda8b337ade6c990f565ef9a6519999",
+      "size_bytes": 619
+    },
+    "codes/v4/icd/ccr_cobs.c": {
+      "sha256": "3883e7e27dc0f550b5617dd7eaebdffbd43f057587bf340221407e229a912952",
+      "size_bytes": 1891
+    },
+    "codes/v4/icd/ccr_crc_v4.h": {
+      "sha256": "c01afa85b83b6c9c0c7d782e8fc674f28578f89b1864f3a4fea14250d5d2f6ce",
+      "size_bytes": 728
+    },
+    "codes/v4/icd/ccr_crc_v4.c": {
+      "sha256": "0c2034dddcd03339697c68525f5757c8640cee1d19e1353e6ff0ec1b3ed72525",
+      "size_bytes": 4815
+    },
+    "codes/v4/icd/ccr_controller_v4.h": {
+      "sha256": "8c47e22e0f60f955ff6507e2928604d15e9f232d28194a22b4f8271d6015b189",
+      "size_bytes": 3344
+    },
+    "codes/v4/icd/ccr_controller_v4.c": {
+      "sha256": "a911de88679c249d70fcf060e8119b2360e8afeeb0ed7cd00f3cebecb4c0cf6f",
+      "size_bytes": 46607
+    },
+    "codes/v4/icd/ccr_controller_v4_f64.h": {
+      "sha256": "67d48645ed5dfb63ff389cb84893460bbce9166f0c6c707d3098f138c21245be",
+      "size_bytes": 3815
+    },
+    "codes/v4/icd/ccr_controller_v4_f64.c": {
+      "sha256": "d2e01182538a1eb81172deebde6a2b5070ef9fe52e0cb9dce868ae74cdd30a27",
+      "size_bytes": 55159
+    },
+    "codes/v4/targets/stm32h563/Core/Inc/ccr_weights_f32.h": {
+      "sha256": "56d34f6a6c570ce979444e5a89796ee0da4aea34ad77286df05757afe357d946",
+      "size_bytes": 95557
+    },
+    "codes/v4/targets/stm32h563/Core/Src/main.c": {
+      "sha256": "87d38d820dc8af3e072f5ab341525f8f669c40a450eeaf4c31fea62af1cab5f8",
+      "size_bytes": 20713
+    },
+    "codes/v4/targets/stm32h563/build/ccr_v4_t1.bin": {
+      "sha256": "4a2c44919e1ce0928507ed4e399a742d20159a722a6365b387cac599516981bc",
+      "size_bytes": 75632
+    },
+    "codes/v4/targets/stm32h563/build/ccr_v4_t1.elf": {
+      "sha256": "61667fa6760e214228ed84b6f9498173ebe618e9674f9d36779c8d6173db1107",
+      "size_bytes": 112616
+    },
+    "codes/v4/targets/stm32h563/build/elf_gates_report.json": {
+      "sha256": "0892c3d3830dcc7b52784dac163bffc9f79bf32153aebc1d9bc22116d61ac9de",
+      "size_bytes": 1300
+    },
+    "codes/v4/targets/rpi5/ccr_t2_server.c": {
+      "sha256": "50e39b4b5614d90badab986a03c303b954d6ee46766775a66329214edf89713b",
+      "size_bytes": 17167
+    },
+    "codes/v4/targets/rpi5/ccr_weights_f64.h": {
+      "sha256": "9d002c7868934c6fa138071e8cf8ed5867e4a3fe2d842209b8cf98399508fe5a",
+      "size_bytes": 139960
+    },
+    "codes/v4/targets/rpi5/test_t2_f64_parity.c": {
+      "sha256": "5ec99fb39d865cc6c27d047fb04e9d44648294ada10a4e928a3a966df0ceb88f",
+      "size_bytes": 2950
+    },
+    "codes/v4/targets/rpi5/Makefile": {
+      "sha256": "77539ae711650c1d023befe2a3589aeca58bc22aadddd8374b708c2e838941ca",
+      "size_bytes": 1459
+    },
+    "codes/v4/experiments/E046_t2_bringup_golden/t2_env_rt.json": {
+      "sha256": "01ddaf2702d5c037dc428b75ad990d2c6e879bd1692d685d33226b2bfb0bd418",
+      "size_bytes": 3547
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "experiment_id": "E-47",
+  "phase": "V4-P4",
+  "seed_range": "70220..70237",
+  "wall_time_s": 172.47,
+  "t1": {
+    "wall_time_s": 0.02,
+    "episodes": 18,
+    "total_steps": 14400,
+    "serial_reconnects": 0,
+    "uptime_pre_us": 540823700,
+    "uptime_post_us": 540829281,
+    "zero_iwdg_resets": true,
+    "binary_sha256": "4a2c44919e1ce0928507ed4e399a742d20159a722a6365b387cac599516981bc",
+    "weights_sha256": "9488a11252532cfa2e84c282c48512f1ccfa0a3dc60c68ee253235e69c689651",
+    "clock_hz": 250000000,
+    "timing_class": "measured_target_cycle_maxima_dwt_not_formal_wcet",
+    "pooled_total_cycles": {
+      "median": 96322.0,
+      "p95": 96607.0,
+      "p99": 96700.0,
+      "max": 96884,
+      "median_us": 385.288,
+      "p95_us": 386.428,
+      "p99_us": 386.8,
+      "max_us": 387.536,
+      "pct_of_200ms_step": 0.1938,
+      "margin_factor_vs_200ms": 516.08
+    },
+    "a10_vs_a7z_overhead": {
+      "a10_median_cycles": 96365.0,
+      "a10_max_cycles": 96884,
+      "a7z_median_cycles": 38816.5,
+      "a7z_max_cycles": 39165,
+      "delta_median_cycles": 57548.5,
+      "delta_median_us": 230.194
+    },
+    "max_rx_to_tx_us": 534,
+    "stack_reserved_bytes": 16384,
+    "stack_hwm_bytes": 2840,
+    "stack_hwm_pct": 17.33,
+    "nan_probe_finite": "10/10",
+    "all_cmds_finite": true,
+    "modes_covered": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "pass_p_h2": true,
+    "pass_p_h3": true
+  },
+  "t2_preflight": {
+    "uname": "6.12.87+rpt-rpi-v8-rt",
+    "isolated": "3",
+    "governor": "performance",
+    "throttled": "throttled=0x0",
+    "temp": "temp=50.5'C",
+    "binary_sha256": {
+      "ccr_t2_f32": "54ff493f12fbd692be067d2cff38aa10d58539df7996b275f409ed185b0558e4",
+      "ccr_t2_f64": "754c395e5b4e1c4109f372f45ee80f81a3e79fedfb548e8180ced33ea96b4812"
+    }
+  },
+  "t2_loaded_cyclictest_1m": {
+    "periods": 1000000,
+    "interval_us": 200,
+    "cpu": 3,
+    "prio": 80,
+    "min_us": 1,
+    "p50_us": 1,
+    "p95_us": 7,
+    "p99_us": 11,
+    "p999_us": 16,
+    "avg_us": 2,
+    "max_us": 83,
+    "histogram_overflows_gt500us": 0,
+    "misses_gt_40ms": 0,
+    "pass_1m_40ms": true,
+    "throttled_post": "throttled=0x0",
+    "temp_post": "temp=49.9'C"
+  },
+  "t2_rt_f32_loaded": {
+    "wall_time_s": 0.07,
+    "precision": "f32",
+    "binary_sha256": "54ff493f12fbd692be067d2cff38aa10d58539df7996b275f409ed185b0558e4",
+    "weights_sha256": "9488a11252532cfa2e84c282c48512f1ccfa0a3dc60c68ee253235e69c689651",
+    "episodes": 18,
+    "total_steps": 14400,
+    "timing_class": "soft_real_time_clock_monotonic_loaded",
+    "throttled_pre": "throttled=0x0",
+    "throttled_post": "throttled=0x0",
+    "temp_pre": "temp=49.4'C",
+    "temp_post": "temp=51.6'C",
+    "max_soc_temp_during_run_c": 64.4,
+    "pooled_total_us": {
+      "median_us": 24.982,
+      "p95_us": 50.833,
+      "p99_us": 61.889,
+      "max_us": 94.222,
+      "pct_of_200ms_step": 0.0471,
+      "margin_factor_vs_200ms": 2122.6
+    },
+    "a10_vs_a7z_overhead_us": {
+      "a10_median_us": 25.907,
+      "a10_max_us": 94.222,
+      "a7z_median_us": 19.268,
+      "a7z_max_us": 62.204,
+      "delta_median_us": 6.639
+    },
+    "max_rx_to_tx_us": 263,
+    "max_minflt": 0,
+    "max_majflt": 0,
+    "nan_probe_finite": "10/10",
+    "all_cmds_finite": true,
+    "modes_covered": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "pass_p_h2": true,
+    "pass_p_h3": true
+  },
+  "t2_rt_f64_loaded": {
+    "wall_time_s": 171.97,
+    "precision": "f64",
+    "binary_sha256": "754c395e5b4e1c4109f372f45ee80f81a3e79fedfb548e8180ced33ea96b4812",
+    "weights_sha256": "06dbd56fc29690e4b42c0f52fa5601171839e55f320b5e9a3c8ed26d010bb907",
+    "episodes": 18,
+    "total_steps": 14400,
+    "timing_class": "soft_real_time_clock_monotonic_loaded",
+    "throttled_pre": "throttled=0x0",
+    "throttled_post": "throttled=0x0",
+    "temp_pre": "temp=49.9'C",
+    "temp_post": "temp=60.9'C",
+    "max_soc_temp_during_run_c": 62.8,
+    "pooled_total_us": {
+      "median_us": 27.63,
+      "p95_us": 61.095,
+      "p99_us": 77.926,
+      "max_us": 105.871,
+      "pct_of_200ms_step": 0.0529,
+      "margin_factor_vs_200ms": 1889.1
+    },
+    "a10_vs_a7z_overhead_us": {
+      "a10_median_us": 29.13,
+      "a10_max_us": 105.871,
+      "a7z_median_us": 20.454,
+      "a7z_max_us": 64.778,
+      "delta_median_us": 8.676
+    },
+    "max_rx_to_tx_us": 305,
+    "max_minflt": 0,
+    "max_majflt": 0,
+    "nan_probe_finite": "10/10",
+    "all_cmds_finite": true,
+    "modes_covered": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "pass_p_h2": true,
+    "pass_p_h3": true
+  },
+  "t2_residual_stress_ng": "3559 stress-ng --cpu 3 --vm 2 --vm-bytes 512M --io 2 --sock 2 --timeout 600s\n3561 stress-ng-cpu [run]\n3562 [stress-ng-cpu] <defunct>\n3563 stress-ng-vm [run]\n3564 [stress-ng-vm] <defunct>\n3565 [stress-ng-io] <defunct>\n3566 [stress-ng-io] <defunct>\n3567 [stress-ng-sock] <defunct>\n3568 [stress-ng-sock] <defunct>\n3572 [stress-ng-vm] <defunct>\n3596 bash -c pgrep -af stress-ng || true",
+  "overall_pass": true
+}
