@@ -9,8 +9,7 @@ import subprocess
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
-
-from typing_extensions import Self
+from typing import Self
 
 from .icd_v4 import (
     HEARTBEAT_STRUCT,

@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 
@@ -136,9 +136,17 @@ def run_inproc_float32_baseline(
     npz_path: Path,
     zero_residual: bool,
     precision: Literal["float32", "float64"] = "float32",
+    backend: Literal["fast", "basilisk"] = "fast",
 ) -> tuple[float, float, bool]:
     """Run identical scenario locally via pure-NumPy CCRController(float32 or float64)."""
-    sim = FastSimulatorBackend(sc_cfg)
+    if backend == "fast":
+        sim: Any = FastSimulatorBackend(sc_cfg)
+    elif backend == "basilisk":
+        from adcs.simulation.basilisk import BasiliskBackend
+
+        sim = BasiliskBackend(sc_cfg)
+    else:
+        raise ValueError(f"Unsupported backend {backend!r}")
     refgen = NadirReferenceGenerator()
     sen = SensorSuite(None, n_rw=sc_cfg.reaction_wheels.count)
     inj = FaultInjector(sc_cfg, spec.events)
@@ -230,7 +238,7 @@ def run_pil_episode(
     npz_path: Path,
     zero_residual: bool = False,
     run_mode: Literal["L", "RT"] = "L",
-    backend: Literal["fast"] = "fast",
+    backend: Literal["fast", "basilisk"] = "fast",
     expected_target_id: int | None = None,
     expected_precision: int | None = None,
     expected_binary_sha: str | None = None,
@@ -240,7 +248,6 @@ def run_pil_episode(
     peh_jitter_warn_ms: float = 5.0,
 ) -> PILEpisodeResult:
     """Execute one closed-loop PIL/SIL episode over ICD_V4 in Mode L or Mode RT."""
-    del backend
     exp_wgt_sha = (
         expected_f64_weights_sha256(npz_path)
         if expected_precision == PREC_FLOAT64
@@ -257,7 +264,14 @@ def run_pil_episode(
 
     clock_offset_us = estimate_clock_offset(transport, seq_start=10, n_pings=5)
 
-    sim = FastSimulatorBackend(sc_cfg)
+    if backend == "fast":
+        sim: Any = FastSimulatorBackend(sc_cfg)
+    elif backend == "basilisk":
+        from adcs.simulation.basilisk import BasiliskBackend
+
+        sim = BasiliskBackend(sc_cfg)
+    else:
+        raise ValueError(f"Unsupported backend {backend!r}")
     refgen = NadirReferenceGenerator()
     sen = SensorSuite(None, n_rw=sc_cfg.reaction_wheels.count)
     inj = FaultInjector(sc_cfg, spec.events)
@@ -455,7 +469,7 @@ def run_pil_episode(
         arm="A7Z_zero_residual" if zero_residual else "A10_ccr_v3",
         seed=seed,
         run_mode=run_mode,
-        backend="fast",
+        backend=backend,
         rms_deg=rms_deg,
         peak_deg=peak_deg,
         loc=loc,

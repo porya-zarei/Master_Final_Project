@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-14 — `V4-P5` (`E-48` VALID) Confirmatory `PIL-2` `Mode L` Parity (`590` Live Episodes, `FastRK4` + `Basilisk 2.12.2`)
+
+- **PEH Upgrades & Confirmatory Suite ([`runner.py`](../../codes/v4/peh/runner.py), [`transport.py`](../../codes/v4/peh/transport.py), [`run_e48_pil2_mode_l.py`](../../codes/v4/scripts/run_e48_pil2_mode_l.py)):** Added native `backend="basilisk"` support in `peh/runner.py` and Python `3.11`/`3.14` stdlib `typing.Self` compatibility in `peh/transport.py` (without modifying any `P4_SEALED_MANIFEST.json` file; `33/33` hashes verified intact), plus `_SerialTcpBridge` driving live `T1` (`COM18`) from `.venv_bsk`. Executed `500` `FastRK4` Mode L episodes (`71000..71049` across `Python f64`, `Host C99 f32`, `T1 f32`, `T2-RT f32`, `T2-RT f64`), `80` `Basilisk 2.12.2` Mode L episodes (`71100..71109`), and `10` pure-`f64` on-target scenarios (`71000..71009`, `8,000` steps).
+- **`P-H1`, `P-H6` & Attribution Results ([`V4_PHASE_5_REPORT.md`](../../codes/v4/docs/V4_PHASE_5_REPORT.md)):** Zero outliers (`0` LoC flips across all `590` episodes): `T1 f32` vs `Host C99` med `5.169e-07°` (max `1.676e-05°`), `T2-RT f32` vs `Host C99` med `0.0°` (max `1.042e-05°`), `T1 f32` vs `T2-RT f32` med `2.222e-07°` `FastRK4` / `1.303e-07°` `Basilisk`, `T2-RT f64` UDP med `5.046e-08°` / `4.484e-08°`, pure-`f64` max `|Δrw| = 5.356e-13 N·m`, and `100.0%` `M3` (`±1` step) agreement. Paired `A10` vs `A7Z` (`FastRK4_Controllable` `n=45`): **`0/45` (`UB95 = 6.44%`)** LoC and **`GMR_reg = 0.9447` (`p_Holm = 0.000770`)** identically across all `5` platforms (`Basilisk` `n=10`: `GMR_reg = 0.9364`). `T1` ran `+1,535.35 s` continuously with `0` reconnects / `0` IWDG resets; `T2-RT` held `0/0` post-init page faults and `throttled=0x0` (`51.0°C`). Advancing to `V4-P6`.
+
+---
+
 ## 2026-12-13 — `V4-P4` (`E-47` VALID) Timing/Memory Characterization & **`v4-pil-freeze`**
 
 - **`E-47` Dual-Target Worst-Case & Loaded Stress Characterization ([`run_e47_timing_memory_freeze.py`](../../codes/v4/scripts/run_e47_timing_memory_freeze.py), [`V4_PHASE_4_REPORT.md`](../../codes/v4/docs/V4_PHASE_4_REPORT.md)):** Executed `18` `160 s` (`800`-step) closed-loop scenarios (`70220..70237`, `14,400` steps per target build, `M0..M4` + `10` `NaN` injections on `70234` + `A7Z` pairs `70235..70237`) on `T1` and loaded `T2-RT`:
