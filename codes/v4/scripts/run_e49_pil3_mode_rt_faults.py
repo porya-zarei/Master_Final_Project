@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -225,7 +226,7 @@ def _swd_reset_t1() -> None:
 
 def _restart_t2_f32(ssh: _SshSession, *, ssh_pass: str, port_f32: int) -> None:
     """Kill ccr_t2_f32 mid-episode with SIGKILL and immediately relaunch pinned on CPU 3."""
-    t2_dir = "/home/spaceomid/ccr_v4_t2/codes/v4/targets/rpi5"
+    t2_dir = os.environ.get("CCR_T2_HOME", "$HOME/ccr_v4_t2") + "/codes/v4/targets/rpi5"
     ssh.exec_cmd("pkill -9 -x ccr_t2_f32 || true", sudo_pw=ssh_pass)
     ssh.exec_cmd(
         f"nohup {t2_dir}/ccr_t2_f32 --port {port_f32} --cpu 3 --prio 80 "
@@ -926,10 +927,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mode", choices=("part1", "rt_t1", "rt_t2", "analyze", "all"), default="all")
     ap.add_argument("--com", default="COM18")
     ap.add_argument("--baud", type=int, default=921600)
-    ap.add_argument("--t2-ip", default="169.254.63.100")
-    ap.add_argument("--ssh-host", default="169.254.63.100")
-    ap.add_argument("--ssh-user", default="spaceomid")
-    ap.add_argument("--ssh-pass", default="12345678")
+    ap.add_argument("--t2-ip", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_IP", "<RPI_ETH_LINKLOCAL_IP>"))
+    ap.add_argument("--ssh-host", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_IP", "<RPI_ETH_LINKLOCAL_IP>"))
+    ap.add_argument("--ssh-user", default=os.environ.get("CCR_T2_USER", "<T2_USER>"))
+    ap.add_argument("--ssh-pass", default=os.environ.get("CCR_T2_PASS", ""))
     ap.add_argument("--port-f32", type=int, default=55400)
     args = ap.parse_args(argv)
 

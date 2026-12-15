@@ -11,9 +11,9 @@
 
 ## 2. Verified Network Topology & Windows Host Setup
 
-- **Current Verified Network Paths (`2026-12-13` Session, Confirmed at `HITL #0`):**
-  - SSH provisioning link: **`ssh spaceomid@192.168.9.208`** (`wlan0`, laptop Wi-Fi `192.168.9.38`).
-  - Direct Ethernet link: **`192.168.137.100/24`** on RPi 5 `eth0` (MAC `2c:cf:67:18:6e:85`, MTU `1500`; Windows PEH Ethernet subnet `192.168.137.1/24` / direct Cat6 link).
+- **Current Verified Network Paths (`2026-12-13` Session, Confirmed at `HITL #0`; real values stored in untracked `codes/v4/.env.local`):**
+  - SSH provisioning link: **`ssh <T2_USER>@<RPI_WLAN_IP>`** (`wlan0`, laptop Wi-Fi `<HOST_WLAN_IP>`).
+  - Direct Ethernet link: **`<RPI_ETH_DHCP_IP>/24`** (`eth0` link-local `<RPI_ETH_LINKLOCAL_IP>/16`, MAC `<RPI_ETH_MAC>`, MTU `1500`; Windows PEH Ethernet subnet `<HOST_ETH_SUBNET>` / direct Cat6 link).
   - **Hardware Thermal & Power Confirmation (`HITL #0`):** Researcher confirmed heatsink + PWM fan cooler and sufficient USB-C PSU installed; runtime `vcgencmd get_throttled == 0` guard still enforces validity on every `PREEMPT_RT` test run.
 - **Confirmatory Run Policy:**
   - All `V4-P3..P7` confirmatory UDP runs use the **direct Ethernet link (`eth0`, Wi-Fi/BT disabled via `rfkill` / `dtoverlay=disable-wifi,disable-bt`)** with **native Windows Python UDP** on the PEH laptop (`C:\Python314\python.exe`), eliminating WSL2 virtual switch routing variance.

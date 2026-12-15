@@ -142,4 +142,4 @@ Per STMicroelectronics User Manual **UM3115** (*STM32H5 Nucleo-144 board MB1404*
 
 ## 6. Next Phase
 
-Advance to **`V4-P3`** (`T2 Raspberry Pi 5` bring-up over `eth0 192.168.137.100`, kernel/governor/thermal inspection, `float32` + `float64` server builds, and `E-46` dev golden replay).
+Advance to **`V4-P3`** (`T2 Raspberry Pi 5` bring-up over `eth0` `<RPI_ETH_DHCP_IP>`, kernel/governor/thermal inspection, `float32` + `float64` server builds, and `E-46` dev golden replay).

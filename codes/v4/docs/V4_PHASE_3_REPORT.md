@@ -3,7 +3,7 @@
 - **Phase:** `V4-P3` (Branch `v4`)
 - **Experiment ID:** `E-46` (`VALID (DEV, ENGINEERING)`)
 - **Target Hardware:** `Raspberry Pi 5` (`BCM2712` quad Arm Cortex-A76 @ `2.4 GHz`, `7.9 GiB` RAM, Active Cooler heatsink + PWM fan, `27 W` USB-C PD PSU)
-- **Host Link:** Direct Gigabit Ethernet `eth0` (`169.254.63.100/16` link-local UDP `55400` [`ccr_t2_f32`] / `55401` [`ccr_t2_f64`]); SSH provisioning via `wlan0` (`192.168.9.208`) / `eth0`
+- **Host Link:** Direct Gigabit Ethernet `eth0` (`<RPI_ETH_LINKLOCAL_IP>/16` UDP `55400` [`ccr_t2_f32`] / `55401` [`ccr_t2_f64`]); SSH provisioning via `wlan0` (`<RPI_WLAN_IP>`) / `eth0`
 - **Seed Scope:** `val` golden seeds `8760..8809` (`50` `E-43` C4 cases) + fresh `V4-P3` dev seeds `70210..70219` (`20` open-loop `f32`, `10` closed-loop `f32`, `10` closed-loop `f64` UDP, `5` pure-`f64` on-target parity). Zero `test_ID`/`test_OOD`/`stress`/`test_reserve` (`10000..49999`) or quarantined `100..109` seeds were touched. Zero edits to `codes/v1/`, `codes/v2/`, or `codes/v3/`.
 
 ---
@@ -51,7 +51,7 @@
 | `ccr_t2_f64` (`port 55401`) | `754c395e5b4e1c4109f372f45ee80f81a3e79fedfb548e8180ced33ea96b4812` | `06dbd56fc29690e4b42c0f52fa5601171839e55f320b5e9a3c8ed26d010bb907` | `0x7` (`aff+fifo80+mlock`) | `780.17 µs` (`stock`) / `525.21 µs` (`rt`) |
 | `test_t2_f64_parity` | `9727bc8300a470204ccb3cc879bb9932b9e32c43a78e978148f9fba4c14a8c4c` | `06dbd56fc29690e4b42c0f52fa5601171839e55f320b5e9a3c8ed26d010bb907` | N/A (local binary) | N/A |
 
-*Network provisioning note:* RPi 5 `eth0` has direct Gigabit carrier (`1000 Mbps`, `169.254.63.100/16` + `192.168.137.100/24`); during provisioning on Bookworm, the stale static `default via 192.168.137.1 dev eth0 metric 100` black-holed `wlan0` internet HTTP traffic until deleted, and `.deb` packages for `linux-image-6.12.87+rpt-rpi-v8-rt`, `rt-tests`, and `stress-ng` were fetched with verified MD5 digests (`16` packages, `114.31 MB`) and installed via `apt-get install --no-download`.
+*Network provisioning note:* RPi 5 `eth0` has direct Gigabit carrier (`1000 Mbps`, `<RPI_ETH_LINKLOCAL_IP>/16` + `<RPI_ETH_DHCP_IP>/24`); during provisioning on Bookworm, the stale static `default via <HOST_ETH_GW> dev eth0 metric 100` black-holed `wlan0` internet HTTP traffic until deleted, and `.deb` packages for `linux-image-6.12.87+rpt-rpi-v8-rt`, `rt-tests`, and `stress-ng` were fetched with verified MD5 digests (`16` packages, `114.31 MB`) and installed via `apt-get install --no-download`.
 
 ---
 

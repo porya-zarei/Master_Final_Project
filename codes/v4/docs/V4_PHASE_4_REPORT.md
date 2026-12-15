@@ -4,7 +4,7 @@
 - **Experiment ID:** `E-47` (`VALID (DEV, ENGINEERING)`)
 - **Targets Under Test:**
   - **`T1` (`NUCLEO-H563ZI`):** `STM32H563ZIT6` Rev Z (`250 MHz` PLL1 from `8 MHz` STLINK-V3EC MCO, `fpv5-sp-d16`, `TZEN=0xC3`, `COM18 @ 921600`, `ccr_v4_t1.bin = 75,632 B`, `bin_sha256: 4a2c4491...`)
-  - **`T2-RT` (`Raspberry Pi 5`):** `BCM2712` Cortex-A76 (`2.40 GHz`), `Linux 6.12.87+rpt-rpi-v8-rt #1 SMP PREEMPT_RT` with `isolcpus=3 nohz_full=3 rcu_nocbs=3 irqaffinity=0-2`, `SCHED_FIFO=80`, `mlockall`, direct `eth0` UDP (`169.254.63.100:55400` [`ccr_t2_f32`] & `:55401` [`ccr_t2_f64`])
+  - **`T2-RT` (`Raspberry Pi 5`):** `BCM2712` Cortex-A76 (`2.40 GHz`), `Linux 6.12.87+rpt-rpi-v8-rt #1 SMP PREEMPT_RT` with `isolcpus=3 nohz_full=3 rcu_nocbs=3 irqaffinity=0-2`, `SCHED_FIFO=80`, `mlockall`, direct `eth0` UDP (`<RPI_ETH_LINKLOCAL_IP>:55400` [`ccr_t2_f32`] & `:55401` [`ccr_t2_f64`])
 - **Disjoint V4 Seeds:** `70220..70237` (`18` `160 s` / `800`-step closed-loop episodes = `14,400` hardware control steps per target build: `15` `A10_ccr_v3` worst-case probes across `nominal`, `bias_stiction`, `partial_eff`, `combined`, `hard_infeas_probe`, and `combined` w/ `10` `NaN`-injected sensor frames on `seed=70234`; plus `3` paired `A7Z_zero_residual` baselines on `70235..70237`). Zero `test_ID`/`test_OOD`/`stress`/`test_reserve` (`10000..49999`) or quarantined `100..109` seeds were touched; zero edits to `codes/v1/`, `codes/v2/`, or `codes/v3/`.
 
 ---

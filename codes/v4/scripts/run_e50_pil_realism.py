@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -507,10 +508,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Execute E-50 V4-P7 Sensor/Actuator Realism Study.")
     ap.add_argument("--com", default="COM18")
     ap.add_argument("--baud", type=int, default=921600)
-    ap.add_argument("--t2-ip", default="169.254.63.100")
-    ap.add_argument("--ssh-host", default="169.254.63.100")
-    ap.add_argument("--ssh-user", default="spaceomid")
-    ap.add_argument("--ssh-pass", default="12345678")
+    ap.add_argument("--t2-ip", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_IP", "<RPI_ETH_LINKLOCAL_IP>"))
+    ap.add_argument("--ssh-host", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_IP", "<RPI_ETH_LINKLOCAL_IP>"))
+    ap.add_argument("--ssh-user", default=os.environ.get("CCR_T2_USER", "<T2_USER>"))
+    ap.add_argument("--ssh-pass", default=os.environ.get("CCR_T2_PASS", ""))
     ap.add_argument("--port-f32", type=int, default=55400)
     args = ap.parse_args(argv)
 

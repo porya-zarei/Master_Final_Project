@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import re
 import struct
 import sys
@@ -499,7 +500,7 @@ def _run_pure_f64_on_target(
             finally:
                 sftp.close()
             _, stdout, stderr = client.exec_command(
-                "/home/spaceomid/ccr_v4_t2/codes/v4/targets/rpi5/test_t2_f64_parity "
+                "$HOME/ccr_v4_t2/codes/v4/targets/rpi5/test_t2_f64_parity "
                 "< /tmp/e46_f64_in.bin > /tmp/e46_f64_out.bin",
                 timeout=60,
             )
@@ -620,10 +621,10 @@ def _write_combined_outputs() -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Execute E-46 T2 Raspberry Pi 5 golden replay.")
     ap.add_argument("--kernel-tag", choices=("stock", "rt"), default="stock")
-    ap.add_argument("--t2-ip", default="169.254.63.100")
-    ap.add_argument("--ssh-host", default="192.168.9.208")
-    ap.add_argument("--ssh-user", default="spaceomid")
-    ap.add_argument("--ssh-pass", default="12345678")
+    ap.add_argument("--t2-ip", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_IP", "<RPI_ETH_LINKLOCAL_IP>"))
+    ap.add_argument("--ssh-host", default=os.environ.get("CCR_T2_WLAN_IP", "<RPI_WLAN_IP>"))
+    ap.add_argument("--ssh-user", default=os.environ.get("CCR_T2_USER", "<T2_USER>"))
+    ap.add_argument("--ssh-pass", default=os.environ.get("CCR_T2_PASS", ""))
     ap.add_argument("--port-f32", type=int, default=55400)
     ap.add_argument("--port-f64", type=int, default=55401)
     args = ap.parse_args(argv)

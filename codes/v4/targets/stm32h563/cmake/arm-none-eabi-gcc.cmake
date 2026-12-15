@@ -2,7 +2,12 @@ set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR arm)
 set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
-set(ARM_TOOLCHAIN_BIN "C:/Users/ASUS/.platformio/packages/toolchain-gccarmnoneeabi/bin")
+if(DEFINED ENV{CCR_ARM_TOOLCHAIN_BIN})
+    set(ARM_TOOLCHAIN_BIN "$ENV{CCR_ARM_TOOLCHAIN_BIN}")
+else()
+    file(TO_CMAKE_PATH "$ENV{USERPROFILE}" _USER_HOME_POSIX)
+    set(ARM_TOOLCHAIN_BIN "${_USER_HOME_POSIX}/.platformio/packages/toolchain-gccarmnoneeabi/bin")
+endif()
 
 set(CMAKE_C_COMPILER   "${ARM_TOOLCHAIN_BIN}/arm-none-eabi-gcc.exe")
 set(CMAKE_CXX_COMPILER "${ARM_TOOLCHAIN_BIN}/arm-none-eabi-g++.exe")

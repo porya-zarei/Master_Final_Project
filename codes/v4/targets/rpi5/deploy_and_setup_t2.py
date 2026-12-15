@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -74,18 +75,18 @@ def ssh_exec(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Deploy & verify CCR V4 T2 (Raspberry Pi 5).")
-    ap.add_argument("--ssh-host", default="192.168.9.208")
-    ap.add_argument("--ssh-user", default="spaceomid")
-    ap.add_argument("--ssh-pass", default="12345678")
-    ap.add_argument("--eth-alias", default="169.254.63.100/16")
-    ap.add_argument("--t2-ip", default="169.254.63.100")
+    ap.add_argument("--ssh-host", default=os.environ.get("CCR_T2_WLAN_IP", "<RPI_WLAN_IP>"))
+    ap.add_argument("--ssh-user", default=os.environ.get("CCR_T2_USER", "<T2_USER>"))
+    ap.add_argument("--ssh-pass", default=os.environ.get("CCR_T2_PASS", ""))
+    ap.add_argument("--eth-alias", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_CIDR", "<RPI_ETH_LINKLOCAL_IP>/16"))
+    ap.add_argument("--t2-ip", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_IP", "<RPI_ETH_LINKLOCAL_IP>"))
     ap.add_argument("--port-f32", type=int, default=55400)
     ap.add_argument("--port-f64", type=int, default=55401)
     ap.add_argument("--kernel-tag", choices=("stock", "rt"), default="stock")
     args = ap.parse_args(argv)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    remote_root = "/home/spaceomid/ccr_v4_t2"
+    remote_root = os.environ.get("CCR_T2_HOME", "$HOME/ccr_v4_t2")
 
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())

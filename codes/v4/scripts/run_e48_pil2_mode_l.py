@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import socket
 import struct
 import subprocess
@@ -561,7 +562,7 @@ def _run_pure_f64_on_target(
             finally:
                 sftp.close()
             _, stdout, stderr = c.exec_command(
-                "/home/spaceomid/ccr_v4_t2/codes/v4/targets/rpi5/test_t2_f64_parity "
+                "$HOME/ccr_v4_t2/codes/v4/targets/rpi5/test_t2_f64_parity "
                 "< /tmp/e48_f64_in.bin > /tmp/e48_f64_out.bin",
                 timeout=90,
             )
@@ -1301,10 +1302,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--com", default="COM18")
     ap.add_argument("--baud", type=int, default=921600)
-    ap.add_argument("--t2-ip", default="169.254.63.100")
-    ap.add_argument("--ssh-host", default="169.254.63.100")
-    ap.add_argument("--ssh-user", default="spaceomid")
-    ap.add_argument("--ssh-pass", default="12345678")
+    ap.add_argument("--t2-ip", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_IP", "<RPI_ETH_LINKLOCAL_IP>"))
+    ap.add_argument("--ssh-host", default=os.environ.get("CCR_T2_ETH_LINKLOCAL_IP", "<RPI_ETH_LINKLOCAL_IP>"))
+    ap.add_argument("--ssh-user", default=os.environ.get("CCR_T2_USER", "<T2_USER>"))
+    ap.add_argument("--ssh-pass", default=os.environ.get("CCR_T2_PASS", ""))
     ap.add_argument("--port-f32", type=int, default=55400)
     ap.add_argument("--port-f64", type=int, default=55401)
     ap.add_argument("--t1-tcp-port", type=int, default=19418)

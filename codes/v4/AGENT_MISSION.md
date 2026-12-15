@@ -8,7 +8,7 @@
 
 - **PIL-Only Scope:** Zero physical reaction wheels, magnetorquers, star trackers, air-bearings, or hardware-in-the-loop (HIL) rigs are used in V4. Every spacecraft dynamic, geomagnetic, sensor, actuator, and fault model executes on the laptop **PEH**.
 - **Target 1 (`T1` — Bare-Metal MCU):** **`NUCLEO-H563ZI`** (`STM32H563ZIT6`, Arm Cortex-M33 up to `250 MHz`, **single-precision FPU `fpv5-sp-d16` only**, `2 MB` flash, `640 KB` SRAM, onboard `STLINK-V3EC`). Programming, SWD debug, and telemetry/control framing run over a single USB cable via ST-LINK Virtual COM Port (`USART3` `PD8/PD9` per ST `UM3115`, `COM18`).
-- **Target 2 (`T2` — Embedded Linux SBC):** **`Raspberry Pi 5`** (`BCM2712`, quad Arm Cortex-A76, Linux stock kernel + mainline `6.12+ PREEMPT_RT` kernel). Data framing uses UDP over Ethernet; provisioning uses SSH (`192.168.9.208` / direct Ethernet static link).
+- **Target 2 (`T2` — Embedded Linux SBC):** **`Raspberry Pi 5`** (`BCM2712`, quad Arm Cortex-A76, Linux stock kernel + mainline `6.12+ PREEMPT_RT` kernel). Data framing uses UDP over Ethernet; provisioning uses SSH (`<RPI_WLAN_IP>` / direct Ethernet static link, real local values kept in untracked `codes/v4/.env.local`).
 
 ---
 

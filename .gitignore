@@ -47,3 +47,6 @@ seminar/
 
 # Local presentation deck -- kept untracked
 presentation_v3/
+
+# Local V4 bench credentials / host IPs -- kept untracked
+codes/v4/.env.local

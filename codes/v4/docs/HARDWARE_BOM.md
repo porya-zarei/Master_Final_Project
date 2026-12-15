@@ -7,7 +7,7 @@
 | Item | Specification & Role | Host Connection Verified |
 |---|---|---|
 | **T1: STMicroelectronics `NUCLEO-H563ZI`** | `STM32H563ZIT6` (Arm Cortex-M33 up to `250 MHz`, single-precision FPU `fpv5-sp-d16`, `2 MB` flash, `640 KB` SRAM, onboard `STLINK-V3EC` VCP) | Connected via USB (`COM18`, `USB\VID_0483&PID_374E`, detected by `STM32_Programmer_CLI v2.23.0`). |
-| **T2: Raspberry Pi 5** | `BCM2712` (Quad Arm Cortex-A76, Linux SBC) | Reachable on `wlan0` (`192.168.9.208`) & direct `eth0` (`192.168.137.100/24`); heatsink + fan cooler & PSU **confirmed (`HITL #0`)**. |
+| **T2: Raspberry Pi 5** | `BCM2712` (Quad Arm Cortex-A76, Linux SBC) | Reachable on `<WLAN_IF>` (`<RPI_WLAN_IP>`) & direct `<ETH_IF>` (`<RPI_ETH_SUBNET>`); heatsink + fan cooler & PSU **confirmed (`HITL #0`)**. |
 
 ---
 
