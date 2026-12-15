@@ -1,0 +1,13 @@
+target,profile,arm,n,loc_count,loc_ub95_pct,median_rms_deg,p95_rms_deg,max_rms_deg,gmr_vs_ideal,gmr_vs_ideal_ci95_lo,gmr_vs_ideal_ci95_hi,median_mag_blanked_steps
+t2_rt_f32,ideal_baseline,A10_ccr_v3,15,0,18.104,0.033977,0.094567,0.096802,1.0,1.0,1.0,0
+t2_rt_f32,ideal_baseline,A7Z_zero_residual,15,0,18.104,0.035387,0.12577,0.129924,1.0,1.0,1.0,0
+t2_rt_f32,realism_nominal,A10_ccr_v3,15,0,18.104,0.056093,0.226144,0.231992,1.267688,1.129278,1.461207,400
+t2_rt_f32,realism_nominal,A7Z_zero_residual,15,0,18.104,0.053179,0.201945,0.241647,1.196693,1.079522,1.36116,400
+t2_rt_f32,realism_severe,A10_ccr_v3,15,0,18.104,0.19671,0.43898,0.451984,2.696545,2.449194,3.016437,400
+t2_rt_f32,realism_severe,A7Z_zero_residual,15,0,18.104,0.178861,0.564887,0.817571,2.66357,2.266882,3.164423,400
+t1_f32,ideal_baseline,A10_ccr_v3,15,0,18.104,0.033977,0.094572,0.096805,1.0,1.0,1.0,0
+t1_f32,ideal_baseline,A7Z_zero_residual,15,0,18.104,0.035387,0.12577,0.129924,1.0,1.0,1.0,0
+t1_f32,realism_nominal,A10_ccr_v3,15,0,18.104,0.048596,0.224029,0.226277,1.253472,1.120577,1.450426,400
+t1_f32,realism_nominal,A7Z_zero_residual,15,0,18.104,0.053179,0.20211,0.241647,1.196822,1.080545,1.359746,400
+t1_f32,realism_severe,A10_ccr_v3,15,0,18.104,0.187294,0.426263,0.595758,2.702255,2.449117,3.014887,400
+t1_f32,realism_severe,A7Z_zero_residual,15,0,18.104,0.198837,0.577941,0.588618,2.666089,2.250624,3.164886,400

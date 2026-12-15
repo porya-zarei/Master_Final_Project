@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-14 — `V4-P7` (`E-50` VALID) Sensor & Actuator Realism Study on Live `T1` & `T2-RT` (`180` Episodes)
+
+- **Realism Module, Unit Tests & Hardware Suite ([`realism.py`](../../codes/v4/peh/realism.py), [`test_realism.py`](../../codes/v4/tests/test_realism.py), [`run_e50_pil_realism.py`](../../codes/v4/scripts/run_e50_pil_realism.py)):** Added deterministic PEH channel modeling star-tracker latency/jitter, `12-bit`/`10-bit` sensor ADC and RW DAC quantization, `5×` gyro oversampling averaging, time-multiplexed magnetometer blanking during active MTQ pulses (`400/800` median blanked steps), RW loop lag (`30–60 ms`), and `64`/`16`-level MTQ PWM. Executed `180` live `Mode L` `160 s` episodes (`75000..75014`, `5` strata) on `T1 NUCLEO-H563ZI` (`COM18`) and `T2-RT Raspberry Pi 5` (`:55400`, `wall_time_s = 2,482.9 s`).
+- **Results ([`V4_PHASE_7_REPORT.md`](../../codes/v4/docs/V4_PHASE_7_REPORT.md)):** `0/180` LoC (`UB95 = 18.104%` per cell), `180/180` finite (`overall_pass = true`). Ideal baseline preserved paired `A10` vs `A7Z` refinement (`GMR = 0.9383`, `p_Holm = 0.002563` on both targets, `med |ΔRMS| = 6.605e-08°`), whereas `realism_nominal` (`1.25–1.27×` `A10` / `1.20×` `A7Z`) and `realism_severe` (`2.70×` `A10` / `2.66×` `A7Z`) moved errors above the sensor/quantization floor (`p_Holm = 0.428–0.908`), confirming `v3` Branch B under embedded quantization & blanking. Both hardware targets stayed fault-free (`T1` `0` IWDG resets over `+2,482.76 s`; `T2-RT` `0/0` page faults & `throttled=0x0` at `52.1°C`). Advancing to RPi 5 shutdown and `V4-P8` final closeout.
+
+---
+
 ## 2026-12-14 — `V4-P6` (`E-49` VALID) Confirmatory `PIL-3` `Mode RT` (`5 Hz`), Fault Injection & `H8` Delay Sweep
 
 - **Transport Fault Hook & Confirmatory Suite ([`transport.py`](../../codes/v4/peh/transport.py), [`run_e49_pil3_mode_rt_faults.py`](../../codes/v4/scripts/run_e49_pil3_mode_rt_faults.py)):** Added `SerialCobsTransport.send_corrupted()` (XORing a COBS payload byte before `0x00` framing) so `T1` exercises live hardware CRC rejection, and executed `100` live hardware episodes (`wall_time_s = 4,053.03 s`, disjoint seeds `73000..73016`) across `T1 NUCLEO-H563ZI` (`COM18`) and `T2-RT Raspberry Pi 5` (`ccr_t2_f32 :55400` under `taskset 0-2 stress-ng --cpu 3 --vm 2 --vm-bytes 512M --io 2 --sock 2`), with `33/33` `P4_SEALED_MANIFEST.json` digests verified intact.
