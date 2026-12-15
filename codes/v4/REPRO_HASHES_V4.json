@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "sealed_manifest_count": 33,
+  "archived_summary_hashes": {
+    "experiments/E044_peh_sil_regression/e44_summary.json": "408b4a8cf86aef5297b994c1613f52d1c8d2caf0fa51f4a7b27d7c6790081343",
+    "experiments/E045_t1_bringup_golden/e45_summary.json": "142606cc2846ccfc939bc519c7b6b12a8fff67e5c7224f999b972d48f107adfd",
+    "experiments/E046_t2_bringup_golden/e46_summary.json": "c61ef4d2de8c1e84485dabf1bd4421c5fa8a5640308e16836b3b2ff8517563f3",
+    "experiments/E047_timing_memory_freeze/e47_summary.json": "05d9cbce2e4a340027a01726af7d0d29d58ba3598b3f739c2ef1c3e292443871",
+    "experiments/E048_pil2_mode_l/e48_summary.json": "7072f8f1efc93a46d9abcdc80d52e5137249f3844787d47a9046234d09ec7bd1",
+    "experiments/E049_pil3_mode_rt_faults/e49_summary.json": "f12c6b3f518b4fc757ab37d3027a4b02a559056a599c07884f91c02dfa8c7593",
+    "experiments/E050_pil_realism/e50_summary.json": "aebfa0853fac2ce66db607286bb6c63531da3d09d8fe6dfab5104d5d3c32e351"
+  },
+  "generated_figure_hashes": {
+    "docs/figures/fig_v4_01_timing_breakdown.png": "745ebcc8889d6f8439d4521ecdcec33f16f8205362ccdd821309fe34680da4bf",
+    "docs/figures/fig_v4_02_cyclictest_jitter.png": "2297bdac91d0e8665ecaf4b986efe6a84f49db1d88a758465e773467c52cf9fc",
+    "docs/figures/fig_v4_03_pil2_parity_attribution.png": "6408c3b12e14a579124380dda23f76a71c285af57c6a7349d4a209d4999d4e55",
+    "docs/figures/fig_v4_04_pil3_mode_rt_and_h8_delay.png": "e1ff78e21c813e26b537709d1707b7caf7ec19c0b8c253c57cea13ae270f74a8",
+    "docs/figures/fig_v4_05_pil_realism_study.png": "00de55a3f83de9e7463fcc2d620c831f6924643db0f119027fc9a696c6017f94",
+    "docs/FIGURES_INDEX_V4.md": "c347b3b9c2f45e74849e3edf3c48f29251ba2973f789be6d95631fbb5510ca08"
+  }
+}

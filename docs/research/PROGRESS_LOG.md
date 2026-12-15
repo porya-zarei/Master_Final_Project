@@ -4,6 +4,13 @@ Short entries only: what was done, what it changed, and the commit. Detail lives
 
 ---
 
+## 2026-12-15 — `V4-P8` (`v4-final` Closeout, Figures, Reproducibility, `D-39`, `CLAIMS_TABLE` & Clean RPi 5 Shutdown)
+
+- **Clean RPi 5 Shutdown & Final Closeout Package ([`V4_FINAL_REPORT.md`](../../codes/v4/docs/V4_FINAL_REPORT.md), [`THESIS_INTEGRATION_V4.md`](../../codes/v4/docs/THESIS_INTEGRATION_V4.md), [`V4_PHASE_8_REPORT.md`](../../codes/v4/docs/V4_PHASE_8_REPORT.md)):** After committing `V4-P7` (`E-50` VALID), confirmed `vcgencmd get_throttled == throttled=0x0` (`40.0°C`, `NO_STRESS`), stopped `ccr_t2_f32`/`ccr_t2_f64`, and powered down the Raspberry Pi 5 cleanly (`sudo shutdown -h now`; verified port `22` unreachable). Authored the final dual-target PIL report (`P-H1..P-H6` all `SUPPORTED`, Host vs. `T1` vs. `T2-RT` comparison matrix, `E-44..E-50` traceability) and thesis/paper integration guide.
+- **Deterministic Figures, Reproducibility & Audit ([`generate_v4_figures.py`](../../codes/v4/scripts/generate_v4_figures.py), [`reproduce_v4_analysis.py`](../../codes/v4/scripts/reproduce_v4_analysis.py), [`audit_v4_final.py`](../../codes/v4/scripts/audit_v4_final.py)):** Generated `5` publication PNGs + [`FIGURES_INDEX_V4.md`](../../codes/v4/docs/FIGURES_INDEX_V4.md), locked bit-exact hashes in `REPRO_HASHES_V4.json` + [`REPRODUCE_V4.md`](../../codes/v4/REPRODUCE_V4.md), appended `C-29..C-32` (`D-37`-compliant PIL claims, keeping `C-12`/`C-15` `FORBIDDEN`) in [`CLAIMS_TABLE.md`](CLAIMS_TABLE.md) and [`D-39`](DECISIONS.md) in `DECISIONS.md`, and passed all V3/V4 audits & quality gates for annotated release tag `v4-final`.
+
+---
+
 ## 2026-12-14 — `V4-P7` (`E-50` VALID) Sensor & Actuator Realism Study on Live `T1` & `T2-RT` (`180` Episodes)
 
 - **Realism Module, Unit Tests & Hardware Suite ([`realism.py`](../../codes/v4/peh/realism.py), [`test_realism.py`](../../codes/v4/tests/test_realism.py), [`run_e50_pil_realism.py`](../../codes/v4/scripts/run_e50_pil_realism.py)):** Added deterministic PEH channel modeling star-tracker latency/jitter, `12-bit`/`10-bit` sensor ADC and RW DAC quantization, `5×` gyro oversampling averaging, time-multiplexed magnetometer blanking during active MTQ pulses (`400/800` median blanked steps), RW loop lag (`30–60 ms`), and `64`/`16`-level MTQ PWM. Executed `180` live `Mode L` `160 s` episodes (`75000..75014`, `5` strata) on `T1 NUCLEO-H563ZI` (`COM18`) and `T2-RT Raspberry Pi 5` (`:55400`, `wall_time_s = 2,482.9 s`).
