@@ -1,0 +1,601 @@
+\documentclass[preprint,12pt,number,sort&compress]{elsarticle}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\journal{Aerospace Science and Technology}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Capability-Gated Residual Reinforcement Learning for Fault-Tolerant Spacecraft Attitude Control: Precision--Robustness Trade-Offs and Conditional Bounded-Influence Verification}
+
+\author[inst1]{[Researcher Name]\corref{cor1}}
+\ead{[researcher@university.edu]}
+\author[inst1]{[Supervisor Name]}
+\ead{[supervisor@university.edu]}
+\cortext[cor1]{Corresponding author. Placeholder metadata for editorial submission; author identifiers to be confirmed by the authors.}
+
+\affiliation[inst1]{organization={[Department of Aerospace Engineering Placeholder]},
+            addressline={[University Street Address]},
+            city={[City]},
+            country={[Country]}}
+
+\begin{abstract}
+Integrating deep reinforcement learning into safety-critical spacecraft attitude fault-tolerant control creates a persistent tension between out-of-distribution robustness, chatter suppression, and statistical precision claims. This study evaluates a capability-gated residual Soft Actor-Critic controller layered over a linear-quadratic regulator, extended state observer, and directional-forgetting capability estimator under orthogonal reaction-wheel and magnetorquer actuation. Rather than relying on an unconstrained neural policy or runtime barrier filter alone, the controller combines clean-observation actor training with a factored multiplicative gate, an infeasible-authority supervisory latch, and a discrete-time bounded-influence envelope verified under explicit operating assumptions. Across a pre-registered 99,206-episode simulation campaign, cross-validation in Basilisk 2.12.2, and dual-target processor-in-the-loop verification at 5~Hz on a bare-metal ARM Cortex-M33 microcontroller and a Linux PREEMPT\_RT Raspberry Pi~5 with emulated sensors and actuators, the gated controller complies 100.00\% (6,876/6,876) with its in-domain excess bound, preserves 0/300 controllable out-of-distribution loss of control and sub-$1.7\times 10^{-5}\;\mathrm{deg}$ cross-target trajectory parity within 0.194\% of the 200~ms control step, and avoids $4\times$ chatter and adversarial replay crashes. Paired causal attribution demonstrates that out-of-distribution survivability over adaptive sliding-mode fault-tolerant control originates in the classical backbone and directional-forgetting estimator rather than learning, while gated residual learning yields sub-noise-floor ($0.012^\circ$--$0.019^\circ$) in-distribution refinement with a 4.49~s recovery trade-off.
+\end{abstract}
+
+\begin{keyword}
+Fault-tolerant attitude control \sep Residual reinforcement learning \sep Directional forgetting \sep Bounded-influence verification \sep Spacecraft avionics \sep Processor-in-the-loop
+\end{keyword}
+
+\end{frontmatter}
+
+%% ---------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+Spacecraft attitude determination and control systems (ADCS) must sustain precise three-axis pointing despite actuator degradation, unmodeled wheel stiction, reaction-wheel momentum saturation, sensor dropouts, and parametric uncertainty in inertia and residual magnetic dipoles \cite{MarkleyCrassidis2014,Yin2016TIE,ZhangJiang2008ARC}. Classical fault-tolerant attitude control (AFTC) addresses these hazards using sliding-mode laws, adaptive disturbance estimation, and optimization-based control allocation \cite{Cai2008JGCD,Xiao2012TCST,Xiao2013TCST,Xiao2015TCST,Shen2017TCST}, alongside active disturbance rejection observers \cite{Han2009TIE}. Although rigorous inside smooth fault domains, fixed-gain or high-gain adaptive laws often trade nominal precision for worst-case robustness, struggle when multiple actuator and sensor faults interact simultaneously, and require delicate gain scheduling when crossing from overactuated three-wheel control to underactuated magnetic unloading.
+
+Deep reinforcement learning (DRL) offers an attractive complementary layer capable of synthesizing nonlinear compensation policies across complex actuator interactions \cite{Tipaldi2022ARC,Elkins2022JAIS,Gaudet2020ActaAstro,Yang2025Franklin,Lu2025AST,Retagne2024Frontiers}. Yet deploying neural policies inside closed-loop spacecraft flight software exposes three unresolved scientific and engineering gaps. First, unconstrained neural controllers suffer high control chatter, brittle out-of-distribution (OOD) behavior under unseen fault combinations, and severe seed-to-seed variance that renders small-sample claims statistically fragile \cite{Henderson2018AAAI,Colas2018Seeds,Agarwal2021Precipice}. Second, safe reinforcement learning shields---whether based on constrained optimization \cite{Achiam2017CPO,GarciaFernandez2015JMLR}, discrete shielding \cite{Alshiekh2018Shielding}, run-time assurance (RTA) Simplex switching \cite{Sha2001Simplex,Hobbs2023MCS}, or control barrier function (CBF) quadratic programs \cite{Ames2017TAC,Cheng2019CBFRL,Dunlap2022LCSS,Dunlap2024AIAA,McQuinn2024Aero}---frequently trigger reactive torque spikes when noisy online fault estimates enter near-boundary constraints \cite{Brunke2022ARCAS}. Third, aviation and space engineering assurance handbooks demand explicit bounded-authority envelopes, deterministic fallbacks, and traceable empirical falsification before neural components can approach processor-in-the-loop (PIL) deployment \cite{ECSS2024MLHandbook,EASACoDANN2020}.
+
+Residual reinforcement learning mitigates cold-start instability by adding a bounded neural correction onto a stabilizing classical policy \cite{Johannink2019ResidualRL,Silver2018RPL}, while asymmetric actor-critic training accelerates value convergence using privileged simulation state \cite{Pinto2018Asymmetric}. However, three subtle failure modes emerge in fault-tolerant spacecraft control: (1) noisy onboard actuator-health estimates induce covariance windup under naive scalar forgetting \cite{Fortescue1981Automatica,Kulhavy1987Automatica}, destabilizing both classical and neural loops; (2) gating thresholds derived from heuristic tuning can either leak residual disturbances into settled pointing or prematurely choke control authority; and (3) apparent OOD robustness gains reported for neural architectures may actually originate from improvements in the underlying classical backbone or state estimator rather than from learning itself.
+
+To isolate these factors rigorously, this study presents and pre-registers an empirical and analytical investigation of capability-gated residual Soft Actor-Critic (CCR) for a 100~kg low-Earth-orbit three-axis satellite. Our design combines a continuous algebraic Riccati equation linear-quadratic regulator (CARE-LQR) with an extended state observer (ESO), a 6-state multiplicative extended Kalman filter (MEKF), an online actuator-capability estimator upgraded with Kulhav\'y rank-1 directional forgetting \cite{Kulhavy1987Automatica}, a factored deterministic gate ($\rho \cdot \alpha \cdot G$), a physics-grounded supervisory mode monitor, and a discrete-time per-episode bounded-influence analysis. We evaluate the full system across a locked confirmatory campaign (99,206 simulation episodes), independent cross-validation in Basilisk 2.12.2 \cite{Kenneally2020Basilisk} alongside software perturbation sweeps (7,344 episodes), and dual-target PIL verification on an STM32H563 (Cortex-M33) microcontroller and a Raspberry Pi~5 single-board computer at 5~Hz with emulated sensors and actuators.
+
+The contributions of this work are strictly scoped to four verified findings:
+\begin{enumerate}
+    \item \textbf{Conditional Bounded-Influence Residual Architecture:} We formulate a clean-observation, capability-gated residual Soft Actor-Critic (SAC) architecture whose bounded per-episode pointing excess relative to its classical backbone satisfies a closed-form discrete-time invariant inequality across all 6,876/6,876 (100.00\%) in-domain confirmatory test episodes under explicit operational assumptions.
+    \item \textbf{Pre-Registered Precision-vs-Robustness Resolution:} Contrary to common assumptions that DRL delivers large pointing gains over well-tuned classical AFTC, pre-registered multi-stratum evaluation rejects broad superiority: gated RL yields reproducible yet sub-margin ($0.012^\circ$--$0.019^\circ$) in-distribution pointing refinement below the three-axis RMS ($\sqrt{3}\,\sigma_{\mathrm{ST}}$) star-tracker noise floor ($0.0496^\circ$) and below a pre-registered $0.05^\circ$ practical threshold, while the shared classical backbone carries a 4.49~s recovery-time trade-off relative to an adaptive sliding-mode FTC baseline.
+    \item \textbf{Causal Attribution Through Falsification:} Adversarial stress falsification uncovered catastrophic constant-bias covariance collapse in standard scalar-forgetting recursive least squares (RLS). Replacing scalar forgetting with Kulhav\'y rank-1 directional forgetting removes that collapse across evaluated conditions, and paired factorial ablations demonstrate that OOD survivability (0/300 controllable loss of control vs.\ 5/300 and 36.4\% optimization failures for adaptive sliding-mode FTC) belongs primarily to the classical LQR-ESO and directional-forgetting backbone, which gated RL preserves while suppressing the $4\times$ control chatter and 25\%--75\% adversarial replay failures of unconstrained and barrier-filtered RL.
+    \item \textbf{Honest Deconstruction of Gating Components and PIL Implementability:} Single-factor ablations establish that only the error-deadzone need gate prevents nominal pointing degradation (geometric mean ratio 2.6636 when removed), whereas directional and trust-scaling factors show sub-margin or inverted average-pointing effects under symmetric actuation; furthermore, cross-validation in Basilisk 2.12.2 together with processor-in-the-loop verified numerical parity and measured timing margin on an STM32H563 (Cortex-M33) microcontroller and a Raspberry Pi~5 single-board computer at the 5~Hz control rate, with emulated sensors and actuators, establish onboard implementability without claiming hardware-in-the-loop (HIL), formal static worst-case execution time (WCET), or flight qualification.
+\end{enumerate}
+
+%% ---------------------------------------------------------------------------
+\section{Spacecraft Plant, Disjoint Fault Manifold, and Trajectory-Independent Oracle}
+\label{sec:plant}
+
+\subsection{Spacecraft Dynamics, Sensors, and Estimators}
+
+We consider a rigid 100~kg three-axis stabilized spacecraft in a circular 500~km, $51.6^\circ$ low-Earth orbit governed by rigid-body Euler rotational kinematics and wheel-coupled attitude dynamics \cite{MarkleyCrassidis2014}. The inertial-to-body attitude quaternion $q_{\mathrm{ib}} \in S^3$ follows scalar-first Hamilton kinematics $\dot{q}_{\mathrm{ib}} = \frac{1}{2}\,q_{\mathrm{ib}} \otimes [0, \omega_{\mathrm{b}}^\top]^\top$, while total angular momentum conservation obeys
+\begin{equation}
+J\dot{\omega}_{\mathrm{b}} = -\omega_{\mathrm{b}} \times \left(J\omega_{\mathrm{b}} + A_{\mathrm{rw}} h_{\mathrm{rw}}\right) - \tau_{\mathrm{rw}} + \tau_{\mathrm{mtq}} + \tau_{\mathrm{gg}} + \tau_{\mathrm{mag}} + \tau_{\mathrm{fric}},
+\label{eq:dynamics}
+\end{equation}
+where $J = \mathrm{diag}(16.67, 16.67, 16.67)\;\mathrm{kg\cdot m^2}$ is the nominal inertia tensor, $A_{\mathrm{rw}} = I_3$ aligns three orthogonal reaction wheels with body principal axes (maximum command torque $\pm 0.15\;\mathrm{N\cdot m}$, momentum storage $\pm 6.0\;\mathrm{N\cdot m\cdot s}$, rotor axial inertia $0.0149\;\mathrm{kg\cdot m^2}$, first-order command lag time constant $\tau_c = 0.1\;\mathrm{s}$), and three orthogonal magnetorquers ($\pm 2.0\;\mathrm{A\cdot m^2}$) generate $\tau_{\mathrm{mtq}} = m_{\mathrm{cmd}} \times B_{\mathrm{b}}$ against the geomagnetic field $B_{\mathrm{b}}$ modeled via IGRF-14 degree-13 spherical harmonics. External orbital disturbances comprise gravity-gradient torque $\tau_{\mathrm{gg}}$ and bounded residual magnetic dipole torque $\tau_{\mathrm{mag}}$; aerodynamic drag and solar radiation pressure remain omitted as scoped environmental exclusions. Discrete flight software executes at 5~Hz ($\Delta t = 0.2\;\mathrm{s}$, zero-order hold) over a 100~Hz continuous-time RK4 plant propagator across 160~s nadir-pointing episodes initiated from $35^\circ$--$60^\circ$ slews.
+
+Onboard sensing reflects small-satellite avionics executing at 5~Hz:
+\begin{itemize}
+    \item \textbf{Three-Axis Gyroscope:} Discrete sample white noise $\sigma_g = 2.0 \times 10^{-4}\;\mathrm{rad/s}$ at 5~Hz ($\Delta t = 0.2\;\mathrm{s}$, equivalent continuous angular random walk $\sigma_g\sqrt{\Delta t} = 8.94 \times 10^{-5}\;\mathrm{rad/\sqrt{s}}$), random initial bias ($5.0 \times 10^{-4}\;\mathrm{rad/s}$ standard deviation), and random-walk bias drift ($1.0 \times 10^{-5}\;\mathrm{rad/s^{3/2}}$).
+    \item \textbf{Star Tracker and Magnetometer:} Per-axis Gaussian attitude noise $\sigma_{\mathrm{ST}} = 5.0 \times 10^{-4}\;\mathrm{rad}$ yielding a three-axis RMS ($\sqrt{3}\,\sigma_{\mathrm{ST}}$) star-tracker noise floor of $0.0496^\circ$, subject to stochastic occlusion/outage episodes and delayed frames; three wheel tachometers; and a three-axis fluxgate magnetometer with bounded calibration error.
+    \item \textbf{Six-State Multiplicative Extended Kalman Filter (MEKF):} Fuses star-tracker quaternions and gyro rates via error-state covariance propagation, discrete process noise scaling, Joseph-form measurement updates, and post-dropout covariance resets \cite{Markley2003JGCD,MarkleyCrassidis2014}. Under nominal fault-free excitation, MEKF state estimation achieves a baseline pointing error floor of $0.0158^\circ$ RMS---approximately one-third of single-frame star-tracker noise.
+\end{itemize}
+Ground-truth inertia perturbations, true wheel effectiveness vector $h_{\mathrm{true}}$, true additive friction/stiction torques, and exact attitude states are structurally isolated from all onboard modules and enforced via automated unit-level leakage assertions.
+
+\subsection{Parameterized 18-Dimensional Fault Space and Disjoint Splits}
+
+To prevent evaluation overfitting and cleanly separate interpolation from extrapolation, every simulated scenario draws from an 18-dimensional continuous fault and uncertainty vector spanning: (i) multiplicative effectiveness loss across all three wheels ($h_i \in [0, 1]$); (ii) constant wheel bias torque and nonlinear Coulomb/stiction friction; (iii) stuck or locked wheel spin-rate faults; (iv) star-tracker occlusion duration, cadence jitter, and gyro bias anomalies; (v) magnetometer scale and offset disturbances; and (vi) bounded $\pm 5\%$ to $\pm 25\%$ parametric uncertainty in spacecraft inertia, actuator time constants, and residual magnetic dipole moments.
+
+As illustrated in Fig.~\ref{fig:fault_map}, this manifold is partitioned deterministically into four disjoint regimes:
+\begin{enumerate}
+    \item \textbf{Development and Validation Splits:} Used exclusively for estimator reformulation, controller hyperparameter selection (six candidate configurations over two seeds), candidate policy freeze, and embedded PIL parity testing.
+    \item \textbf{In-Distribution Confirmatory Suite (Nominal-Test, 300 seed clusters):} Partitioned evenly into five 60-cluster strata covering nominal operation, bias/stiction friction, partial effectiveness loss, combined multi-faults, and parametric model mismatch.
+    \item \textbf{Out-of-Distribution Confirmatory Suite (OOD-Test, 300 disjoint clusters):} Exercises unseen fault severities, held-out dead-wheel axes, compound sensor dropouts, and harsher parametric shifts excluded from training distributions.
+    \item \textbf{Extreme-Stress Suite (Stress-Test, 300 clusters):} Probes near-singularity torque saturation and severe simultaneous degradation across physical stability boundaries.
+\end{enumerate}
+All confirmatory seeds remained protected by a hash-verified test-lock guard prior to protocol amendment closure and model weight lockdown; an untouched held-out reserve cohort remains uninspected.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig02_fault_feasibility_map.png}
+    \caption{Disjoint 18-dimensional fault manifold partition and linear-programming physical feasibility oracle margin calibration across development, Nominal-Test, OOD-Test, and Stress-Test regimes.}
+    \label{fig:fault_map}
+\end{figure}
+
+\subsection{Trajectory-Independent Physical Feasibility Oracle}
+
+A pervasive flaw in fault-tolerant RL benchmarking arises when scenario controllability is labeled using whether a baseline controller survived a simulation run---introducing controller-dependent circularity. Here, scenario feasibility is classified strictly pre-simulation via a trajectory-independent physical feasibility oracle inspecting instantaneous linear-programming (LP) torque and momentum margins against worst-case orbital geomagnetic directions and true fault parameters. An episode is designated \emph{infeasible} when worst-case signed torque authority falls strictly below $-0.05\;\mathrm{N\cdot m}$ (or continuous single-axis wheel failure coincides with insufficient orthogonal magnetorquer reachability), \emph{boundary} when signed margin lies within $[-0.05, 0)\;\mathrm{N\cdot m}$, and \emph{controllable} when instantaneous three-axis authority stays positive throughout the maneuver envelope. This oracle achieved 100\% classification parity across 286 independent LP reference audits, removing post-hoc selection bias from confirmatory and supervisory metrics.
+
+%% ---------------------------------------------------------------------------
+\section{CCR Architecture and Estimator Synthesis}
+\label{sec:arch}
+
+As shown in Fig.~\ref{fig:arch} and quantified in the onboard compute inventory, the deployed CCR controller comprises 11 sequential onboard functional blocks executing at 5~Hz within approximately 18,740 floating-point operations per step ($\approx 25.9\;\mathrm{KB}$ static read-only parameters and $\approx 1.83\;\mathrm{KB}$ persistent state): (1) sensor interface sanitization, (2) 6-state MEKF, (3) Kulhav\'y rank-1 directional-forgetting capability RLS estimator, (4) LVLH reference kinematics, (5) 3-axis nonlinear ESO with actuator lag predictor, (6) CARE-LQR with underactuated dead-wheel schedule, (7) physical fault-symptom extractor, (8) 5-mode supervisory monitor, (9) observation assembler and $30 \rightarrow 64 \rightarrow 64 \rightarrow 3$ ReLU/tanh residual SAC actor multilayer perceptron (6,339 float32 parameters clamped within $\varepsilon_g = 0.015\;\mathrm{N\cdot m}$), (10) factored multiplicative authority gate ($\rho \cdot \alpha \cdot G$), and (11) box-constrained capability-aware allocator computing reaction-wheel torques and magnetorquer dipoles. Training-only twin Q-critics, replay buffers, entropy weights, and ground-truth oracles \cite{Haarnoja2018SAC,Pinto2018Asymmetric} are completely absent from flight software.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig01_architecture.png}
+    \caption{Closed-loop capability-gated residual SAC flight architecture: sensor sanitization, 6-state MEKF, Kulhav\'y (1987) directional-forgetting RLS, CARE-LQR + ESO classical backbone, 5-mode supervisory monitor, deterministic $\rho \cdot \alpha \cdot G$ gate, and box-constrained capability-aware allocator.}
+    \label{fig:arch}
+\end{figure}
+
+\subsection{Classical Dual-Layer Backbone and Box-Constrained Allocator}
+
+The classical backbone integrates a continuous algebraic Riccati equation LQR tracking regulator with a nonlinear extended state observer estimating lumped wheel friction and external orbital disturbances $\hat{d}_k$ \cite{Han2009TIE}, coupled to a first-order lag compensation predictor accounting for the 0.1~s reaction-wheel response constant. Let $e_{\theta,k} \in \mathbb{R}^3$ denote the LVLH rotation-vector attitude error and $e_{\omega,k} \in \mathbb{R}^3$ the angular-rate error. The baseline control demand is
+\begin{equation}
+\tau_{\mathrm{base},k} = -K_p e_{\theta,k} - K_d e_{\omega,k} - \hat{d}_k,
+\label{eq:lqr_eso}
+\end{equation}
+bounded symmetrically within available physical envelopes. Whenever persistent wheel immobilization is identified along an estimated axis alongside non-degenerate geomagnetic projection $\|B_{\mathrm{b},k} \times \hat{e}_{\mathrm{dead}}\| > \epsilon_B$, an underactuated magnetic control law \cite{Shen2017TCST} delegates dead-axis torque regulation and perpendicular angular-momentum unloading to the magnetorquer triad before solving reaction-wheel dispatch. Combined body-frame request $\tau_{\mathrm{req},k} = \tau_{\mathrm{base},k} + \tau_{\mathrm{rl,gated},k}$ is solved via a deterministic 30-iteration projected Gauss--Seidel box-constrained quadratic program minimizing $\|\mathrm{diag}(\hat{g}_k)\,u_{\mathrm{rw}} + \hat{b}_k - \tau_{\mathrm{req},k}\|_2^2$ under capability-scaled saturation limits, followed by excess magnetorquer torque dispatch and secular momentum dumping.
+
+\subsection{Kulhav\'y (1987) Rank-1 Directional Forgetting for Bias-Cancellation Resilience}
+
+A decisive discovery during pre-confirmatory adversarial stress falsification exposed an estimator vulnerability affecting both classical and neural loops alike. Each reaction-wheel axis employs a two-parameter RLS filter mapping estimated wheel acceleration and previous commanded torque to effectiveness $\hat{g}_i \in [0, 1.25]$ and additive torque bias $\hat{b}_i$. Under the prototype's legacy scalar isotropic forgetting scheme ($\lambda_{\mathrm{iso}} = 0.992$, updating covariance globally via $P_{k+1} = P_k / \lambda_{\mathrm{iso}}$), steady nadir hold under constant Coulomb bias creates near-collinear regressor vectors $\phi_k = [u_{\mathrm{cmd},k}, 1]^\top$: constant torque opposes constant friction, starving the effectiveness subspace of persistent excitation while inflating unexcited covariance eigenvalues exponentially. Across 11 forensic development trajectories and OOD replays (Fig.~\ref{fig:rls_windup}), transient orbital disturbances arriving after steady hold triggered sudden $\hat{g}_i \rightarrow 0$ collapse on completely \emph{healthy} biased wheels, inducing false dead-wheel switching and severe pointing departures (raising the isotropic-RLS classical comparator's OOD 10\% conditional value-at-risk, $\mathrm{CVaR}_{10}$, to $1.5000^\circ$).
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig06_rls_windup_before_after_e39.png}
+    \caption{Forensic resolution of constant-bias covariance windup: isotropic scalar forgetting ($\lambda_{\mathrm{iso}} = 0.992$) inflates unexcited effectiveness covariance and triggers false $\hat{g}_i \rightarrow 0$ collapse on healthy biased wheels, whereas Kulhav\'y (1987) rank-1 directional forgetting ($\lambda = 0.96$) preserves conditioned $\hat{g}_i$ across steady hold and orbital disturbances.}
+    \label{fig:rls_windup}
+\end{figure}
+
+We resolved covariance windup cleanly without masking true degradation by replacing scalar forgetting with Kulhav\'y rank-1 directional forgetting \cite{Kulhavy1987Automatica,Bittanti1990Automatica,CaoSchwartz2000Automatica,Salgado1988IJC} parameterized at forgetting factor $\lambda = 0.96$ inside the onboard capability estimator. Whenever scalar excitation energy satisfies $r_k = \phi_k^\top P_k \phi_k > \epsilon_\phi$, prior covariance inflates strictly along the rank-1 subspace aligned with $P_k \phi_k$:
+\begin{equation}
+P_{k|k-1} = P_k + \frac{1 - \lambda}{\lambda}\,\frac{P_k \phi_k \phi_k^\top P_k}{\phi_k^\top P_k \phi_k},
+\label{eq:kulhavy}
+\end{equation}
+leaving orthogonal unexcited directions invariant ($P_{k|k-1} = P_k$ under negligible excitation). Symmetric positive-definiteness and bounded eigenvalues follow analytically at negligible $\approx 820\;\mathrm{FLOPs/step}$ cost. Crucially, while removing constant-bias covariance collapse across all evaluated scenarios, halting unexcited inflation also slows covariance decay immediately after an abrupt wheel seizure occurring near zero commanded torque---explaining the detection latency trade-off observed in supervisory tests below.
+
+\subsection{Factored Authority Gate and Physics-Grounded Supervisory Mode Logic}
+
+Residual neural commands undergo norm projection $\tilde{\tau}_{\mathrm{rl},k} = \varepsilon_g\,\mathrm{clip}_{L_2}(\pi_\theta(z_k))$ ($\varepsilon_g = 0.015\;\mathrm{N\cdot m}$) followed by a three-factor deterministic modulation law:
+\begin{equation}
+\tau_{\mathrm{rl,gated},k} = \rho(e_{\theta,k}, e_{\omega,k}, \mathrm{resid}_{\mathrm{ema},k}) \cdot \alpha(\gamma_{\mathrm{obs},k}, P_{\mathrm{MEKF},k}, \hat{c}_{\mathrm{cap},k}, \hat{\omega}_k, \mathrm{mode}_k) \odot G(\hat{m}_{\mathrm{dir},k}) \odot \tilde{\tau}_{\mathrm{rl},k}.
+\label{eq:gate}
+\end{equation}
+\begin{enumerate}
+    \item \textbf{Error-Deadzone Need Gate ($\rho \in [0, 1]$):} Clamps identically to zero while pointing remains inside a settled quiet zone (geodesic attitude error $\le 0.0035\;\mathrm{rad}$, rate error norm $\le 0.0012\;\mathrm{rad/s}$, wheel residual EMA $\le 0.045$, linearly activated above normalized score $0.06$), suppressing quiescent neural dithering.
+    \item \textbf{Asymmetric Trust Gate ($\alpha \in [0, 1]$):} Aggregates supervisory mode weight, MEKF observability confidence ($\gamma_{\mathrm{obs}}$), estimation covariance trace decay, capability confidence ($\hat{c}_{\mathrm{cap}}$), and high-rate OOD attenuation, governed by an asymmetric rate filter (fast shutdown slew $2.5\;\mathrm{s}^{-1}$, gradual recovery slew $0.35\;\mathrm{s}^{-1}$).
+    \item \textbf{Directional Margin Projection ($G \in [0, 1]^3$):} Scales per-axis neural contributions proportionally to estimated directional torque margin $\hat{m}_{\mathrm{dir},i}$.
+    \item \textbf{Five-Mode Supervisory State Machine:} Evaluates MEKF validity, minimum normalized torque singular value ($\sigma_{\min} < 0.08$), actuator wall deficits, and momentum margins across five hysteresis-stabilized operating states (nominal, suspect, confirmed-fault, recovery, and infeasible-authority latch). Whenever persistent physical infeasibility engages the infeasible-authority latch, supervisory permission revokes neural authority ($\alpha \rightarrow 0$, forcing $\tau_{\mathrm{rl,gated},k} = 0$) and preserves smooth classical fallback without switching transients \cite{Sha2001Simplex,Hobbs2023MCS}.
+\end{enumerate}
+
+During offline training behind an active noisy estimator and gate, actor parameters receive clean noise-free state observables (Clean-Obs SAC) to prevent high-frequency measurement amplification through the neural policy, while asymmetric twin Q-critics exploit ground-truth fault states cleanly \cite{Pinto2018Asymmetric}. All 10 learning configurations (8 training seeds each, 200,000 timesteps per seed under identical policy architecture and optimizer schedules) were standardized under the Kulhav\'y estimator protocol---comprising 72 newly trained policies alongside 8 SHA-256 hash-verified unchanged policies for the oracle-gated comparator (whose oracle feature inputs never access onboard RLS covariance).
+
+%% ---------------------------------------------------------------------------
+\section{Conditional Bounded-Influence Analysis}
+\label{sec:theory}
+
+Unlike optimization-based run-time shields that solve online quadratic programs at every step \cite{Ames2017TAC,Cheng2019CBFRL}, CCR establishes a \emph{conditional, discrete-time per-episode bounded-influence invariant} over the closed-loop trajectory relative to the matched zero-residual classical backbone \cite{JiangWang2001Automatica,Sontag2008ISS}. Let $\Delta x_k = x_k - x_k^{\mathrm{base}}$ denote the state discrepancy induced by residual torque under identical stochastic realizations of sensor noise, orbital disturbances, and initial slews within a local domain governed by six explicit operating assumptions:
+\begin{itemize}
+    \item \textbf{Assumption 1 (Bounded Fault and Parametric Envelope):} Plant inertia perturbations, reaction-wheel command lag, and exogenous orbital disturbance torques lie within pre-declared compact bounds over the horizon.
+    \item \textbf{Assumption 2 (Momentum Estimation Error Bound):} Onboard wheel angular-momentum discrepancy satisfies $\|h_{\mathrm{rw},k} - \hat{h}_{\mathrm{rw},k}\| \le \hat{\delta}_h$ across the evaluated interval.
+    \item \textbf{Assumption 3 (Contractive 5~Hz ZOH + Lag Linearization):} Near-nadir zero-order-hold linearized closed-loop dynamics (including the 6th-order attitude/rate state augmented with 0.1~s first-order actuator lag) define a Schur-stable transition matrix $A_{\mathrm{cl}}$ admitting a discrete Lyapunov matrix $P_6 \succ 0$ solving $A_{\mathrm{cl}}^\top P_6 A_{\mathrm{cl}} - P_6 \preceq -Q_{\mathrm{d}}$ (verified numerically across 2,000 ZOH and 2,000 RK4 trajectory evaluations with zero violations).
+    \item \textbf{Assumption 4 (State Observability Floor):} MEKF observability stays above nominal continuity limits ($\hat{\gamma}_{\mathrm{obs}} \ge 0.85$) outside transient dropouts.
+    \item \textbf{Assumption 5 (Invariant Operating Ellipsoid and Non-Saturation):} Tracking state remains inside the forward-invariant Lyapunov ellipsoid $\Omega_c = \{e : e^\top P_6 e \le c\}$ bounding attitude error below $5.72^\circ$ without prolonged command saturation.
+    \item \textbf{Assumption 6 (Supervisory Compliance):} Whenever persistent authority infeasibility engages the supervisory latch, residual neural torque vanishes identically ($\tau_{\mathrm{rl,gated},k} \equiv 0$).
+\end{itemize}
+
+\medskip
+\noindent\textbf{Proposition 1 (Conditional Per-Episode Bounded Influence).}
+\emph{Under Assumptions 1--6, because $\|\tau_{\mathrm{rl,gated},k}\|_2 \le \rho_k \alpha_k \varepsilon_g \le \varepsilon_g$ at every 5~Hz control cycle, discrete-time input-to-state stability theory \cite{JiangWang2001Automatica,Sontag2008ISS} implies that any trajectory within $\Omega_c$ satisfies the closed-form per-episode pointing-excess envelope}
+\begin{equation}
+\mathrm{RMS}_{\mathrm{gated}} - \mathrm{RMS}_{\mathrm{base}} \le b_{\mathrm{ep}}\!\left(\varepsilon_g, \hat{\delta}_h, \hat{\gamma}_{\mathrm{obs}}, w_{\mathrm{bg}}\right) = \kappa_{\mathrm{lyap}}(\hat{\gamma}_{\mathrm{obs}})\!\left[\varepsilon_g\,\bar{g}_{\mathrm{cl}} + c_h \hat{\delta}_h + c_w w_{\mathrm{bg}}\right],
+\label{eq:bep}
+\end{equation}
+\emph{where $\bar{g}_{\mathrm{cl}}$ is the induced $L_1$ impulse response norm of the contractive LQR-ESO + lag loop and $w_{\mathrm{bg}}$ aggregates bounded sensor/disturbance mismatch terms.}
+\medskip
+
+Comparing candidate torque ceilings on development splits showed why torque magnitude locking is decisive: raising $\varepsilon_g$ from $0.015\;\mathrm{N\cdot m}$ to $0.060\;\mathrm{N\cdot m}$ yielded vacuous worst-case bounds exceeding $1.5^\circ$ and permitted multi-degree pointing excursions, whereas locking $\varepsilon_g = 0.015\;\mathrm{N\cdot m}$ tightens the worst-case analytical envelope below $0.55^\circ$. Following aerospace and aviation ML design-assurance guidelines \cite{ECSS2024MLHandbook,EASACoDANN2020}, $b_{\mathrm{ep}}$ provides traceable, empirically checkable per-episode bounded-influence accounting strictly conditioned on Assumptions 1--6 rather than an unconditional safety assertion.
+
+%% ---------------------------------------------------------------------------
+\section{Verification Methodology, Baselines, and Pre-Registration Governance}
+\label{sec:method}
+
+\subsection{Pre-Registration, Governance, and Multi-Seed Selection}
+
+To prevent post-hoc hypothesis fishing and seed selection bias common in empirical RL benchmarks \cite{Henderson2018AAAI,Colas2018Seeds,Agarwal2021Precipice}, all statistical hypotheses, non-inferiority bounds, practical pointing margins, and adversarial falsification protocols were SHA-256 sealed prior to unsealing test seeds. Policy selection between clean-observation SAC and symmetric noisy-observation asymmetric-critic SAC occurred exclusively on validation splits; clean-observation SAC outperformed its comparator across validation runs and all eight random training seeds were carried forward unmodified.
+
+\subsection{Arm Taxonomy (Main Six-Arm Set and Component Ablations)}
+
+Confirmatory testing evaluates six matched control architectures built atop identical sensor sanitization, 6-state MEKF, and capability-aware allocation components:
+\begin{enumerate}
+    \item \textbf{CCR:} Proposed clean-observation residual SAC + factored $\rho \cdot \alpha \cdot G$ gate + 5-mode supervisor over CARE-LQR + ESO + Kulhav\'y RLS.
+    \item \textbf{Backbone-Zero (LQR-ESO):} Identical architectural wrapper with neural residual command forced identically to zero (reproducing the standalone classical LQR-ESO baseline trajectory-for-trajectory).
+    \item \textbf{ASMC-FTC:} Adapted adaptive sliding-mode finite-time FTC comparator \cite{Xiao2012TCST,Cai2008JGCD}, incorporating four explicit digital-implementation adaptations documented for equitable comparison: (i) rigid-body kinematics ($\eta = 0$), (ii) eigenaxis rate saturation ($0.08\;\mathrm{rad/s}$) with analytical Jacobian matching the LQR slew envelope, (iii) 5~Hz discretization with conditional anti-windup and star-tracker outage leakage, and (iv) sharing the identical box-constrained capability allocator rather than an unconstrained pseudo-inverse. Tuned over 12 validation configurations before lockdown.
+    \item \textbf{Ungated-RL:} Identical clean-observation SAC actor clamped at $\varepsilon_g = 0.015\;\mathrm{N\cdot m}$ but lacking error-deadzone ($\rho$), trust ($\alpha$), directional ($G$), and supervisory cutoffs.
+    \item \textbf{CBF-RTA:} Control barrier function quadratic-program run-time assurance safety filter wrapping residual SAC \cite{Ames2017TAC,McQuinn2024Aero,Dunlap2024AIAA}.
+    \item \textbf{Oracle-Gate (priv.):} Residual SAC modulated by uncorrupted ground-truth actuator health (retaining its SHA-verified pre-fix weight lock strictly as an oracle upper-bound/confound reference).
+\end{enumerate}
+
+Additional auxiliary arms isolate causal mechanisms: a bounded random perturbation inside the identical gate (\textbf{Random-Gate}) verifies worst-case bounded-influence compliance; an earlier scalar-forgetting classical reference (\textbf{Isotropic-RLS}, $\lambda_{\mathrm{iso}} = 0.992$) quantifies bias-cancellation collapse; and eight single-factor ablations remove $\rho$, $\alpha$, $G$, or the supervisory latch, substitute collinear geometric projection, strip ESO disturbance rejection, swap in noisy actor observations, or place the gate over an ASMC-FTC backbone.
+
+\subsection{Statistical Endpoints, Margins, and Falsification Engines}
+
+Confirmatory inference pools per-cluster summaries across all eight policy seeds using cluster-robust bootstrap resampling ($B = 5{,}000$ iterations):
+\begin{itemize}
+    \item \textbf{Pointing Ratio and Practical Threshold:} Cluster geometric mean RMS ratio ($\mathrm{GMR}_{\mathrm{reg}}$) against Backbone-Zero or ASMC-FTC, testing non-inferiority ($\mathrm{UB95} \le 1.25$) and pre-registered practical pointing superiority ($\ge 0.05^\circ$ absolute RMS reduction distinguishing practical superiority from sub-margin refinement).
+    \item \textbf{Recovery Latency:} Settled 80~s restricted mean settling time difference ($\Delta\mathrm{RMST}$, non-inferiority margin $\le +2.0\;\mathrm{s}$).
+    \item \textbf{Controllable Loss of Control (LoC):} Binary event defined as attitude error exceeding $5.0^\circ$ outside initial slews or numerical divergence, evaluated via exact paired McNemar tests \cite{McNemar1947Psychometrika} and one-sided 95\% Clopper--Pearson upper bounds \cite{ClopperPearson1934} ($\mathrm{UB95} \le 1.2\%$).
+    \item \textbf{Multiple-Testing Control:} Holm--Bonferroni step-down family-wise error correction \cite{Holm1979ScandJStat} across three confirmatory test families, reporting conservative Phipson--Smyth bounds ($p < 4.0 \times 10^{-4}$ for $0/5{,}000$ bootstrap counts) \cite{PhipsonSmyth2010SAGMB}.
+\end{itemize}
+
+In parallel, an automated black-box safety falsification engine \cite{Corso2021JAIR,Annpureddy2011STaLiRo} executes 11,200 directed searches across OOD manifolds---spanning 64-cluster Sobol low-discrepancy probes, CMA-ES evolutionary worst-case pointing optimizers \cite{Hansen2006CMAES}, and 8-seed deterministic adversarial OOD replays alongside subset-simulation scaling diagnostics \cite{AuBeck2001Subset}---to expose rare corner-case instabilities concealed by uniform random priors.
+
+%% ---------------------------------------------------------------------------
+\section{Confirmatory Results and Post-Hoc Diagnostics}
+\label{sec:results}
+
+Across 88,006 confirmatory evaluation episodes and 11,200 adversarial searches, pre-registered decision logic formally resolves sub-margin precision refinement with a recovery-time non-inferiority caveat. Figures~\ref{fig:forest}--\ref{fig:supervisor} and Tables~\ref{tab:main6}--\ref{tab:ablations} establish every quantitative effect.
+
+\subsection{Main Six-Arm Summary and Paired OOD / Stress Attribution}
+
+Comparing all six core architectures across Nominal-Test, OOD-Test, and Stress-Test controllable cohorts (Table~\ref{tab:main6} and Table~\ref{tab:mcnemar}) yields three central findings:
+\begin{enumerate}
+    \item \textbf{Zero In-Distribution and OOD LoC Across Shared Backbone and Neural Arms:} In both Nominal-Test and OOD-Test ($n = 300$ clusters each), CCR, Backbone-Zero (LQR-ESO), Ungated-RL, CBF-RTA, and Oracle-Gate achieve \textbf{0/300 controllable LoC} (exact one-sided 95\% Clopper--Pearson upper bound $\mathrm{UB95} = 0.99\%$, strictly within the pre-registered $1.2\%$ maximum tolerable LoC bound for zero observed events across 300 clusters). Because zero-event ties yield identical $0.00\;\mathrm{pp}$ risk differences ($[-1.26, +1.26]$, $p_{\mathrm{Holm}} = 1.0$), confirmatory binary LoC superiority between neural variants remains formally \textbf{INCONCLUSIVE} at this sample size.
+    \item \textbf{Causal Attribution of OOD and Stress Survivability to the Classical Backbone:} Contrasted against adaptive sliding-mode FTC, \textbf{ASMC-FTC experiences 5/300 (1.67\%, $\mathrm{UB95} = 3.47\%$) controllable OOD LoC failures and 22/300 (7.33\%, $\mathrm{UB95} = 10.31\%$) extreme-stress LoC failures}, whereas CCR limits LoC to \textbf{0/300 in OOD-Test} (exact paired McNemar $n_{10} = 5, n_{01} = 0$, $p = 0.0625$) and \textbf{10/300 (3.33\%, $\mathrm{UB95} = 5.59\%$) in Stress-Test} (Table~\ref{tab:mcnemar}). Crucially, Backbone-Zero (LQR-ESO) achieves the \textbf{exact same 0/300 OOD LoC} (zero discordant pairs against CCR) and \textbf{9/300 (3.00\%, $\mathrm{UB95} = 5.18\%$) stress LoC} (paired stress comparison $n_{10} = 1, n_{01} = 0$, $p = 1.0$). Consequently, OOD and stress survivability gains over ASMC-FTC demonstrate a classical-backbone origin (CARE-LQR + ESO + Kulhav\'y estimator), which gated residual RL preserves without degradation.
+    \item \textbf{Precision, Settling Recovery, and Torque Chatter Trade-Off:} In Nominal-Test, CCR improves steady pointing over Backbone-Zero ($\mathrm{GMR}_{\mathrm{reg}} = 0.8791$, $\mathrm{UB95} = 0.8850 \le 1.25$, $\Delta\mathrm{RMST} = -0.981\;\mathrm{s}$, $p_{\mathrm{Holm}} < 1.0 \times 10^{-3}$) and retains OOD non-inferiority against both LQR-ESO ($\mathrm{GMR}_{\mathrm{reg}} = 0.9535$, $\Delta\mathrm{RMST} = -0.285\;\mathrm{s}$) and ASMC-FTC ($\mathrm{GMR}_{\mathrm{reg}} = 0.9249$, $\Delta\mathrm{RMST} = -1.512\;\mathrm{s}$). Conversely, against fast-converging ASMC-FTC inside Nominal-Test, CCR satisfies the pointing non-inferiority bound ($\mathrm{GMR}_{\mathrm{reg}} = 1.2077$, $\mathrm{UB95} = 1.2257 \le 1.25$) but misses the settling-time threshold ($\Delta\mathrm{RMST} = +4.489\;\mathrm{s}$, $\mathrm{UB95} = +4.955\;\mathrm{s} > +2.0\;\mathrm{s}$), yielding the formal non-inferiority caveat. Simultaneously, CCR keeps reaction-wheel torque total variation low in both Nominal-Test ($4.889\;\mathrm{N\cdot m}$) and OOD-Test ($5.275\;\mathrm{N\cdot m}$ vs.\ $5.259\;\mathrm{N\cdot m}$ for Backbone-Zero), avoiding the nearly fourfold chatter inflation of Ungated-RL ($18.926\;\mathrm{N\cdot m}$ ID, $19.613\;\mathrm{N\cdot m}$ OOD) and CBF-RTA ($23.523\;\mathrm{N\cdot m}$ ID, $23.036\;\mathrm{N\cdot m}$ OOD), while Oracle-Gate deteriorates in OOD regimes ($0.1217^\circ$ IQM, $\mathrm{CVaR}_{10} = 2.4890^\circ$).
+\end{enumerate}
+
+\begin{table}[tbp]
+\centering
+\caption{Main Six-Arm Confirmatory Results Across Nominal-Test, OOD-Test, and Stress-Test Regimes (2,400 Policy Episodes per Neural Arm; 300 Deterministic Classical Episodes; Backbone-Zero Represents the Matched Zero-Residual Baseline).}
+\label{tab:main6}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+Regime & Arm & Eps & LoC & UB95 (\%) & $\mathrm{GMR}_{\mathrm{reg}}$ & IQM ($^\circ$) & p95 ($^\circ$) & $\mathrm{CVaR}_{10}$ ($^\circ$) & RMST (s) & TV ($\mathrm{N\cdot m}$) & $\dot{\omega}_{\mathrm{rms}}$ \\
+\midrule
+\multirow{6}{*}{Nominal-Test}
+ & CCR & 2,400 & 0/300 & 0.99 & 0.8791 & 0.0462 & 0.1051 & 0.1113 & 6.813 & 4.889 & 0.0212 \\
+ & Backbone-Zero (LQR-ESO) & 300 & 0/300 & 0.99 & 1.0000 & 0.0613 & 0.1294 & 0.1399 & 7.794 & 4.891 & 0.0212 \\
+ & ASMC-FTC & 300 & 0/300 & 0.99 & 0.7279 & 0.0296 & 0.0558 & 0.0618 & 2.324 & 6.110 & 0.0241 \\
+ & Oracle-Gate (priv.) & 2,400 & 0/300 & 0.99 & 0.8217 & 0.0387 & 0.0804 & 0.0937 & 5.619 & 4.700 & 0.0211 \\
+ & CBF-RTA & 2,400 & 0/300 & 0.99 & 1.5867 & 0.1219 & 0.2469 & 0.2577 & 6.316 & 23.523 & 0.1180 \\
+ & Ungated-RL & 2,400 & 0/300 & 0.99 & 1.6538 & 0.1279 & 0.2769 & 0.2894 & 6.437 & 18.926 & 0.0944 \\
+\midrule
+\multirow{6}{*}{OOD-Test}
+ & CCR & 2,400 & 0/300 & 0.99 & 0.9535 & 0.0566 & 0.2728 & 0.3987 & 6.857 & 5.275 & 0.0228 \\
+ & Backbone-Zero (LQR-ESO) & 300 & 0/300 & 0.99 & 1.0000 & 0.0624 & 0.2775 & 0.4322 & 7.142 & 5.259 & 0.0227 \\
+ & ASMC-FTC & 300 & 5/300 & 3.47 & 1.0309 & 0.0463 & 1.7508 & 3.3628 & 8.369 & 6.799 & 0.0304 \\
+ & Oracle-Gate (priv.) & 2,400 & 0/300 & 0.99 & 1.8317 & 0.1217 & 2.4285 & 2.4890 & 6.546 & 6.085 & 0.0331 \\
+ & CBF-RTA & 2,400 & 0/300 & 0.99 & 2.7090 & 0.2845 & 0.6190 & 0.7039 & 6.978 & 23.036 & 0.1475 \\
+ & Ungated-RL & 2,400 & 0/300 & 0.99 & 3.1487 & 0.3300 & 0.9139 & 0.9892 & 7.198 & 19.613 & 0.1235 \\
+\midrule
+\multirow{6}{*}{Stress-Test}
+ & CCR & 2,400 & 10/300 & 5.59 & 0.9663 & 0.1077 & 4.6816 & 8.1369 & 12.542 & 5.673 & 0.0282 \\
+ & Backbone-Zero (LQR-ESO) & 300 & 9/300 & 5.18 & 1.0000 & 0.1188 & 4.5594 & 7.9280 & 12.844 & 5.666 & 0.0282 \\
+ & ASMC-FTC & 300 & 22/300 & 10.31 & 1.3772 & 0.1379 & 16.0320 & 33.6271 & 17.261 & 7.093 & 0.0390 \\
+ & Oracle-Gate (priv.) & 2,400 & 9/300 & 5.18 & 1.8168 & 0.2206 & 4.4422 & 7.5152 & 12.400 & 6.609 & 0.0365 \\
+ & CBF-RTA & 2,400 & 11/300 & 6.00 & 2.4635 & 0.3960 & 5.1403 & 10.3972 & 13.109 & 21.649 & 0.1690 \\
+ & Ungated-RL & 2,400 & 11/300 & 6.00 & 2.9413 & 0.5099 & 4.8659 & 8.7808 & 13.491 & 19.562 & 0.1513 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{Paired Exact McNemar Controllable Loss-of-Control Attribution Across OOD-Test and Stress-Test Cohorts ($n = 300$ Paired Clusters per Regime).}
+\label{tab:mcnemar}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+Regime & Contrast ($A$ vs.\ $B$) & $n_{11}$ & $n_{10}$ ($A$ fail) & $n_{01}$ ($B$ fail) & $n_{00}$ & RD (pp) & $p_{\mathrm{2s}}$ & Attribution \\
+\midrule
+OOD-Test & CCR vs.\ ASMC-FTC & 0 & 0 & 5 & 295 & $-1.67$ & 0.0625 & Shared backbone \\
+OOD-Test & Backbone-Zero vs.\ ASMC-FTC & 0 & 0 & 5 & 295 & $-1.67$ & 0.0625 & Classical backbone \\
+OOD-Test & CCR vs.\ Backbone-Zero & 0 & 0 & 0 & 300 & $+0.00$ & 1.0000 & RL preserves backbone \\
+\midrule
+Stress-Test & CCR vs.\ ASMC-FTC & 10 & 0 & 12 & 278 & $-4.00$ & 0.00049 & Shared backbone \\
+Stress-Test & Backbone-Zero vs.\ ASMC-FTC & 9 & 0 & 13 & 278 & $-4.33$ & 0.00024 & Classical backbone \\
+Stress-Test & CCR vs.\ Backbone-Zero & 9 & 1 & 0 & 290 & $+0.33$ & 1.0000 & Cluster-skewed (1 pair) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig03_e42_forest_id_ood_stress.png}
+    \caption{Cluster-robust bootstrap forest plot ($B = 5{,}000$) of geometric mean pointing ratios ($\mathrm{GMR}_{\mathrm{reg}}$) with 95\% confidence intervals and non-inferiority boundaries across Nominal-Test, OOD-Test, and Stress-Test cohorts.}
+    \label{fig:forest}
+\end{figure}
+
+\subsection{Complete Pre-Registered Hypothesis Scorecard}
+
+Every pre-registered confirmatory contrast is graded uniformly in Table~\ref{tab:scorecard} using identical criteria combining Holm significance and pre-registered practical margins:
+\begin{itemize}
+    \item \textbf{In-Distribution Strata Pointing (H3.1--H3.5):} Across bias/stiction ($\mathrm{GMR}_{\mathrm{reg}} = 0.8928$), partial effectiveness (0.8838), combined multi-faults (0.8791), parametric mismatch (0.8946), and nominal pointing (0.8461), all $8/8$ random seeds beat Backbone-Zero ($p_{\mathrm{Holm}} < 4.0 \times 10^{-3}$). Yet absolute pointing reductions span only \textbf{$0.0115^\circ$ to $0.0192^\circ$}---comparable to the $0.0158^\circ$ MEKF estimation floor and strictly below both the $0.0496^\circ$ three-axis RMS ($\sqrt{3}\,\sigma_{\mathrm{ST}}$) star-tracker noise floor and the pre-registered $0.05^\circ$ practical margin (\textbf{Significant; practical margin NOT met}).
+    \item \textbf{Per-Episode Bounded-Influence Validation (H4):} Pooling CCR and Random-Gate across Nominal-Test and OOD-Test yields \textbf{6,876 / 6,876 (100.00\%, 0 violations)} in-domain compliance with Proposition~1's analytical excess bound $b_{\mathrm{ep}}$ (plus 2,724/2,724 out-of-domain controllable trajectories), confirming \textbf{SUPPORTED} status strictly under Assumptions 1--6.
+    \item \textbf{Confirmatory Non-Inferiority and Binary LoC Contrasts (H1, H2, H6):} LQR-ESO non-inferiority in Nominal-Test ($\mathrm{GMR}_{\mathrm{reg}} = 0.8791$) and OOD-Test (0.9535) as well as OOD ASMC-FTC non-inferiority (0.9249) are \textbf{SUPPORTED}; Nominal-Test ASMC-FTC settling non-inferiority ($+4.489\;\mathrm{s} > +2.0\;\mathrm{s}$) is \textbf{NOT SUPPORTED}; and pairwise binary LoC superiority vs.\ competing RL wrappers (0/300 vs.\ 0/300; Stress-Test 10/300 vs.\ 11/300, $\mathrm{RD} = -0.33\;\mathrm{pp}$, $p_{\mathrm{Holm}} = 1.0$) is \textbf{INCONCLUSIVE}.
+\end{itemize}
+
+\begin{table}[tbp]
+\centering
+\caption{Complete Pre-Registered Confirmatory Hypothesis Scorecard (Cluster Bootstrap $B = 5{,}000$; Conservative Phipson--Smyth Bounds and Holm Correction Across Families).}
+\label{tab:scorecard}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+ID & Family & Observed Effect & $p_{\mathrm{Holm}}$ & Pre-Registered Verdict \\
+\midrule
+H1a & F1 & LoC RD $= +0.00\;\mathrm{pp}$ vs.\ Ungated-RL (ID) & 1.0 & INCONCLUSIVE \\
+H1b & F1 & LoC RD $= +0.00\;\mathrm{pp}$ vs.\ CBF-RTA (ID) & 1.0 & INCONCLUSIVE \\
+H1c & F1 & LoC RD $= +0.00\;\mathrm{pp}$ vs.\ Backbone-Zero (ID) & 1.0 & INCONCLUSIVE \\
+H2a & F1 & $\mathrm{GMR} = 0.8791$ ($\mathrm{UB95} = 0.8850$); $\Delta\mathrm{RMST} = -0.981\;\mathrm{s}$ & $< 1.0\times 10^{-3}$ & SUPPORTED \\
+H2b & F1 & $\mathrm{GMR} = 1.2077$ ($\mathrm{UB95} = 1.2257$); $\Delta\mathrm{RMST} = +4.489\;\mathrm{s}$ & 1.0 & NOT SUPPORTED (NI caveat) \\
+\midrule
+H3.1 & F2 & $\mathrm{GMR} = 0.8928$; $\Delta\mathrm{RMS} = -0.0120^\circ$ (Bias/Stic.) & $< 4.0\times 10^{-3}$ & Significant; margin NOT met \\
+H3.2 & F2 & $\mathrm{GMR} = 0.8838$; $\Delta\mathrm{RMS} = -0.0136^\circ$ (Part.\ Eff.) & $< 4.0\times 10^{-3}$ & Significant; margin NOT met \\
+H3.3 & F2 & $\mathrm{GMR} = 0.8791$; $\Delta\mathrm{RMS} = -0.0192^\circ$ (Comb.) & $< 4.0\times 10^{-3}$ & Significant; margin NOT met \\
+H3.4 & F2 & $\mathrm{GMR} = 0.8946$; $\Delta\mathrm{RMS} = -0.0115^\circ$ (Param.) & $< 4.0\times 10^{-3}$ & Significant; margin NOT met \\
+H3.5 & F2 & $\mathrm{GMR} = 0.8461$; $\Delta\mathrm{RMS} = -0.0189^\circ$ (Nominal) & $< 4.0\times 10^{-3}$ & Significant; margin NOT met \\
+H6a & F2 & LoC RD $= +0.00\;\mathrm{pp}$ vs.\ Ungated-RL (OOD) & 1.0 & INCONCLUSIVE \\
+H6b & F2 & LoC RD $= +0.00\;\mathrm{pp}$ vs.\ CBF-RTA (OOD) & 1.0 & INCONCLUSIVE \\
+H6c & F2 & $\mathrm{GMR} = 0.9535$; $\Delta\mathrm{RMST} = -0.285\;\mathrm{s}$ vs.\ LQR-ESO (OOD) & $< 2.0\times 10^{-3}$ & SUPPORTED \\
+H6d & F2 & $\mathrm{GMR} = 0.9249$; $\Delta\mathrm{RMST} = -1.512\;\mathrm{s}$ vs.\ ASMC-FTC (OOD) & $< 2.0\times 10^{-3}$ & SUPPORTED \\
+H6e & F2 & LoC RD $= -0.33\;\mathrm{pp}$ vs.\ Wrappers (Stress) & 1.0 & INCONCLUSIVE \\
+\midrule
+H4 & Det. & $6{,}876 / 6{,}876$ (100.00\%, 0 viol.; $\le 3.15\%$ used) & --- & SUPPORTED (Assump.\ 1--6) \\
+\midrule
+H5a & F3 & Controllable FA $= 1/600$ (0.17\%, $\mathrm{UB95} = 0.79\%$) & $1.40\times 10^{-11}$ & SUPPORTED \\
+H5b & F3 & Infeasible Det.\ $= 315/320$ (98.44\%), lat.\ $p_{95} = 66.78\;\mathrm{s}$ & $1.09\times 10^{-8}$ & NOT SUPPORTED ($p_{95} > 20\;\mathrm{s}$) \\
+H5c & F3 & Boundary ROC-AUC $= 0.8529$ ($[0.7938, 0.9069]$) & 0.1266 & NOT SUPPORTED \\
+H7.1 & F3 & Need-gate removal $\mathrm{GMR} = 2.6636$ ($+0.1664^\circ$) & $< 3.2\times 10^{-3}$ & SUPPORTED \\
+H7.2 & F3 & Trust-gate removal $\mathrm{GMR} = 0.9151$ ($-0.0095^\circ$) & $< 3.2\times 10^{-3}$ & NOT SUPPORTED (inverted) \\
+H7.3 & F3 & Directional $G$ removal $\mathrm{GMR} = 0.9748$ ($-0.0028^\circ$) & $< 3.2\times 10^{-3}$ & NOT SUPPORTED (inverted) \\
+H7.4 & F3 & Supervisory LoC RD $= +1.01\;\mathrm{pp}$ ($n_{10}=5, n_{01}=0$) & 0.1266 & NOT SUPPORTED ($< +2.0\;\mathrm{pp}$) \\
+H7.5 & F3 & Geometric $G$ $\mathrm{GMR} = 0.9992$ ($W = I_3$) & 1.0 & DEGENERATE \\
+H7.6 & F3 & ESO stripping $\mathrm{GMR} = 1.0244$ ($+0.0028^\circ$) & $< 3.2\times 10^{-3}$ & Significant; margin NOT met \\
+H7.7 & F3 & Noisy actor obs.\ $\mathrm{GMR} = 1.0519$ ($+0.0056^\circ$) & $< 3.2\times 10^{-3}$ & Significant; margin NOT met \\
+\midrule
+H8 & Sec. & 0/612 Basilisk LoC ($\mathrm{GMR} = 0.9948\times$); 12.5\% LoC @ 400~ms & --- & SUPPORTED (cross-sim) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Bounded-Influence Envelope, Feasibility Monitoring, and Gate Ablations}
+
+Normalized excess distributions (Fig.~\ref{fig:h4_tightness} and Table~\ref{tab:h4_tight}) demonstrate that realized pointing deviations consume at most \textbf{3.15\%} of $b_{\mathrm{ep}}$ across all 6,876 in-domain runs (Nominal-Test median $\eta_{\mathrm{med}} = -0.64\%$, max $+0.03\%$). This large safety factor confirms empirical compliance across verified domains while showing that ignoring dynamic gate-duty attenuation leaves Proposition~1 analytically conservative.
+
+\begin{table}[tbp]
+\centering
+\caption{Per-Episode Discrete Bounded-Influence Excess Ratio $\eta = (\mathrm{RMS}_{\mathrm{gated}} - \mathrm{RMS}_{\mathrm{base}}) / b_{\mathrm{ep}}$ Under Proposition 1 Assumptions 1--6.}
+\label{tab:h4_tight}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrr}
+\toprule
+Regime & Arm & Domain Cohort & $n$ & Med.\ $b_{\mathrm{ep}}$ ($^\circ$) & $\eta_{p05}$ & $\eta_{\mathrm{med}}$ & $\eta_{p95}$ & $\eta_{\max}$ \\
+\midrule
+Nominal-Test & CCR & In-Domain & 1,933 & 2.222 & $-0.0158$ & $-0.0064$ & $-0.0005$ & $+0.0003$ \\
+Nominal-Test & CCR & Out-of-Domain & 467 & 2.936 & $-0.0218$ & $-0.0051$ & $-0.0001$ & $+0.0042$ \\
+Nominal-Test & Random-Gate & In-Domain & 1,940 & 2.214 & $-0.0009$ & $+0.0000$ & $+0.0008$ & $+0.0035$ \\
+Nominal-Test & Random-Gate & Out-of-Domain & 460 & 2.955 & $-0.0010$ & $-0.0000$ & $+0.0008$ & $+0.0025$ \\
+\midrule
+OOD-Test & CCR & In-Domain & 1,499 & 2.412 & $-0.0295$ & $-0.0004$ & $+0.0003$ & $+0.0315$ \\
+OOD-Test & CCR & Out-of-Domain & 901 & 2.161 & $-0.0055$ & $-0.0004$ & $+0.0032$ & $+0.0725$ \\
+OOD-Test & Random-Gate & In-Domain & 1,504 & 2.410 & $-0.0018$ & $-0.0000$ & $+0.0020$ & $+0.0095$ \\
+OOD-Test & Random-Gate & Out-of-Domain & 896 & 2.171 & $-0.0026$ & $-0.0001$ & $+0.0012$ & $+0.0109$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig04_h4_bound_tightness_hist.png}
+    \caption{Empirical distribution of normalized pointing excess $\eta = (\mathrm{RMS}_{\mathrm{gated}} - \mathrm{RMS}_{\mathrm{base}}) / b_{\mathrm{ep}}$ across Nominal-Test and OOD-Test trajectories (100.00\% compliance, maximum 3.15\% in-domain utilization).}
+    \label{fig:h4_tightness}
+\end{figure}
+
+Physics-grounded supervisory monitoring (Fig.~\ref{fig:supervisor}) exhibits sharply divergent sensitivity versus speed characteristics:
+\begin{itemize}
+    \item \textbf{Controllable False Alarms:} Only \textbf{1/600 (0.17\%, $\mathrm{UB95} = 0.79\%$, $p_{\mathrm{Holm}} = 1.40 \times 10^{-11}$, SUPPORTED)} controllable trajectories triggered spurious infeasible latches.
+    \item \textbf{Infeasible Detection and Latency Tail:} Overall infeasible sensitivity reaches \textbf{315/320 (98.44\%, $p_{\mathrm{Holm}} = 1.09 \times 10^{-8}$)} with $4.00\;\mathrm{s}$ median trigger time, yet 95th-percentile detection latency stretches to \textbf{66.78~s} (failing the pre-registered $\le 20.0\;\mathrm{s}$ target, \textbf{NOT SUPPORTED}). Boundary-zone ROC-AUC discrimination (0.8529, 95\% CI $[0.7938, 0.9069]$) likewise misses Holm correction ($p_{\mathrm{raw}} = 0.0422$, $p_{\mathrm{Holm}} = 0.1266 > 0.05$, \textbf{NOT SUPPORTED}). Archived development timing checks before vs.\ after the Kulhav\'y transition ($12.75\;\mathrm{s}$ scalar forgetting vs.\ $52.71\;\mathrm{s}$ directional forgetting on infeasible validation probes) support the \emph{hypothesis} that damped $\hat{g}_i$ covariance growth on quiescent seized wheels induces this 66.8~s latency tail.
+\end{itemize}
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig10_h5_m3_supervisor.png}
+    \caption{Five-mode supervisory performance: near-zero controllable false alarms (1/600), 98.44\% infeasible detection sensitivity with 66.78~s 95th-percentile latency tail, and boundary-regime ROC discrimination ($\mathrm{AUC} = 0.8529$).}
+    \label{fig:supervisor}
+\end{figure}
+
+Single-factor component ablations (Table~\ref{tab:ablations}) establish which architectural ingredients truly carry empirical weight:
+\begin{enumerate}
+    \item \textbf{Need Gate ($\rho$) Is Indispensable:} Removing $\rho$ degrades settled pointing severely ($\mathrm{GMR} = 2.6636\;[2.5784, 2.7247]$, $+0.1664^\circ$, $p_{\mathrm{Holm}} < 3.2 \times 10^{-3}$, \textbf{SUPPORTED}).
+    \item \textbf{Trust ($\alpha$) and Directional ($G$) Gates Do Not Aid Average Pointing:} Removing $\alpha$ slightly \emph{reduces} average pointing RMS ($\mathrm{GMR} = 0.9151$, $-0.0095^\circ$ ID; 0.9372 OOD, \textbf{NOT SUPPORTED}), directly refuting earlier prototype assumptions derived before unbiased RLS forgetting fixed constant-bias drift---although $\alpha$ retains qualitative value for smooth outage hysteresis. Similarly, removing directional $G$ slightly reduces steady RMS ($\mathrm{GMR} = 0.9748$, $-0.0028^\circ$, \textbf{NOT SUPPORTED}), while geometric $G$ projection collapses to \textbf{DEGENERATE} ($\mathrm{GMR} = 0.9992$, $p_{\mathrm{Holm}} = 1.0$) because orthogonal wheel geometry ($W = I_3$) renders geometric weighting collinear.
+    \item \textbf{Physical Supervisory LoC Contrast:} On pooled infeasible and boundary episodes ($n = 497$: 320 infeasible + 177 boundary), evaluating unsupervised minus supervised physical LoC yields \textbf{295/497 (59.36\%) minus 290/497 (58.35\%) = $+1.01\;\mathrm{pp}$ ($[+0.04, +1.98]$)} positive risk reduction by the supervisor---failing both the $+2.0\;\mathrm{pp}$ physical margin established by pre-registered amendment and the Holm threshold ($p_{\mathrm{Holm}} = 0.1266$, \textbf{NOT SUPPORTED}), while producing modest secondary peak-error drops ($+0.193^\circ$ pooled, $+0.283^\circ$ infeasible subset, $p < 4.0 \times 10^{-4}$).
+    \item \textbf{ESO and Clean-Observation Training:} Stripping ESO ($\mathrm{GMR} = 1.0244$, $+0.0028^\circ$) or training on noisy actor observations ($\mathrm{GMR} = 1.0519$, $+0.0056^\circ$) worsens pointing statistically ($p_{\mathrm{Holm}} < 3.2 \times 10^{-3}$) below the $0.05^\circ$ margin.
+\end{enumerate}
+
+\begin{table}[tbp]
+\centering
+\caption{Single-Factor Ablation and Auxiliary Control Comparisons on Nominal-Test ($n = 2{,}400$ Policy Runs per Neural Variant; Classical Reference Arms $n = 300$).}
+\label{tab:ablations}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Control / Ablation Variant & LoC & $\mathrm{GMR}_{\mathrm{reg}}$ vs.\ Backbone-Zero & IQM ($^\circ$) & p95 ($^\circ$) & RMST (s) & TV ($\mathrm{N\cdot m}$) \\
+\midrule
+CCR (Asymmetric Clean-Obs Baseline) & 0/300 & 0.9214 & 0.0507 & 0.1120 & 7.167 & 4.887 \\
+CCR Gate over ASMC-FTC Backbone & 0/300 & 0.7278 & 0.0296 & 0.0563 & 2.329 & 6.107 \\
+Isotropic-RLS Comparator ($\lambda_{\mathrm{iso}} = 0.992$) & 0/300 & 1.0699 & 0.0637 & 0.2067 & 7.801 & 4.765 \\
+Random-Gate Within $\rho\cdot\alpha\cdot G$ Envelope & 0/300 & 1.0000 & 0.0613 & 0.1314 & 7.790 & 5.400 \\
+CCR with Relaxed Ceiling ($\varepsilon_g = 0.025\;\mathrm{N\cdot m}$) & 0/300 & 0.8377 & 0.0413 & 0.0884 & 6.277 & 4.932 \\
+Unstructured RL ($\varepsilon_g = 0.060\;\mathrm{N\cdot m}$) & 0/300 & 2.5746 & 0.2187 & 0.5778 & 3.933 & 68.529 \\
+Without Need Gate ($\rho \equiv 1$) & 0/300 & 2.3416 & 0.2065 & 0.3896 & 6.802 & 5.035 \\
+Without Trust Gate ($\alpha \equiv 1$) & 0/300 & 0.8045 & 0.0376 & 0.0802 & 5.838 & 4.913 \\
+Without Directional $G$ ($G \equiv \mathbf{1}$) & 0/300 & 0.8570 & 0.0436 & 0.0947 & 6.610 & 4.888 \\
+Without Supervisory Latch & 0/300 & 0.8445 & 0.0421 & 0.0922 & 6.368 & 4.893 \\
+Collinear Geometric $G$ Projection & 0/300 & 0.8784 & 0.0462 & 0.1027 & 6.813 & 4.887 \\
+Without ESO Disturbance Observer & 0/300 & 0.9005 & 0.0493 & 0.1025 & 6.932 & 4.350 \\
+Trained With Noisy Actor Observations & 0/300 & 0.9247 & 0.0514 & 0.1114 & 7.180 & 4.889 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Adversarial Falsification, Basilisk Cross-Validation, and Post-Hoc Diagnostics}
+
+Targeted adversarial searches (11,200 runs, Figs.~\ref{fig:falsification} and \ref{fig:chatter}) expose sharp tail-risk contrasts hidden in random evaluations: under CMA-ES evolutionary optimization over OOD parameters, \textbf{ASMC-FTC suffers 47/129 (36.43\%) worst-case LoC failures}, compared with \textbf{0/144 for Backbone-Zero} and \textbf{0/136 for CCR} ($2.38^\circ$ peak RMS vs.\ $2.63^\circ$ without directional $G$). Under 8-seed worst-case adversarial OOD replays, \textbf{CBF-RTA fails in 12/16 (75.0\%) cases} and \textbf{Ungated-RL fails in 4/16 (25.0\%) cases}, whereas \textbf{CCR records 0/16 (0.0\%) replay failures} alongside clean torque profiles. Across Isotropic-RLS ($\lambda_{\mathrm{iso}} = 0.992$, Fig.~\ref{fig:rls_windup}), scalar forgetting collapses to OOD-Test $\mathrm{GMR} = 1.4428$ and $\mathrm{CVaR}_{10} = 1.5000^\circ$; switching strictly to Kulhav\'y directional forgetting ($\lambda = 0.96$) lowers the classical backbone's OOD $\mathrm{CVaR}_{10}$ to \textbf{$0.4322^\circ$ (Backbone-Zero)}, while adding the gated SAC residual gives \textbf{$0.3987^\circ$ (CCR)}.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig05_falsification_summary.png}
+    \caption{Adversarial safety falsification across 11,200 directed Sobol, CMA-ES, and deterministic OOD replay evaluations: ASMC-FTC suffers 36.43\% CMA-ES LoC and CBF-RTA/Ungated-RL suffer 75\%/25\% replay failures, compared with 0\% failures for Backbone-Zero and CCR.}
+    \label{fig:falsification}
+\end{figure}
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig07_effort_chatter_pareto.png}
+    \caption{Pointing precision versus reaction-wheel torque total-variation Pareto trade-off across confirmatory regimes, demonstrating fourfold chatter suppression by CCR relative to unconstrained and CBF-filtered RL.}
+    \label{fig:chatter}
+\end{figure}
+
+Cross-simulator validation against live \textbf{Basilisk 2.12.2} across 612 paired trajectories (1,224 runs, Fig.~\ref{fig:basilisk}) yields \textbf{100.0\% LoC concordance} (0/612 vs.\ 0/612) and tight RMS parity ($\mathrm{GMR}_{\mathrm{reg}} = 0.9948$). Software sensitivity sweeps (6,120 runs, Fig.~\ref{fig:delay}) establish \textbf{0/288 LoC} across $0.5$--$3.0\times$ wheel lag multipliers, $10$--$16$-bit sensor quantization, $3\;\mathrm{mrad/s}$ unmodeled gyro bias, float32/int8 policy precision, and $\le 200\;\mathrm{ms}$ (1-step) loop latency; conversely, \textbf{400~ms (2-step) loop delay} triggers shared-backbone phase-margin instability across both CCR (\textbf{12.5\% LoC}) and Backbone-Zero (\textbf{11.1\% LoC}).
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig08_h8_basilisk_transfer.png}
+    \caption{Independent flight-physics cross-validation against Basilisk 2.12.2 across 612 paired trajectories showing 100.0\% LoC concordance and 0.9948 geometric mean pointing ratio parity.}
+    \label{fig:basilisk}
+\end{figure}
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig09_delay_sensitivity.png}
+    \caption{Sensitivity sweep across control-loop latency, wheel lag scaling, gyro bias, and sensor quantization: stability holds cleanly through 200~ms (1-step delay) before symmetric backbone phase-margin instability emerges at 400~ms.}
+    \label{fig:delay}
+\end{figure}
+
+Three post-hoc diagnostics complete interpretation: (i) \textbf{Stress-Test Cluster Dominance:} one extreme stress cluster causes $> 8^\circ$ excursions in 6/8 CCR seeds, driving the narrow 10/300 vs.\ 9/300 stress count difference relative to Backbone-Zero; (ii) \textbf{ASMC-Backbone Equivalence:} placing the CCR gate atop ASMC-FTC reproduces baseline sliding-mode trajectories ($\mathrm{OOD\ GMR} = 0.7278$, mean $\rho = 0.008$, gate inactive $> 99\%$ of steps) because aggressive sliding keeps error within the $\rho$ deadzone; and (iii) \textbf{Confounded Oracle-Gate OOD Collapse:} Oracle-Gate failure reflects confounded policy weight differences (distinct training entropy regularization + pre-fix weight lock) compounded by unchecked oracle authority rather than pure gating math.
+
+%% ---------------------------------------------------------------------------
+\section{Embedded Implementability (Processor-in-the-Loop)}
+\label{sec:pil}
+
+To verify embedded deployability without modifying the frozen controller algorithm or policy weights, the deployed stack (Section~\ref{sec:arch}) was translated verbatim into static-memory ANSI C99 without dynamic allocation or recursion and evaluated in closed-loop processor-in-the-loop (PIL) execution. All verification claims in this section remain strictly scoped to processor-in-the-loop verified numerical parity and measured timing margin on an STM32H563 (Cortex-M33) microcontroller and a Raspberry Pi~5 single-board computer at the 5~Hz control rate, with emulated sensors and actuators; physical HIL benches, formal static WCET proofs, and flight qualification lie outside this study.
+
+\subsection{Dual-Target Hardware Setup and Pre-Registration Protocol}
+
+The desktop Plant and Emulation Host (PEH) executes the 100~Hz orbital dynamics, geomagnetic model, sensor suite, and fault injector while exchanging deterministic packed binary frames at 5~Hz over two representative flight-like compute targets running identical frozen actor weights alongside paired Backbone-Zero controls:
+\begin{enumerate}
+    \item \textbf{Bare-Metal Microcontroller Target (STM32H563ZI Cortex-M33):} An STMicroelectronics NUCLEO-H563ZI board operating at 250~MHz with single-precision hardware FPU (\texttt{fpv5-sp-d16}), 2~MB flash, 640~KB SRAM, independent hardware watchdog, zero heap allocation, and zero soft-float double arithmetic, communicating over USB-C virtual serial via COBS framing and CRC-16/CCITT (921,600~baud). Hardware cycle counts are captured directly via the DWT cycle counter (reported strictly as measured target cycle maxima, not formal static WCET bounds) alongside stack high-water painting over a 16,384~B static stack.
+    \item \textbf{Embedded Linux SBC Target (Raspberry Pi~5 Cortex-A76):} A quad-core 2.40~GHz Cortex-A76 single-board computer running Debian~12 Linux 6.12.87 with the mainline PREEMPT\_RT patchset, core~3 isolated, \texttt{SCHED\_FIFO} priority 80 scheduling, \texttt{mlockall} memory pinning, active cooling, and Gigabit Ethernet UDP framing with CRC-32. Both single-precision float32 and reference float64 builds were compiled with \texttt{-O2 -mcpu=cortex-a76}; Linux \texttt{CLOCK\_MONOTONIC} timings are classified strictly as soft real-time measurements.
+\end{enumerate}
+
+Prior to confirmatory PIL execution, interface structures, numerical parity tolerances ($\le 0.002^\circ$ closed-loop median and $\le 0.01^\circ$ max $|\Delta\mathrm{RMS}|$ against host C99, zero LoC flips, $\ge 99\%$ supervisory trigger agreement within $\pm 1$ step), $\le 20\%$ compute budget ($\le 40\;\mathrm{ms}$ of the 200~ms period), zero post-initialization Linux page faults, SHA-256 weight/binary handshakes across 33 sealed artifacts, and freshly generated disjoint random seeds were frozen in a signed protocol manifest. No held-out confirmatory simulation test or reserve seeds were accessed.
+
+\subsection{Cross-Target Numerical Parity, Timing Margin, and Attribution}
+
+Table~\ref{tab:pil_summary} summarizes the cross-target embedded verification suite. Across 590 lockstep Mode~L episodes---comprising 500 fast-propagator runs across 50 in-distribution-like, OOD-like, and infeasible-probe scenarios paired across five platforms, 80 Basilisk 2.12.2 co-simulations, and 10 pure double-precision on-target replays (8,000 steps, max torque discrepancy $5.36 \times 10^{-13}\;\mathrm{N\cdot m}$)---zero LoC flips occurred (Clopper--Pearson $\mathrm{UB95} = 2.95\%$) and all supervisory mode transitions agreed 100.0\% identically across targets. Fig.~\ref{fig:pil_timing} illustrates the microcontroller DWT block execution profile alongside loaded target compute margins: the 3-layer actor MLP plus factored gate consumes $237.5\;\mu\mathrm{s}$ (versus $7.9\;\mu\mathrm{s}$ for zero-residual pass-through), holding total control compute at $387.54\;\mu\mathrm{s}$ max on the 250~MHz MCU (0.1938\% of the 200~ms budget). Under heavy background multi-core CPU, memory, I/O, and socket contention on Raspberry Pi~5 cores 0--2, 1,000,000-period \texttt{cyclictest} latency on isolated core~3 achieved $1\;\mu\mathrm{s}$ median, $11\;\mu\mathrm{s}$ p99, and $83\;\mu\mathrm{s}$ maximum with zero overflows above $500\;\mu\mathrm{s}$, zero deadline misses above $40\;\mathrm{ms}$, and zero thermal throttling. Identical controllable pointing attribution ($\mathrm{GMR}_{\mathrm{reg}} = 0.9447$, $p_{\mathrm{Holm}} = 7.70 \times 10^{-4}$ over $n = 45$ controllable pairs; 0.9364 on Basilisk) held across desktop float64, host C99, MCU float32, and SBC float32/float64.
+
+\begin{table}[tbp]
+\centering
+\caption{Cross-Target PIL Numerical Parity, Loaded Compute Timing Margin, Memory Footprint, and Emulated Realism Attribution Across Host C99, Bare-Metal STM32H563ZI, and PREEMPT\_RT Raspberry Pi~5.}
+\label{tab:pil_summary}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+Metric / Execution Target & Host C99 (f32) & STM32H563 MCU (f32) & RPi 5 RT (f32) & RPi 5 RT (f64) \\
+\midrule
+Word / OS Model & x86-64 Linux & Bare-metal M33 (250~MHz) & PREEMPT\_RT (2.4~GHz) & PREEMPT\_RT (2.4~GHz) \\
+Flash / Memory Footprint & Host binary & 75,632~B Flash; 2,840~B stack; 0 heap & \texttt{mlockall}; 0/0 faults & \texttt{mlockall}; 0/0 faults \\
+Loaded Step Compute (p50 / max) & 16.7 / 236.4~$\mu$s & 385.5 / 387.54~$\mu$s (DWT) & 25.91 / 94.22~$\mu$s & 29.13 / 105.87~$\mu$s \\
+Residual Layer Step Overhead & $+5.35\;\mu\mathrm{s}$ & $+230.19\;\mu\mathrm{s}$ (57,548.5 cyc) & $+6.64\;\mu\mathrm{s}$ & $+8.68\;\mu\mathrm{s}$ \\
+Margin vs.\ 200~ms Step & $> 840\times$ & $516.1\times$ (0.1938\%) & $2{,}122.6\times$ (0.0471\%) & $1{,}889.1\times$ (0.0529\%) \\
+Mode L Parity vs.\ Host (med/max) & Reference & $5.17\times 10^{-7\circ}$ / $1.68\times 10^{-5\circ}$ & $0.0^\circ$ / $1.04\times 10^{-5\circ}$ & $5.05\times 10^{-8\circ}$ / $1.98\times 10^{-6\circ}$ \\
+Controllable GMR ($n=45$) & 0.9447 ($p=7.7\times 10^{-4}$) & 0.9447 ($p=7.7\times 10^{-4}$) & 0.9447 ($p=7.7\times 10^{-4}$) & 0.9447 ($p=7.7\times 10^{-4}$) \\
+\midrule
+\multicolumn{5}{l}{\textit{Emulated Sensor/Actuator Non-Idealities ($n=15$ Scenarios/Cell, 0/180 LoC, $\mathrm{UB95} = 18.10\%$/cell):}} \\
+Realism: Ideal Baseline GMR & --- & 0.9383 $[0.8899, 0.9795]$ & 0.9383 $[0.8919, 0.9782]$ & --- \\
+Realism: Nominal GMR & --- & 0.9827 $[0.9446, 1.0211]$ & 0.9940 $[0.9568, 1.0286]$ & --- \\
+Realism: Severe GMR & --- & 0.9510 $[0.8805, 1.0132]$ & 0.9499 $[0.8612, 1.0449]$ & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig11_pil_timing_breakdown.pdf}
+    \caption{Measured PIL execution timing profiles across STM32H563ZI (DWT cycle maxima, 250~MHz Cortex-M33) and PREEMPT\_RT Raspberry Pi~5 (soft-RT monotonic latency and 1,000,000-period \texttt{cyclictest}), remaining below 0.20\% of the 200~ms control period.}
+    \label{fig:pil_timing}
+\end{figure}
+
+\subsection{Synchronous Mode RT, Fault Recovery, and Delay Boundaries}
+
+Real-time closed-loop equivalence and deterministic fault handling were exercised in engineering verification with small sample sizes (all zero-event rates quote one-sided 95\% Clopper--Pearson upper bounds):
+\begin{itemize}
+    \item \textbf{Mode RT Equivalence and RTT Decomposition ($n = 10$ pairs per target):} Under 5~Hz synchronous wall-clock pacing against loaded SBC and bare-metal MCU targets, controllable trajectories matched virtual lockstep ($\Delta\mathrm{LoC} = 0$, 0/10 RT LoC per target, $\mathrm{UB95} = 25.89\%$; paired $\mathrm{GMR}_{\mathrm{reg}}(\mathrm{RT}/\mathrm{L}) = 1.000004\;[0.999988, 1.000019]$ on the MCU and $0.999993\;[0.999969, 1.000017]$ on the loaded SBC). While MCU link round-trip time peaked at 7.651~ms, one loaded SBC episode recorded a 35.174~ms RTT peak (mean 1.389~ms); decomposing archived timestamps fixes SBC controller compute at 0.084~ms (0.24\%), SBC socket/framing at $\le 0.18\;\mathrm{ms}$ ($\sim 0.5\%$, anchored by $\le 0.221\;\mathrm{ms}$ target turnaround during loaded characterization), and idle Ethernet UDP wire baseline at 0.573~ms ($\sim 1.6\%$), confirming that $> 97\%$ ($\sim 34.3$--$34.9\;\mathrm{ms}$) of the peak originated outside the controller in non-RT host receive/dispatch scheduling and non-isolated Linux Ethernet softirq contention under stress load---comfortably inside the 200~ms margin. Parallel hardware delay sweeps ($n = 40$ runs) reproduced 0/32 LoC across 0--200~ms before symmetric backbone degradation at 400~ms ($1.399^\circ$ vs.\ $1.555^\circ$).
+    \item \textbf{Fault and Reset Recovery ($n = 20$ injections, small-$n$ $\mathrm{UB95} = 13.91\%$ finite, $77.64\%$ per $n = 2$ cell):} Both targets recovered 20/20 finite across four-step packet drops, CRC-16/32 frame corruptions ($> 2$ consecutive misses triggering safe zero-torque fallback after watchdog trip and resuming one step after fault clearance with persisted MEKF/RLS state), 5-step injected sensor NaN payloads (0-step immediate supervisory safe latch without filter contamination), mid-episode processor resets (MCU SWD hardware reset via programmer probe and SBC process kill/relaunch with monotonic uptime reset verification, warm-reinitializing estimator/supervisor state without missed virtual steps), and 40~s Mode~RT forced overruns (4/4 finite watchdog holds resuming synchronously at step 83; 16/16 full 160~s injections settled within pointing criteria, $\mathrm{UB95} = 17.08\%$, whereas the 4 overrun tests were intentionally truncated at the 40.0~s settling boundary).
+\end{itemize}
+
+\subsection{Emulated Sensor and Actuator Non-Idealities Study}
+
+A discrete PEH realism channel introduced six simultaneous avionics non-idealities over 180 live MCU and SBC runs ($n = 15$ scenarios per profile and arm): 1-step star-tracker latency plus 10\%--35\% update jitter, 12-bit (nominal) or 10-bit (severe) sensor ADC and wheel DAC quantization, 5-sample gyro oversampling averaged to 5~Hz, time-multiplexed magnetometer blanking whenever prior magnetorquer demand exceeded $0.05\;\mathrm{A\cdot m^2}$ (occurring on 400/800 median steps with 0.75/0.60 duty scaling), 30--60~ms wheel loop lag, and 64- or 16-level MTQ PWM quantization. Zero LoC occurred across all 180 runs ($\mathrm{UB95} = 18.10\%$ per cell). Under the unperturbed baseline, CCR reproduced its small residual improvement ($\mathrm{GMR}_{\mathrm{reg}} = 0.9383\;[0.8899, 0.9795]$ on the MCU and $[0.8919, 0.9782]$ on the SBC, $p_{\mathrm{Holm}} = 0.0026$). Under non-ideal realism, pointing RMS scaled $1.20$--$2.70\times$ ($0.049^\circ$--$0.199^\circ$), yielding paired CCR vs.\ Backbone-Zero ratios of $0.9827\;[0.9446, 1.0211]$ (MCU) and $0.9940\;[0.9568, 1.0286]$ (SBC) in nominal realism ($p_{\mathrm{Holm}} = 0.908$) and $0.9510\;[0.8805, 1.0132]$ (MCU, $p_{\mathrm{Holm}} = 0.908$) and $0.9499\;[0.8612, 1.0449]$ (SBC, $p_{\mathrm{Holm}} = 0.428$) in severe realism (Table~\ref{tab:pil_summary}). With $n = 15$ scenarios per cell, no CCR vs.\ Backbone-Zero difference was detectable under emulated sensor/actuator non-idealities (equivalence not tested); because the residual was trained on idealized sensor models, realism-randomized training remains future work. Notably, severe-profile single-trajectory MCU vs.\ SBC discrepancy ($\max|\Delta\mathrm{RMS}| = 0.2442^\circ$, median $0.0207^\circ$, 0 LoC flips) stems from quantizer and switching sensitivity where $\sim 10^{-7}$ single-precision rounding crosses coarse 10-bit ADC/DAC or discrete blanking thresholds, leaving ensemble ratios nearly identical (0.9510 vs.\ 0.9499).
+
+%% ---------------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+Examining the complete factorial landscape reframes how residual reinforcement learning should be evaluated in aerospace attitude control \cite{Yang2025Franklin,Lu2025AST,Retagne2024Frontiers}:
+
+\paragraph{1. Rigorous Separation of Estimator, Backbone, and Neural Contributions}
+When evaluated only end-to-end against classical baselines, CCR appears to slash worst-case OOD pointing risk relative to ASMC-FTC (0/300 vs.\ 5/300 OOD LoC; 0\% vs.\ 36.4\% CMA-ES failure) and relative to scalar forgetting. Causal factor isolation demonstrates otherwise: \textbf{Kulhav\'y (1987) directional forgetting alone} accounts for the estimator-level OOD $\mathrm{CVaR}_{10}$ drop from Isotropic-RLS ($1.5000^\circ$) to Backbone-Zero ($0.4322^\circ$), and the \textbf{shared CARE-LQR + ESO backbone} (with or without residual) carries both the 4.49~s settling-time trade-off and the 0/300 OOD survivability advantage over ASMC-FTC. Residual SAC (reaching $0.3987^\circ$ OOD $\mathrm{CVaR}_{10}$) only \textbf{preserves} those backbone survivability invariants while extracting small, effort-neutral $0.012^\circ$--$0.019^\circ$ precision refinements and avoiding the $4\times$ chatter (18.9--23.5~$\mathrm{N\cdot m}$ vs.\ 4.89--5.28~$\mathrm{N\cdot m}$) and 25\%--75\% adversarial replay crashes of Ungated-RL and CBF-RTA. Reporting the estimator-only improvement ($1.5000^\circ \rightarrow 0.4322^\circ$) separately from CCR's $0.3987^\circ$ $\mathrm{CVaR}_{10}$ and $0.012^\circ$--$0.019^\circ$ pointing delta prevents misattributing backbone or estimator gains to RL.
+
+\paragraph{2. Explaining the Sub-Margin Precision Ceiling}
+Because the underlying LQR-ESO + directional-forgetting backbone already tracks controllable maneuvers at $0.03^\circ$--$0.08^\circ$---approaching both the $0.0496^\circ$ three-axis RMS ($\sqrt{3}\,\sigma_{\mathrm{ST}}$) star-tracker noise floor and $0.0158^\circ$ MEKF estimation residual---tightening the bounded-influence torque envelope to $\varepsilon_g = 0.015\;\mathrm{N\cdot m}$ leaves insufficient headroom for a neural corrector to deliver $\ge 0.05^\circ$ absolute RMS gains. Relaxing $\varepsilon_g$ to $0.060\;\mathrm{N\cdot m}$ restores larger authority at the unacceptable cost of vacuous $> 1.5^\circ$ bounded-influence bounds and multi-degree excursions. Gated residual RL under tight influence bounds therefore operates best as a benign, low-chatter precision layer rather than a replacement for well-conditioned classical estimation and allocation \cite{Hobbs2023MCS,Dunlap2024AIAA}.
+
+\paragraph{3. Curbing Architectural Bloat Through Falsified Ablations}
+Only the error deadzone $\rho$ demonstrated empirical necessity in single-factor testing ($2.6636\times$ degradation upon removal), whereas symmetric trust modulation $\alpha$---previously assumed beneficial under biased scalar RLS---slightly hindered average steady pointing once estimator windup was resolved. Pre-registered ablations thus convert plausible heuristic mechanisms into falsifiable engineering evidence \cite{Henderson2018AAAI,Agarwal2021Precipice}.
+
+%% ---------------------------------------------------------------------------
+\section{Limitations and Threats to Validity}
+\label{sec:limitations}
+
+Ten structural, statistical, and verification limits bound these conclusions:
+\begin{enumerate}
+    \item \textbf{Sub-Noise-Floor Practical Effect Sizes:} Observed in-distribution pointing reductions ($0.012^\circ$--$0.019^\circ$) remain near the MEKF baseline ($0.0158^\circ$) and strictly beneath the three-axis RMS ($\sqrt{3}\,\sigma_{\mathrm{ST}}$) star-tracker noise floor ($0.0496^\circ$) and pre-registered $0.05^\circ$ threshold.
+    \item \textbf{Single Spacecraft Bus and Orthogonal Wheel Geometry:} Experiments consider one 100~kg spacecraft with three orthogonal reaction wheels ($W = I_3$) and three magnetorquers; skewed four-wheel pyramid configurations where geometric directional projection is non-degenerate remain untested.
+    \item \textbf{Single Orbit and Environmental Exclusions:} Evaluation covers one circular 500~km, $51.6^\circ$ low-Earth orbit using IGRF-14, gravity gradient, and residual magnetic dipole disturbances, omitting aerodynamic drag and solar radiation pressure.
+    \item \textbf{Hyperparameter Budget:} Neural tuning spanned six policy hyperparameter configurations over two validation seeds before freeze.
+    \item \textbf{Adversarial Count Semantics:} Sobol and CMA-ES failure counts measure worst-case discovery under directed search rather than random-prior failure probability.
+    \item \textbf{Conservativeness of $b_{\mathrm{ep}}$:} Maximum 3.15\% utilization demonstrates 100\% empirical soundness across evaluated domains while leaving proposition tightness uncalibrated without explicit time-varying $\rho \cdot \alpha$ duty-cycle credit.
+    \item \textbf{Extreme-Stress Cluster Skew:} Six of eight seeds crossing $8^\circ$ on a single severe cluster dominate the small stress LoC count discrepancy (10/300 vs.\ 9/300) relative to Backbone-Zero.
+    \item \textbf{Supervisory Detection Latency Trade-Off:} Reduced covariance inflation on quiescent dead wheels correlates with the 66.78~s 95th-percentile supervisory trigger tail, motivating decoupled fast/slow fault identification.
+    \item \textbf{Control-Cycle Delay Limit:} Software sweeps show shared-backbone phase-margin instability at 400~ms (2-step) delay, imposing a strict $< 200\;\mathrm{ms}$ closed-loop transport and compute ceiling.
+    \item \textbf{PIL Emulation Boundary and Single Policy Specimen:} While confirmatory algorithm evaluation ran in float64 simulation and PIL execution verified numerical parity and measured timing margins on STM32H563ZI (DWT cycle maxima, distinct from formal static WCET) and PREEMPT\_RT Linux (soft real-time \texttt{CLOCK\_MONOTONIC}) with emulated sensors and actuators, physical HIL testbeds (actual wheels, optical star trackers, air-bearing rigs) remain future work alongside realism-randomized training and multi-seed embedded export (coarse 10-bit quantization also exposed single-trajectory cross-target switching sensitivity up to $0.2442^\circ$ without LoC). Neither flight readiness nor HIL compliance is claimed.
+\end{enumerate}
+
+%% ---------------------------------------------------------------------------
+\section{Conclusion and Future Engineering Path}
+\label{sec:conclusion}
+
+This study delivered a pre-registered simulation, Basilisk co-simulation, and dual-target PIL assessment of capability-gated residual Soft Actor-Critic control for fault-tolerant spacecraft attitude regulation. Under explicit local operating assumptions, gated clean-observation SAC paired with a 5-mode supervisory monitor complies 100.00\% (6,876/6,876 episodes, $\le 3.15\%$ bound consumed) with its closed-form discrete-time bounded-influence envelope, sustains 0/300 controllable loss of control across both in-distribution and out-of-distribution fault manifolds ($\mathrm{UB95} = 0.99\% \le 1.2\%$), avoids the $4\times$ torque chatter (18.9--23.5~$\mathrm{N\cdot m}$ vs.\ 4.89--5.28~$\mathrm{N\cdot m}$) and 25\%--75\% adversarial replay collapses of unconstrained and barrier-filtered RL wrappers, transfers with 100\% LoC agreement to live Basilisk 2.12.2 flight dynamics, and achieves processor-in-the-loop verified numerical parity and measured timing margin on an STM32H563 (Cortex-M33, $387.54\;\mu\mathrm{s}$ max step = 0.194\% of 200~ms, 2,840~B stack, zero heap/soft-double) and a Raspberry Pi~5 single-board computer (PREEMPT\_RT, $83\;\mu\mathrm{s}$ loaded \texttt{cyclictest} max, $94.22\;\mu\mathrm{s}$ soft-RT max step, zero page faults) at the 5~Hz control rate, with emulated sensors and actuators. Rigorous factor isolation demonstrates that out-of-distribution robustness over adaptive sliding-mode FTC originates in the shared CARE-LQR + ESO + Kulhav\'y directional-forgetting backbone, while residual learning preserves that backbone survivability and provides modest sub-noise-floor ($0.012^\circ$--$0.019^\circ$) refinement alongside the backbone's 4.49~s settled-recovery trade-off; under emulated sensor/actuator non-idealities ($n = 15$ scenarios per cell), no residual-vs-backbone difference was detectable.
+
+Four concrete directions follow cleanly from these boundaries: (1) tightening $b_{\mathrm{ep}}$ analytically via realized time-varying $\rho \cdot \alpha$ duty-cycle bounds; (2) evaluating a decoupled dual-rate capability estimator separating slow Kulhav\'y wheel-effectiveness identification from fast residual detection to reduce the 66.78~s supervisory latency tail without restoring bias-cancellation windup; (3) extending closed-loop validation to skewed four-wheel pyramid configurations and realism-randomized residual training; and (4) advancing from desktop-emulated PIL to physical bench HIL verification (COTS reaction-wheel torque/speed loops and optical/gyro stimulators).
+
+%% ---------------------------------------------------------------------------
+\section*{Data and Code Availability}
+All simulation, embedded C99 flight-controller source code, PIL lockstep harnesses, SHA-256 protocol manifests, and one-command deterministic analysis scripts are publicly archived in the project repository (\texttt{v3} and \texttt{v4} branches), with a frozen Zenodo DOI archive planned upon acceptance. Held-out reserve seeds remain sealed behind cryptographic access controls.
+
+\section*{CRediT Authorship Contribution Statement}
+\textbf{[Researcher Name]:} Conceptualization, Methodology, Software, Formal analysis, Investigation, Validation, Data curation, Visualization, Writing -- original draft, Writing -- review \& editing.
+\textbf{[Supervisor Name]:} Conceptualization, Methodology, Supervision, Resources, Validation, Project administration, Writing -- review \& editing.
+
+\section*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Declaration of Generative AI and AI-Assisted Technologies in the Writing Process}
+During the preparation of this work, the author(s) used agentic AI coding and research-assistance tools in order to support software refactoring, verification test execution, deterministic analysis and figure-script generation, and structured drafting and language editing of the manuscript. After using this tool/service, the author(s) reviewed and edited the content as needed and take(s) full responsibility for the content of the published article.
+
+%% ---------------------------------------------------------------------------
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

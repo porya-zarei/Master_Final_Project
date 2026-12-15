@@ -6,7 +6,7 @@
 - **P10_SEALED_MANIFEST (12 files):** PASS (`failures=0`)
 - **FIGURES_INDEX & REPRO_HASHES (20/20 artifacts + index SHA-256):** PASS (`indexed=20`, `repro_artifacts=20`, `mismatches=0`)
 - **References & Citations (`PAPER_DRAFT_V3.md`):** PASS (`cited=52/52`, `verified_Y=52`, `TODO-VERIFY=0`)
-- **Journal Manuscript Hygiene (`PAPER_DRAFT_V3.md`):** PASS (`abstract_words=187`, `backticks=0`, `leaked_ids=0`)
+- **Journal Manuscript Hygiene (`PAPER_DRAFT_V3.md`):** PASS (`abstract_words=200`, `backticks=0`, `leaked_ids=0`)
 - **Forbidden-phrase lint (`17` docs):** PASS (`affirmative_violations=0`, `explicit_negation_contexts=5`)
 - **Registry-linked numeric consistency (`E-42`, `E-43`):** PASS (`21/21` passed)
 - **Legacy code isolation (`git diff v2-final -- codes/v1 codes/v2`):** PASS (empty)

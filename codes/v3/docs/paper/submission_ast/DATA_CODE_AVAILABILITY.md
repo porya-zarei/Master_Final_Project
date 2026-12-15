@@ -1,0 +1,7 @@
+# Data and Code Availability Statement
+
+All simulation source code, unit and leakage verification suites, portable embedded ANSI C99 flight-controller implementation, hardware processor-in-the-loop lockstep harnesses, SHA-256 protocol lock manifests, and deterministic post-processing scripts supporting the findings of this study are publicly hosted in the project version-control repository (`https://github.com/pouria-zarei/Final_Project` *[verify exact public remote URL upon final submission]*, branches `v3` and `v4`).
+
+Every confirmatory table and figure in the manuscript (`E-41` Basilisk cross-validation, `E-42` confirmatory and adversarial falsification suite, and `E-46`–`E-50` dual-target PIL verification) regenerates deterministically from archived per-episode CSV/JSON datasets without re-simulation via single-command hash-verified workflows (`codes/v3/scripts/reproduce_analysis.py` against `REPRO_HASHES.json`, and `codes/v4/scripts/reproduce_v4_analysis.py` against `REPRO_HASHES_V4.json`). An uninspected held-out reserve seed split (`test_reserve`) remains cryptographically locked via `TestLockGuard` to preserve benchmark integrity.
+
+Upon manuscript acceptance, a frozen reproducibility archive containing the scripts, manifests, trained actor weights (`.pt`, `.npz`, and `.onnx` exports), and archived summary datasets will be deposited in Zenodo with a persistent Digital Object Identifier (DOI placeholder: `10.5281/zenodo.XXXXXXX` — to be minted at acceptance).

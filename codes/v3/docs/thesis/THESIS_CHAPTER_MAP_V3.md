@@ -1,5 +1,7 @@
 # Thesis Chapter Map (`CCR v3` — *Fault-Tolerant Attitude Control of Satellites Using Reinforcement Learning*)
 
+> **Unified Thesis Plan:** This `v3` chapter map and the `v4` PIL addendum (`codes/v4/docs/THESIS_INTEGRATION_V4.md`) are unified in [`docs/research/THESIS_MASTER_PLAN.md`](../../../../docs/research/THESIS_MASTER_PLAN.md).
+
 - **Central Thesis Framing (`D-32`: `Branch B (with NI caveat)`):** Precision-vs-robustness trade-off and **conditional assured integration (`A1–A6`, `C-24`)** of residual reinforcement learning inside a spacecraft attitude fault-tolerant control (`AFTC`) architecture — preserving the `CARE-LQR + ESO + Kulhavý RLS + cap_alloc` backbone's out-of-distribution survivability (`0/300` OOD LoC vs. `A8_aftc` `5/300`; `0/136` OOD CMA-ES vs. `47/129`) while delivering consistent sub-noise-floor (`< 0.05°`) ID pointing refinement without torque chatter or adversarial replay failures.
 - **Claims Governance:** All chapters strictly adhere to [`CLAIMS_TABLE.md`](../../../../docs/research/CLAIMS_TABLE.md) (`C-12` unqualified safety/stability claims and `C-15` HIL/real-time/flight-readiness claims remain **`FORBIDDEN`**).
 
